@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/yaoapp/gou/application"
 	"github.com/yaoapp/yao/config"
+	"github.com/yaoapp/yao/modules/computer"
 	"github.com/yaoapp/yao/modules/product"
 	"github.com/yaoapp/yao/openapi/app"
 	"github.com/yaoapp/yao/openapi/captcha"
@@ -125,10 +126,16 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 	// OAuth handlers
 	openapi.attachOAuth(group)
 
-	// Computer handlers. Cloud deletion is released through the Tao adapter
-	// before the local row is removed.
+	// Computer handlers share one service with the approval projection.
+	// Cloud deletion is released through the Tao adapter before the local row
+	// is removed.
 	taoCloudReleaser := openapitao.NewCloudComputerReleaser()
-	openapicomputers.Attach(group.Group("/computers"), openapi.OAuth, taoCloudReleaser)
+	computerService := computer.New().WithTokens(oauth.OAuth)
+	if config.Conf.Tai.Server.Enabled == "true" {
+		computerService.WithTaiNodeProvider(taipkg.ComputerProvider{})
+	}
+	openapicomputers.AttachWithService(group.Group("/computers"), openapi.OAuth, computerService, taoCloudReleaser)
+	openapi.attachApprovals(group.Group("/approvals"), computerService)
 
 	// Product catalog is source-neutral; Tao registers itself as one provider.
 	products := product.NewService()

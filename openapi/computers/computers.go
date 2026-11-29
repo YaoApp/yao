@@ -33,12 +33,17 @@ type Handler struct {
 	CloudReleaser CloudReleaser
 }
 
-// Attach registers Computer routes.
+// Attach registers Computer routes and creates the default Computer service.
 func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, releaser CloudReleaser) {
 	service := computer.New().WithTokens(oauth.OAuth)
 	if config.Conf.Tai.Server.Enabled == "true" {
 		service.WithTaiNodeProvider(taipkg.ComputerProvider{})
 	}
+	AttachWithService(group, oauthSvc, service, releaser)
+}
+
+// AttachWithService registers Computer routes with a shared Computer service.
+func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, releaser CloudReleaser) {
 	h := &Handler{Service: service, CloudReleaser: releaser}
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("/connect", oauthSvc.Guard, h.Connect)

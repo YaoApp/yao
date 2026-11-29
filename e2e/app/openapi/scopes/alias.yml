@@ -66,6 +66,9 @@ client:free:
   - auth:all
   - product:products:read
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
+  - approval:approvals:decide:own
 client:pro:
   - app:all
   - user:all
@@ -95,6 +98,9 @@ client:pro:
   - auth:all
   - product:products:read
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
+  - approval:approvals:decide:own
 client:ent:
   - app:all
   - user:all
@@ -124,6 +130,9 @@ client:ent:
   - auth:all
   - product:products:read
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
+  - approval:approvals:decide:own
 # ================================================
 # 2. User/Team Roles - User/Team Subscription Tiers
 # ================================================
@@ -164,6 +173,8 @@ user:free:
   - auth:all:own
   - product:products:read
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
 user:pro:
   - app:all:own
   - user:all:own
@@ -193,6 +204,8 @@ user:pro:
   - auth:all:own
   - product:products:read
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
 user:ent:
   - app:all:own
   - user:all:own
@@ -222,6 +235,8 @@ user:ent:
   - auth:all:own
   - product:products:read
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
 # ================================================
 # 3. Team Member Roles
 # ================================================
@@ -259,6 +274,9 @@ team:owner:
   - product:products:read
   - tao:all:own
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
+  - approval:approvals:decide:own
 team:admin:
   - app:all:team
   - user:manage:team
@@ -288,6 +306,8 @@ team:admin:
   - product:products:read
   - tao:all:own
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
 team:member:
   - app:read:team
   - user:read:team
@@ -330,6 +350,8 @@ team:member:
   - auth:all:team
   - product:products:read
 
+  - approval:approvals:write:own
+  - approval:approvals:read:own
 # ================================================
 # Resources Aliases
 # ================================================

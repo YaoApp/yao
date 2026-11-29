@@ -102,8 +102,10 @@ AGENT_TEST_RUN ?= ^(TestIdentityClaimConstants|TestAuthorizationRequestServerRes
 AGENT_COMPUTER_PKGS ?= ./modules/computer ./modules/tao/computer ./tai
 AGENT_COMPUTER_RUN ?= ^Test
 TAO_MOCK_PKGS ?= ./e2e/taocloud
-AGENT_E2E_PKGS ?= ./modules/... ./openapi/auth/... ./openapi/computers/... ./openapi/tao/computers/... ./openapi/user ./tai
+AGENT_E2E_PKGS ?= ./modules/... ./openapi/auth/... ./openapi/computers/... ./openapi/tao/computers/... ./openapi/approvals/... ./openapi/user ./tai
 AGENT_PRODUCT_PKGS ?= ./modules/product ./openapi/products ./openapi/tao
+AGENT_APPROVAL_PKGS ?= ./modules/types ./modules/grant ./modules/approval ./openapi/approvals
+AGENT_APPROVAL_RUN ?= ^Test
 AGENT_E2E_RUN ?= ^(TestE2E|TestNodeTokenE2E|TestComputerHTTPE2E)
 AGENT_TEST_TIMEOUT ?= 60s
 USER_SYSTEM_COVERAGE_MIN ?= 90
@@ -119,6 +121,7 @@ agent-tests:
 	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '$(AGENT_COMPUTER_RUN)' $(AGENT_COMPUTER_PKGS)
 	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '^Test' $(TAO_MOCK_PKGS)
 	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '^Test' $(AGENT_PRODUCT_PKGS)
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '$(AGENT_APPROVAL_RUN)' $(AGENT_APPROVAL_PKGS)
 
 .PHONY: agent-e2e-tests
 agent-e2e-tests:
@@ -128,10 +131,11 @@ agent-e2e-tests:
 agent-coverage:
 	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '$(AGENT_TEST_RUN)' -covermode=atomic -coverprofile=agent-core.cover $(AGENT_TEST_PKGS)
 	$(GO) test -tags=e2e -p 1 -timeout $(AGENT_TEST_TIMEOUT) -count=1 -covermode=atomic -coverprofile=agent-computer.cover $(AGENT_COMPUTER_PKGS)
-	{ head -n 1 agent-core.cover; tail -n +2 agent-core.cover; tail -n +2 agent-computer.cover; } > agent-tests.cover
+	$(GO) test -tags=e2e -p 1 -timeout $(AGENT_TEST_TIMEOUT) -count=1 -covermode=atomic -coverprofile=agent-approval.cover ./modules/types ./modules/grant ./modules/approval
+	{ head -n 1 agent-core.cover; tail -n +2 agent-core.cover; tail -n +2 agent-computer.cover; tail -n +2 agent-approval.cover; } > agent-tests.cover
 	awk '$$1 !~ /mode:/ && $$1 ~ /:/ {split($$1, p, ":"); f=p[1]; t[f]+=$$2; if ($$3>0) c[f]+=$$2} END {for (f in t) printf "%s %.2f%%\n", f, (t[f] ? 100*c[f]/t[f] : 0)}' agent-tests.cover | sort
 	$(GO) tool cover -func=agent-tests.cover | tail -n 1
-	rm -f agent-core.cover agent-computer.cover
+	rm -f agent-core.cover agent-computer.cover agent-approval.cover
 
 .PHONY: unit-test-registry
 unit-test-registry: deps

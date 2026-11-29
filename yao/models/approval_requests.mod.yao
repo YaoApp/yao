@@ -170,6 +170,52 @@
       "comment": "Localized field values keyed by locale",
       "type": "json",
       "nullable": true
+    },
+    {
+      "name": "flow_id",
+      "label": "Flow Id",
+      "comment": "Flow snapshot reference",
+      "type": "string",
+      "length": 32,
+      "nullable": true
+    },
+    {
+      "name": "flow_slug",
+      "label": "Flow Slug",
+      "comment": "Flow slug snapshot",
+      "type": "string",
+      "length": 64,
+      "nullable": true
+    },
+    {
+      "name": "flow_version",
+      "label": "Flow Version",
+      "comment": "Flow version snapshot",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "revision",
+      "label": "Revision",
+      "comment": "CAS revision",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "finalizing_at",
+      "label": "Finalizing At",
+      "comment": "Finalization claim timestamp",
+      "type": "timestamp",
+      "nullable": true
+    },
+    {
+      "name": "pending_key",
+      "label": "Pending Key",
+      "comment": "Unique key for pending request deduplication",
+      "type": "string",
+      "length": 160,
+      "nullable": true,
+      "unique": true
     }
   ],
   "indexes": [
@@ -199,6 +245,42 @@
       ],
       "type": "index",
       "comment": "Index index"
+    },
+    {
+      "name": "idx_approval_flow",
+      "columns": [
+        "flow_slug",
+        "flow_version"
+      ],
+      "type": "index",
+      "comment": "Flow audit/version lookup"
+    },
+    {
+      "name": "idx_approval_expiry",
+      "columns": [
+        "status",
+        "expires_at"
+      ],
+      "type": "index",
+      "comment": "Expiry sweep"
+    },
+    {
+      "name": "idx_approval_team_status",
+      "columns": [
+        "team_id",
+        "status"
+      ],
+      "type": "index",
+      "comment": "Team owner pending list"
+    },
+    {
+      "name": "idx_approval_finalizing",
+      "columns": [
+        "status",
+        "finalizing_at"
+      ],
+      "type": "index",
+      "comment": "Finalization recovery"
     }
   ],
   "option": {

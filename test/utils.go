@@ -241,6 +241,7 @@ var testSystemModels = map[string]string{
 	"__yao.access_grants":              "yao/models/access_grants.mod.yao",
 	"__yao.usage_records":              "yao/models/usage_records.mod.yao",
 	"__yao.search_documents":           "yao/models/search_documents.mod.yao",
+	"__yao.approval_flows":             "yao/models/approval_flows.mod.yao",
 	"__yao.approval_requests":          "yao/models/approval_requests.mod.yao",
 }
 

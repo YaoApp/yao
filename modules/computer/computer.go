@@ -288,6 +288,11 @@ func (s *Service) Update(ctx context.Context, computerID string, req types.Updat
 	return s.Get(ctx, computerID)
 }
 
+// SetVisibility updates only the sharing visibility field.
+func (s *Service) SetVisibility(ctx context.Context, computerID string, visibility string) (*types.Computer, error) {
+	return s.Update(ctx, computerID, types.UpdateRequest{Visibility: &visibility})
+}
+
 // Delete removes a computer and revokes its active node token.
 func (s *Service) Delete(ctx context.Context, computerID string) error {
 	if err := ctx.Err(); err != nil {

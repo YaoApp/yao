@@ -123,6 +123,15 @@
       "comment": "Localized field values keyed by locale",
       "type": "json",
       "nullable": true
+    },
+    {
+      "name": "active_key",
+      "label": "Active Key",
+      "comment": "Unique key for active grant",
+      "type": "string",
+      "length": 160,
+      "nullable": true,
+      "unique": true
     }
   ],
   "indexes": [
