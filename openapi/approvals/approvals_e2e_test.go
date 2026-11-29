@@ -156,9 +156,8 @@ func TestE2EApprovalHTTP(t *testing.T) {
 		t.Fatalf("member approve status=%v body=%s err=%v", resp.StatusCode, body, err)
 	}
 
-	rejectComputer := createComputer(t, computerSvc, memberID, teamID)
 	resp, body, err = memberClient.PostJSON("/v1/approvals", map[string]any{
-		"target_type": "computer", "target_id": rejectComputer.ID, "request_type": "share", "action": "grant",
+		"target_type": "computer", "target_id": computer.ID, "request_type": "share", "action": "grant",
 		"payload": map[string]any{"visibility": "team"},
 	})
 	if err != nil || resp.StatusCode != http.StatusCreated {

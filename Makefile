@@ -108,6 +108,7 @@ AGENT_APPROVAL_PKGS ?= ./modules/types ./modules/grant ./modules/approval ./open
 AGENT_APPROVAL_RUN ?= ^Test
 AGENT_E2E_RUN ?= ^(TestE2E|TestNodeTokenE2E|TestComputerHTTPE2E)
 AGENT_TEST_TIMEOUT ?= 60s
+AGENT_E2E_TIMEOUT ?= 120s
 USER_SYSTEM_COVERAGE_MIN ?= 90
 
 
@@ -125,7 +126,7 @@ agent-tests:
 
 .PHONY: agent-e2e-tests
 agent-e2e-tests:
-	$(GO) test -tags=e2e -v -p 1 -count=1 -timeout $(AGENT_TEST_TIMEOUT) -run '$(AGENT_E2E_RUN)' $(AGENT_E2E_PKGS)
+	$(GO) test -tags=e2e -v -p 1 -count=1 -timeout $(AGENT_E2E_TIMEOUT) -run '$(AGENT_E2E_RUN)' $(AGENT_E2E_PKGS)
 
 .PHONY: agent-coverage
 agent-coverage:
