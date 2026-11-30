@@ -1422,6 +1422,49 @@ func TestTaoReturnURL(t *testing.T) {
 	require.Empty(t, taoReturnURL(ctx("")))
 }
 
+func TestTaoReturnURLProxyHost(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	t.Setenv("YAO_SERVER_URL", "http://backend.example:5099")
+	ctx := func(host string, headers map[string]string) *gin.Context {
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodGet, "http://backend.example:5099/v1/user/oauth/tao/authorize?return_to=placeholder", nil)
+		c.Request.Host = host
+		for key, value := range headers {
+			c.Request.Header.Set(key, value)
+		}
+		return c
+	}
+	request := func(host, returnTo string) *gin.Context {
+		c := ctx(host, nil)
+		c.Request.URL.RawQuery = "return_to=" + url.QueryEscape(returnTo)
+		return c
+	}
+
+	proxyURL := "http://proxy.example:5199/v1/oauth/authorize?client_id=abc&state=x"
+	require.Equal(t, proxyURL, taoReturnURL(request("proxy.example:5199", proxyURL)))
+	require.Equal(t, "http://backend.example:5099/v1/oauth/authorize", taoReturnURL(request("proxy.example:5199", "http://backend.example:5099/v1/oauth/authorize")))
+	require.Empty(t, taoReturnURL(request("proxy.example:5199", "http://evil.example/v1/oauth/authorize")))
+	require.Empty(t, taoReturnURL(request("proxy.example:5199", "https://proxy.example:5199/v1/oauth/authorize")))
+	require.Empty(t, taoReturnURL(request("proxy.example:5199", "http://proxy.example:5200/v1/oauth/authorize")))
+	require.Empty(t, taoReturnURL(request("proxy.example:5199", "//evil.example/v1/oauth/authorize")))
+	require.Empty(t, taoReturnURL(request("proxy.example:5199", "http://proxy.example:5199/v1/oauth/authorize/extra")))
+	require.Empty(t, taoReturnURL(request("proxy.example:5199", "http://user@proxy.example:5199/v1/oauth/authorize")))
+	require.Equal(t, "/v1/oauth/authorize?client_id=abc", taoReturnURL(request("proxy.example:5199", "/v1/oauth/authorize?client_id=abc")))
+
+	// Forwarded host is not trusted by this minimal fix; a spoofed header must
+	// not turn an otherwise unrelated origin into an accepted return target.
+	spoofed := ctx("proxy.example:5199", map[string]string{"X-Forwarded-Host": "evil.example"})
+	spoofed.Request.URL.RawQuery = "return_to=" + url.QueryEscape("http://evil.example/v1/oauth/authorize")
+	require.Empty(t, taoReturnURL(spoofed))
+
+	// TLS-terminating proxy can advertise https while preserving the public
+	// Host; the request origin then matches the https return_to.
+	httpsCtx := ctx("proxy.example:5199", map[string]string{"X-Forwarded-Proto": "https"})
+	httpsCtx.Request.URL.RawQuery = "return_to=" + url.QueryEscape("https://proxy.example:5199/v1/oauth/authorize")
+	require.Equal(t, "https://proxy.example:5199/v1/oauth/authorize", taoReturnURL(httpsCtx))
+}
+
 func TestTaoLoginHandoffBranches(t *testing.T) {
 	testTaoCache(t)
 	_, err := saveTaoLoginHandoff("", "rt", "sid")

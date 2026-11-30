@@ -129,7 +129,7 @@ func taoReturnURL(c *gin.Context) string {
 		return ""
 	}
 	parsed, err := url.Parse(raw)
-	if err != nil || !strings.HasSuffix(parsed.Path, "/oauth/authorize") {
+	if err != nil || parsed.User != nil || !strings.HasSuffix(parsed.Path, "/oauth/authorize") {
 		return ""
 	}
 	if parsed.Scheme == "" && parsed.Host == "" {
@@ -138,11 +138,43 @@ func taoReturnURL(c *gin.Context) string {
 		}
 		return raw
 	}
-	base, err := url.Parse(taoBaseURL(c))
-	if err != nil || base.Scheme != parsed.Scheme || base.Host != parsed.Host {
-		return ""
+	for _, allowed := range taoReturnOrigins(c) {
+		if sameOrigin(allowed, parsed) {
+			return raw
+		}
 	}
-	return raw
+	return ""
+}
+
+// taoReturnOrigins is the exact-origin allowlist for absolute return_to
+// values: the configured canonical server origin and the origin the browser
+// actually used to reach this request. The latter is required behind a
+// same-origin development/proxy hop (for example CUI's Vite dev proxy) where
+// YAO_SERVER_URL points at the backend but the browser's authorize URL is on
+// the proxy origin. It is deliberately not a wildcard or a prefix match.
+func taoReturnOrigins(c *gin.Context) []*url.URL {
+	origins := []*url.URL{}
+	add := func(raw string) {
+		parsed, err := url.Parse(raw)
+		if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+			return
+		}
+		for _, existing := range origins {
+			if sameOrigin(existing, parsed) {
+				return
+			}
+		}
+		origins = append(origins, parsed)
+	}
+	add(taoBaseURL(c))
+	if c != nil && c.Request != nil && c.Request.Host != "" {
+		add(getScheme(c) + "://" + c.Request.Host)
+	}
+	return origins
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	return a != nil && b != nil && strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host)
 }
 
 func taoAppendQuery(raw, key, value string) string {
