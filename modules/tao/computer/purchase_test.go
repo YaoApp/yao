@@ -42,7 +42,10 @@ func pemEncode(block *pem.Block) []byte {
 }
 
 func newTestService(client taocomputer.TaoComputersClient, computers taocomputer.ComputerService) *taocomputer.Service {
-	return taocomputer.NewService(client, computers).WithControlKey(testControlKey()).WithServerURL("https://yao.example.com")
+	return taocomputer.NewService(client, computers).
+		WithControlKey(testControlKey()).
+		WithServerURL("https://yao.example.com").
+		WithCloudWorkerInterval(10 * time.Millisecond)
 }
 
 type fakeComputerService struct {

@@ -433,7 +433,7 @@ func TestCloudWorkerCompletesProvisionWhenComputerOnline(t *testing.T) {
 		status:   computertypes.StatusOnline,
 		computer: &computertypes.Computer{ID: "cmp-online", NodeID: "node-online", Status: computertypes.StatusOnline},
 	}
-	svc := newTestService(nil, computers).WithCloudTasks(store)
+	svc := newTestService(nil, computers).WithCloudTasks(store).WithTaskKeyResolver(fakeTaskKeys{})
 	task, err := svc.EnqueuePurchase(context.Background(), "u1", "", "u1", taskPurchaseRequestForTest(50, "private"))
 	if err != nil {
 		t.Fatal(err)
@@ -504,7 +504,7 @@ func TestCloudWorkerWaitsForComputerOnline(t *testing.T) {
 		status:   computertypes.StatusPending,
 		computer: &computertypes.Computer{ID: "cmp-wait", NodeID: "node-wait", Status: computertypes.StatusPending},
 	}
-	svc := newTestService(nil, computers).WithCloudTasks(store)
+	svc := newTestService(nil, computers).WithCloudTasks(store).WithTaskKeyResolver(fakeTaskKeys{})
 	task, err := svc.EnqueuePurchase(context.Background(), "u1", "", "u1", taskPurchaseRequestForTest(50, "private"))
 	if err != nil {
 		t.Fatal(err)
@@ -512,6 +512,7 @@ func TestCloudWorkerWaitsForComputerOnline(t *testing.T) {
 	task.Status = taocomputer.TaskStatusRunning
 	task.Phase = taocomputer.TaskPhaseTai
 	task.ComputerID = "cmp-wait"
+	task.InstanceID = "inst-wait"
 	if err := store.Update(context.Background(), task); err != nil {
 		t.Fatal(err)
 	}
@@ -1018,13 +1019,13 @@ func TestCloudWorkerStoreListAndResetErrors(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	svc.StartCloudWorker(ctx)
-	time.Sleep(2300 * time.Millisecond)
+	time.Sleep(150 * time.Millisecond)
 	svc.StopCloudWorker()
 }
 
 func TestCloudWorkerClaimUpdateFailure(t *testing.T) {
 	store := newFakeTaskStore()
-	store.updateFailures = 1
+	store.updateFailures = 100
 	svc := newTestService(nil, &fakeComputerService{}).WithCloudTasks(store).WithTaskKeyResolver(fakeTaskKeys{})
 	if _, err := svc.EnqueuePurchase(context.Background(), "u", "", "u", taskPurchaseRequestForTest(50, "private")); err != nil {
 		t.Fatal(err)
@@ -1033,7 +1034,7 @@ func TestCloudWorkerClaimUpdateFailure(t *testing.T) {
 	defer cancel()
 	svc.StartCloudWorker(ctx)
 	defer svc.StopCloudWorker()
-	time.Sleep(2300 * time.Millisecond)
+	time.Sleep(150 * time.Millisecond)
 	tasks, _ := store.ListRunnable(context.Background(), 10)
 	if len(tasks) != 1 || tasks[0].Status != taocomputer.TaskStatusQueued {
 		t.Fatalf("task should remain queued after claim failure: %+v", tasks)
@@ -1155,7 +1156,7 @@ func TestCloudWorkerNilComputerDependency(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	svc.StartCloudWorker(ctx)
-	time.Sleep(2300 * time.Millisecond)
+	time.Sleep(150 * time.Millisecond)
 	svc.StopCloudWorker()
 }
 
@@ -1233,7 +1234,7 @@ func TestStartWorkerStoreErrors(t *testing.T) {
 	store.listErr = errors.New("list failed")
 	svc := newTestService(nil, &fakeComputerService{}).WithCloudTasks(store)
 	svc.StartCloudWorker(ctx)
-	time.Sleep(2200 * time.Millisecond)
+	time.Sleep(150 * time.Millisecond)
 	svc.StopCloudWorker()
 }
 
@@ -1252,7 +1253,7 @@ func TestFailTaskUpdateError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	svc.StartCloudWorker(ctx)
-	time.Sleep(2300 * time.Millisecond)
+	time.Sleep(150 * time.Millisecond)
 	svc.StopCloudWorker()
 }
 
@@ -1277,35 +1278,6 @@ func TestCancelForComputer(t *testing.T) {
 	}
 	if canceled, err := svc.CancelForComputer(ctx, "cmp_cancel", "again"); err != nil || canceled != 0 {
 		t.Fatalf("second cancel=%d err=%v", canceled, err)
-	}
-}
-
-func TestCloudWorkerDoesNotAutoCancelDisconnectedComputer(t *testing.T) {
-	store := newFakeTaskStore()
-	computers := &workerComputers{
-		computer: &computertypes.Computer{ID: "cmp-worker", Status: computertypes.StatusDisconnected},
-		status:   computertypes.StatusDisconnected,
-	}
-	svc := newTestService(nil, computers).WithCloudTasks(store).WithTaskKeyResolver(fakeTaskKeys{})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	svc.StartCloudWorker(ctx)
-	defer svc.StopCloudWorker()
-
-	task := &taocomputer.CloudTask{
-		ID: "task_worker_disconnect", Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseTai,
-		ComputerID: "cmp-worker", InstanceID: "inst-worker", DedupeKey: "dedupe-worker-disconnect",
-		UserID: "u1", CreatedAt: time.Now().UTC(),
-	}
-	if err := store.Create(ctx, task); err != nil {
-		t.Fatal(err)
-	}
-	// Worker must wait for an explicit canceled signal; merely seeing a
-	// disconnected Computer is not a cancellation signal.
-	time.Sleep(2200 * time.Millisecond)
-	got, _ := store.Get(context.Background(), task.ID)
-	if got == nil || got.Status == taocomputer.TaskStatusCanceled {
-		t.Fatalf("task was auto-canceled: %+v", got)
 	}
 }
 

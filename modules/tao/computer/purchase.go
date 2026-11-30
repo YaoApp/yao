@@ -30,12 +30,20 @@ type Service struct {
 	workerOnce        sync.Once
 	processing        sync.Map // task_id -> struct{}
 	taskCancels       sync.Map // task_id -> context.CancelFunc
+	workerInterval    time.Duration
 	reconnectWaitTime time.Duration
 }
 
 // NewService creates a Tao computer purchase service.
 func NewService(client TaoComputersClient, computers ComputerService) *Service {
 	return &Service{client: client, computers: computers}
+}
+
+// WithCloudWorkerInterval overrides the worker poll interval. It is primarily
+// useful for deterministic tests; production uses two seconds.
+func (s *Service) WithCloudWorkerInterval(interval time.Duration) *Service {
+	s.workerInterval = interval
+	return s
 }
 
 // WithTai sets the SSH/Tai controller used after Tao reports running.

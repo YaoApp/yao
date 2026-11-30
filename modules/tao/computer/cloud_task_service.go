@@ -390,7 +390,11 @@ func (s *Service) cloudWorkerLoop(ctx context.Context) {
 			log.Error("[cloud-task] worker stopped after panic: %v", recovered)
 		}
 	}()
-	ticker := time.NewTicker(2 * time.Second)
+	interval := s.workerInterval
+	if interval <= 0 {
+		interval = 2 * time.Second
+	}
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
 		select {
