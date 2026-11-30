@@ -421,6 +421,45 @@ func (s *Service) Revoke(ctx context.Context, id string, actorID string, reason 
 	return &out, nil
 }
 
+// RevokeResource revokes every active grant for one resource. It is used by
+// resource deletion so a removed resource cannot leave usable grants behind.
+func (s *Service) RevokeResource(ctx context.Context, resourceType, resourceID, actorID, reason string) (int, error) {
+	if !validResourceType(resourceType) {
+		return 0, fmt.Errorf("%w: invalid resource type", ErrInvalid)
+	}
+	if strings.TrimSpace(resourceID) == "" {
+		return 0, fmt.Errorf("%w: resource_id is required", ErrInvalid)
+	}
+	const pageSize = 1000
+	revoked := 0
+	for {
+		// Always request the first page: revoked rows no longer match the
+		// active filter, so a higher offset would skip remaining grants.
+		page, err := s.List(ctx, Filter{
+			ResourceType: resourceType,
+			ResourceID:   resourceID,
+			Status:       StatusActive,
+			Pagination:   commontypes.Pagination{Page: 1, PageSize: pageSize},
+		})
+		if err != nil {
+			return revoked, err
+		}
+		if len(page.Data) == 0 {
+			break
+		}
+		for _, item := range page.Data {
+			if _, err := s.Revoke(ctx, item.ID, actorID, reason); err != nil {
+				return revoked, err
+			}
+			revoked++
+		}
+		if len(page.Data) < pageSize {
+			break
+		}
+	}
+	return revoked, nil
+}
+
 // ExpireDue marks active grants whose expiry has passed.
 func (s *Service) ExpireDue(ctx context.Context, now time.Time, limit int) (int, error) {
 	store, err := s.storeOrErr()

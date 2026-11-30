@@ -333,3 +333,45 @@ func TestE2EGrantNormalizePreservesExistingActiveKey(t *testing.T) {
 		t.Fatalf("preserved key list: %+v err=%v", page, err)
 	}
 }
+
+func TestE2ERevokeResource(t *testing.T) {
+	_ = testEnvironment(t)
+	service := grant.New()
+	ctx := context.Background()
+	resourceID := "cmp_revoke_resource_" + unique()
+	otherResourceID := "cmp_revoke_other_" + unique()
+
+	for _, input := range []grant.GrantInput{
+		{ResourceType: grant.ResourceComputer, ResourceID: resourceID, SubjectType: grant.SubjectUser, SubjectID: "user_" + unique(), Permissions: []string{grant.PermissionUse}},
+		{ResourceType: grant.ResourceComputer, ResourceID: resourceID, SubjectType: grant.SubjectTeam, SubjectID: "team_" + unique(), Permissions: []string{grant.PermissionUse}},
+		{ResourceType: grant.ResourceComputer, ResourceID: otherResourceID, SubjectType: grant.SubjectUser, SubjectID: "user_other_" + unique(), Permissions: []string{grant.PermissionUse}},
+	} {
+		if _, err := service.EnsureActive(ctx, input); err != nil {
+			t.Fatalf("create grant: %v", err)
+		}
+	}
+
+	revoked, err := service.RevokeResource(ctx, grant.ResourceComputer, resourceID, "admin", "delete")
+	if err != nil || revoked != 2 {
+		t.Fatalf("revoked=%d err=%v", revoked, err)
+	}
+	active, err := service.List(ctx, grant.Filter{ResourceType: grant.ResourceComputer, ResourceID: resourceID, Status: grant.StatusActive, Pagination: typesPagination(1, 100)})
+	if err != nil || active.Total != 0 {
+		t.Fatalf("active grants after revoke=%+v err=%v", active, err)
+	}
+	other, err := service.List(ctx, grant.Filter{ResourceType: grant.ResourceComputer, ResourceID: otherResourceID, Status: grant.StatusActive, Pagination: typesPagination(1, 100)})
+	if err != nil || other.Total != 1 {
+		t.Fatalf("other resource grants=%+v err=%v", other, err)
+	}
+
+	none, err := service.RevokeResource(ctx, grant.ResourceComputer, resourceID, "admin", "delete again")
+	if err != nil || none != 0 {
+		t.Fatalf("idempotent revoke=%d err=%v", none, err)
+	}
+	if _, err := service.RevokeResource(ctx, "invalid", resourceID, "admin", "delete"); !errors.Is(err, grant.ErrInvalid) {
+		t.Fatalf("invalid resource err=%v", err)
+	}
+	if _, err := service.RevokeResource(ctx, grant.ResourceComputer, "", "admin", "delete"); !errors.Is(err, grant.ErrInvalid) {
+		t.Fatalf("empty resource err=%v", err)
+	}
+}

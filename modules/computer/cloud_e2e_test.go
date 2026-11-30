@@ -128,6 +128,9 @@ type errorTokens struct{}
 func (errorTokens) IssueNodeToken(context.Context, oauth.IssueRequest) (*oauth.NodeToken, error) {
 	return nil, errors.New("token error")
 }
+func (errorTokens) RotateNodeToken(context.Context, string) (*oauth.NodeToken, error) {
+	return nil, errors.New("rotate error")
+}
 func (errorTokens) RevokeNodeTokenByComputer(context.Context, string) error {
 	return errors.New("revoke error")
 }

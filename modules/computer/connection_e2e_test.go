@@ -61,8 +61,12 @@ func TestE2EComputerLifecycle(t *testing.T) {
 	if got.Status != types.StatusDisconnected {
 		t.Fatalf("status=%s, want disconnected", got.Status)
 	}
-	if err := svc.Reconnect(ctx, result.ComputerID); err != nil {
+	reconnect, err := svc.Reconnect(ctx, result.ComputerID)
+	if err != nil {
 		t.Fatalf("reconnect computer: %v", err)
+	}
+	if reconnect.NodeToken == "" || reconnect.Computer.Status != types.StatusPending || reconnect.ComputerID != result.ComputerID {
+		t.Fatalf("unexpected reconnect payload: %+v", reconnect)
 	}
 	got, _ = svc.Get(ctx, result.ComputerID)
 	if got.Status != types.StatusPending {
@@ -120,7 +124,7 @@ func TestE2EComputerServiceCRUD(t *testing.T) {
 	if err := svc.Disconnect(ctx, created.ID); err != nil {
 		t.Fatalf("disconnect service computer: %v", err)
 	}
-	if err := svc.Reconnect(ctx, created.ID); err != nil {
+	if _, err := svc.Reconnect(ctx, created.ID); err != nil {
 		t.Fatalf("reconnect service computer: %v", err)
 	}
 	if _, err := svc.ListRuntimes(ctx, created.ID); !errors.Is(err, computer.ErrNotSupported) {
@@ -192,7 +196,7 @@ func TestE2EComputerServiceErrorPaths(t *testing.T) {
 	if err := svc.Disconnect(ctx, "id"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("disconnect canceled: %v", err)
 	}
-	if err := svc.Reconnect(context.Background(), "not-found"); !errors.Is(err, computer.ErrNotFound) {
+	if _, err := svc.Reconnect(context.Background(), "not-found"); !errors.Is(err, computer.ErrNotFound) {
 		t.Fatalf("reconnect missing: %v", err)
 	}
 	if _, err := svc.ListRuntimes(ctx, "id"); !errors.Is(err, context.Canceled) {
@@ -435,6 +439,11 @@ func (p *fakeDisconnectProvider) GoAway(context.Context, string, string) error {
 	return p.err
 }
 
+func (p *fakeDisconnectProvider) Disconnect(context.Context, string, string) error {
+	p.called = true
+	return p.err
+}
+
 func TestE2EDisconnectTaiNode(t *testing.T) {
 	_ = testEnvironment(t)
 	ctx := context.Background()
@@ -455,13 +464,21 @@ func TestE2EDisconnectTaiNode(t *testing.T) {
 	if got.Status != types.StatusDisconnected {
 		t.Fatalf("status=%s", got.Status)
 	}
-	provider.err = errors.New("goaway failed")
-	if err := svc.Disconnect(ctx, created.ComputerID); err == nil {
-		t.Fatal("expected goaway error")
+	provider.err = errors.New("disconnect failed")
+	second, err := svc.Connect(ctx, types.ConnectRequest{Name: "Disconnect error", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_disconnect_error"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Disconnect(ctx, second.ComputerID); err == nil {
+		t.Fatal("expected disconnect error")
 	}
 	provider.err = nil
-	if err := svc.Reconnect(ctx, created.ComputerID); err != nil {
+	reconnect, err := svc.Reconnect(ctx, created.ComputerID)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if reconnect.NodeToken == "" {
+		t.Fatal("reconnect did not return a new node token")
 	}
 	got, _ = svc.Get(ctx, created.ComputerID)
 	if got.Status != types.StatusPending {
@@ -482,5 +499,303 @@ func TestE2EConnectTransportPort(t *testing.T) {
 	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
 	if created.TransportPort != 6123 {
 		t.Fatalf("port=%d", created.TransportPort)
+	}
+}
+
+func TestE2EReconnectPayloadRotation(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Reconnect Payload", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_reconnect_payload"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	if err := svc.Disconnect(ctx, created.ComputerID); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Reconnect(ctx, created.ComputerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Computer == nil || result.Computer.Status != types.StatusPending || result.AlreadyOnline {
+		t.Fatalf("unexpected reconnect result: %+v", result)
+	}
+	if result.ComputerID != created.ComputerID || result.NodeID != created.NodeID || result.NodeToken == "" || result.NodeToken == created.NodeToken {
+		t.Fatalf("unexpected reconnect identity/token: %+v", result)
+	}
+	if result.Server == "" || result.TransportPort <= 0 || result.ExpiresAt.IsZero() || len(result.Protocols) == 0 {
+		t.Fatalf("incomplete reconnect payload: %+v", result)
+	}
+	if _, err := oauth.OAuth.ValidateNodeToken(ctx, created.NodeToken); err == nil {
+		t.Fatal("old node token remained valid after rotation")
+	}
+	if _, err := oauth.OAuth.ValidateNodeToken(ctx, result.NodeToken); err != nil {
+		t.Fatalf("new node token is invalid: %v", err)
+	}
+	again, err := svc.Reconnect(ctx, created.ComputerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.NodeToken == "" || again.NodeToken == result.NodeToken || again.Computer.Status != types.StatusPending {
+		t.Fatalf("unexpected second reconnect: %+v", again)
+	}
+}
+
+func TestE2EReconnectOnlineIdempotent(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Already Online", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_reconnect_online"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	if _, err := svc.CreateOrUpdate(ctx, types.CreateOrUpdateComputerRequest{ID: created.ComputerID, Status: types.StatusOnline}); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Reconnect(ctx, created.ComputerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.AlreadyOnline || result.NodeToken != "" || result.Computer.Status != types.StatusOnline {
+		t.Fatalf("unexpected online reconnect result: %+v", result)
+	}
+	if _, err := oauth.OAuth.ValidateNodeToken(ctx, created.NodeToken); err != nil {
+		t.Fatalf("online reconnect must not rotate the token: %v", err)
+	}
+}
+
+func TestE2EReconnectCloudUnsupported(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Create(ctx, types.CreateComputerRequest{
+		NodeID: "node_cloud_reconnect", Name: "Cloud Reconnect", ProviderType: "cloud", Scope: types.ScopeUser,
+		Visibility: types.VisibilityPrivate, Status: types.StatusPending, UserID: "user_reconnect_cloud",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ID) })
+	if _, err := svc.Reconnect(ctx, created.ID); !errors.Is(err, computer.ErrNotSupported) {
+		t.Fatalf("cloud reconnect err=%v, want ErrNotSupported", err)
+	}
+}
+
+func TestE2EReconnectTokenFallbackAndErrors(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Reconnect Fallback", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_reconnect_fallback"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	if err := svc.RevokeNodeToken(ctx, created.ComputerID); err != nil {
+		t.Fatal(err)
+	}
+	reconnected, err := svc.Reconnect(ctx, created.ComputerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reconnected.NodeToken == "" {
+		t.Fatal("reconnect did not issue a replacement token")
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := svc.Reconnect(canceled, created.ComputerID); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled reconnect err=%v", err)
+	}
+	broken := computer.New().WithTokens(errorTokens{})
+	createdBroken, err := broken.Create(ctx, types.CreateComputerRequest{
+		NodeID: "node_broken_token", Name: "Broken Token", ProviderType: "local", Scope: types.ScopeUser,
+		Visibility: types.VisibilityPrivate, Status: types.StatusPending, UserID: "user_broken_token",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = broken.Delete(context.Background(), createdBroken.ID) })
+	if _, err := broken.Reconnect(ctx, createdBroken.ID); err == nil {
+		t.Fatal("expected token rotation error")
+	}
+}
+
+func TestE2ETransportLifecycleErrors(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	provider := &fakeDisconnectProvider{}
+	svc := computer.New().WithTokens(oauth.OAuth).WithTaiNodeProvider(provider)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Transport Errors", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_transport_errors"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+
+	if err := svc.CloseTransport(ctx, created.ComputerID); err != nil {
+		t.Fatalf("close transport: %v", err)
+	}
+	if !provider.called {
+		t.Fatal("Tai Disconnect was not called")
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := svc.CloseTransport(canceled, created.ComputerID); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled close err=%v", err)
+	}
+	if err := svc.CloseTransport(ctx, "missing"); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("missing close err=%v", err)
+	}
+	if err := svc.RevokeNodeToken(canceled, created.ComputerID); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled revoke err=%v", err)
+	}
+	if err := svc.RevokeNodeToken(ctx, "missing"); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("missing revoke err=%v", err)
+	}
+	if err := svc.DeleteRecord(canceled, created.ComputerID); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled delete record err=%v", err)
+	}
+	if err := svc.DeleteRecord(ctx, "missing"); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("missing delete record err=%v", err)
+	}
+
+	provider.err = errors.New("transport close failed")
+	second, err := svc.Connect(ctx, types.ConnectRequest{Name: "Transport Error Two", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_transport_errors_2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), second.ComputerID) })
+	if err := svc.CloseTransport(ctx, second.ComputerID); err == nil {
+		t.Fatal("expected close transport error")
+	}
+	provider.err = nil
+}
+
+func TestE2EDeleteRevokesTokenAndClosesTransport(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	provider := &fakeDisconnectProvider{}
+	svc := computer.New().WithTokens(oauth.OAuth).WithTaiNodeProvider(provider)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Delete Lifecycle", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_delete_lifecycle"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Delete(ctx, created.ComputerID); err != nil {
+		t.Fatal(err)
+	}
+	if !provider.called {
+		t.Fatal("Delete did not close the Tai transport")
+	}
+	if _, err := oauth.OAuth.ValidateNodeToken(ctx, created.NodeToken); err == nil {
+		t.Fatal("Delete left the node token valid")
+	}
+	if _, err := svc.Get(ctx, created.ComputerID); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("computer still exists after delete: %v", err)
+	}
+}
+
+func TestE2EConnectionEndpointHostFallback(t *testing.T) {
+	_ = testEnvironment(t)
+	oldHost, oldPort := config.Conf.Host, config.Conf.Port
+	config.Conf.Host, config.Conf.Port = "0.0.0.0", 6124
+	t.Cleanup(func() { config.Conf.Host, config.Conf.Port = oldHost, oldPort })
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Connect(context.Background(), types.ConnectRequest{Name: "Endpoint", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_endpoint"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	if created.Server != "http://127.0.0.1:6124" {
+		t.Fatalf("server=%q", created.Server)
+	}
+}
+
+func TestE2ESetVisibility(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Visibility", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_visibility"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	updated, err := svc.SetVisibility(ctx, created.ComputerID, types.VisibilityMembers)
+	if err != nil || updated.Visibility != types.VisibilityMembers {
+		t.Fatalf("updated=%+v err=%v", updated, err)
+	}
+}
+
+func TestE2EDeleteErrorPaths(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+
+	noTai := computer.New().WithTokens(oauth.OAuth)
+	plain, err := noTai.Connect(ctx, types.ConnectRequest{Name: "No Tai Delete", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_no_tai_delete"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = noTai.Delete(context.Background(), plain.ComputerID) })
+	if err := noTai.CloseTransport(ctx, plain.ComputerID); err != nil {
+		t.Fatalf("close without Tai provider: %v", err)
+	}
+
+	broken := computer.New().WithTokens(errorTokens{})
+	row, err := broken.Create(ctx, types.CreateComputerRequest{
+		NodeID: "node_broken_delete", Name: "Broken Delete", ProviderType: "local", Scope: types.ScopeUser,
+		Visibility: types.VisibilityPrivate, Status: types.StatusPending, UserID: "user_broken_delete",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := broken.Delete(ctx, row.ID); err == nil {
+		t.Fatal("expected node token revoke error")
+	}
+	if err := broken.DeleteRecord(context.Background(), row.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	provider := &fakeDisconnectProvider{}
+	svc := computer.New().WithTokens(oauth.OAuth).WithTaiNodeProvider(provider)
+	withProvider, err := svc.Connect(ctx, types.ConnectRequest{Name: "Delete Close Error", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_delete_close_error"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider.err = errors.New("delete transport failed")
+	if err := svc.Delete(ctx, withProvider.ComputerID); err == nil {
+		t.Fatal("expected transport close error")
+	}
+	if err := svc.DeleteRecord(context.Background(), withProvider.ComputerID); err != nil {
+		t.Fatal(err)
+	}
+	provider.err = nil
+
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := svc.Delete(canceled, "missing"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled delete err=%v", err)
+	}
+	if err := svc.Delete(ctx, "missing-delete"); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("missing delete err=%v", err)
+	}
+}
+
+func TestE2EDisconnectIdempotent(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Disconnect Idempotent", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_disconnect_idempotent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	if err := svc.Disconnect(ctx, created.ComputerID); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Disconnect(ctx, created.ComputerID); err != nil {
+		t.Fatalf("second disconnect must be idempotent: %v", err)
+	}
+	got, err := svc.Get(ctx, created.ComputerID)
+	if err != nil || got.Status != types.StatusDisconnected {
+		t.Fatalf("status=%+v err=%v", got, err)
 	}
 }

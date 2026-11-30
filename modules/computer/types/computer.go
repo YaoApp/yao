@@ -101,6 +101,19 @@ type ConnectResult struct {
 	Protocols     []string  `json:"protocols,omitempty"`
 }
 
+// ReconnectResult is the host bootstrap payload returned by Reconnect.
+type ReconnectResult struct {
+	Computer      *Computer `json:"computer"`
+	ComputerID    string    `json:"computer_id"`
+	NodeID        string    `json:"node_id"`
+	NodeToken     string    `json:"node_token,omitempty"`
+	ExpiresAt     time.Time `json:"expires_at,omitempty"`
+	Server        string    `json:"server,omitempty"`
+	TransportPort int       `json:"transport_port,omitempty"`
+	Protocols     []string  `json:"protocols,omitempty"`
+	AlreadyOnline bool      `json:"already_online"`
+}
+
 // ListFilter filters computer lists by owner/visibility/status.
 type ListFilter struct {
 	Scope      string

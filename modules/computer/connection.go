@@ -2,6 +2,7 @@ package computer
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/yaoapp/gou/model"
@@ -13,6 +14,7 @@ import (
 // NodeTokenService is the node-token subset used by Connect/Delete.
 type NodeTokenService interface {
 	IssueNodeToken(context.Context, oauth.IssueRequest) (*oauth.NodeToken, error)
+	RotateNodeToken(context.Context, string) (*oauth.NodeToken, error)
 	RevokeNodeTokenByComputer(context.Context, string) error
 }
 
@@ -83,7 +85,7 @@ func (s *Service) Connect(ctx context.Context, req types.ConnectRequest) (*types
 		s.tokens = oauth.OAuth
 	}
 	if s.tokens == nil {
-		_ = s.Delete(ctx, computer.ID)
+		_ = s.DeleteRecord(ctx, computer.ID)
 		return nil, fmt.Errorf("%w: node token service is not configured", ErrInvalid)
 	}
 	token, err := s.tokens.IssueNodeToken(ctx, oauth.IssueRequest{
@@ -95,44 +97,134 @@ func (s *Service) Connect(ctx context.Context, req types.ConnectRequest) (*types
 		TeamID:     computer.TeamID,
 	})
 	if err != nil {
-		_ = s.Delete(ctx, computer.ID)
+		_ = s.DeleteRecord(ctx, computer.ID)
 		return nil, fmt.Errorf("issue node token: %w", err)
 	}
-	result := &types.ConnectResult{
+	server, port := connectionEndpoint()
+	publishComputerLifecycle(ctx, EventComputerPending, computer)
+	return &types.ConnectResult{
 		Computer:      computer,
 		ComputerID:    computer.ID,
 		NodeID:        computer.NodeID,
 		NodeToken:     token.Token,
 		ExpiresAt:     token.ExpiresAt,
-		TransportPort: transportPort(),
+		TransportPort: port,
+		Server:        server,
 		Protocols:     []string{"HTTP/2", "HTTP/3"},
-	}
-	host := config.Conf.Host
-	if host == "" || host == "0.0.0.0" || host == "::" {
-		host = "127.0.0.1"
-	}
-	result.Server = fmt.Sprintf("http://%s:%d", host, config.Conf.Port)
-	return result, nil
+	}, nil
 }
 
-// Disconnect marks an active computer disconnected while retaining its token.
-// For a registered Tai node it also sends GoAway before updating local state.
+// Disconnect closes the Tai transport for a computer and marks it disconnected.
+// The node token is retained so Reconnect can rotate it. The operation is
+// idempotent once the computer is already disconnected.
 func (s *Service) Disconnect(ctx context.Context, computerID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	computer, err := s.Get(ctx, computerID)
+	if err != nil {
+		return err
+	}
+	if computer.Status == types.StatusDisconnected {
+		return nil
+	}
 	if controller, ok := s.taiNodes.(types.TaiNodeController); ok {
-		computer, err := s.Get(ctx, computerID)
-		if err != nil {
-			return err
-		}
-		if err := controller.GoAway(ctx, computer.NodeID, "disconnect requested"); err != nil {
+		if err := controller.Disconnect(ctx, computer.NodeID, "disconnect requested"); err != nil {
 			return err
 		}
 	}
 	return s.setStatus(ctx, computerID, types.StatusDisconnected)
 }
 
-// Reconnect moves a disconnected/offline computer back to pending.
-func (s *Service) Reconnect(ctx context.Context, computerID string) error {
-	return s.setStatus(ctx, computerID, types.StatusPending)
+// Reconnect returns the host bootstrap payload and moves the computer to
+// pending. An online computer is left untouched and reported as already online.
+func (s *Service) Reconnect(ctx context.Context, computerID string) (*types.ReconnectResult, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	computer, err := s.Get(ctx, computerID)
+	if err != nil {
+		return nil, err
+	}
+	if computer.ProviderType == "cloud" {
+		return nil, fmt.Errorf("%w: cloud reconnect requires a provider-specific path", ErrNotSupported)
+	}
+	server, port := connectionEndpoint()
+	if computer.Status == types.StatusOnline {
+		return &types.ReconnectResult{
+			Computer: computer, ComputerID: computer.ID, NodeID: computer.NodeID,
+			Server: server, TransportPort: port, AlreadyOnline: true,
+		}, nil
+	}
+	if s.tokens == nil && oauth.OAuth != nil {
+		s.tokens = oauth.OAuth
+	}
+	if s.tokens == nil {
+		return nil, fmt.Errorf("%w: node token service is not configured", ErrInvalid)
+	}
+	token, err := s.rotateOrIssueNodeToken(ctx, computer)
+	if err != nil {
+		return nil, fmt.Errorf("reconnect node token: %w", err)
+	}
+	if err := s.setStatus(ctx, computerID, types.StatusPending); err != nil {
+		return nil, err
+	}
+	updated, err := s.Get(ctx, computerID)
+	if err != nil {
+		return nil, err
+	}
+	return &types.ReconnectResult{
+		Computer:      updated,
+		ComputerID:    updated.ID,
+		NodeID:        updated.NodeID,
+		NodeToken:     token.Token,
+		ExpiresAt:     token.ExpiresAt,
+		Server:        server,
+		TransportPort: port,
+		Protocols:     []string{"HTTP/2", "HTTP/3"},
+	}, nil
+}
+
+func (s *Service) rotateOrIssueNodeToken(ctx context.Context, computer *types.Computer) (*oauth.NodeToken, error) {
+	token, err := s.tokens.RotateNodeToken(ctx, computer.ID)
+	if err == nil {
+		return token, nil
+	}
+	if !errors.Is(err, oauth.ErrNodeTokenConflict) && !errors.Is(err, oauth.ErrNodeTokenMissing) {
+		return nil, err
+	}
+	return s.tokens.IssueNodeToken(ctx, oauth.IssueRequest{
+		ComputerID: computer.ID,
+		NodeID:     computer.NodeID,
+		Scope:      computer.Scope,
+		Visibility: computer.Visibility,
+		UserID:     computer.UserID,
+		TeamID:     computer.TeamID,
+	})
+}
+
+// CloseTransport sends a hard disconnect request to Tai. It is used by Delete
+// after the node token has been revoked. A missing node is a no-op.
+func (s *Service) CloseTransport(ctx context.Context, computerID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	computer, err := s.Get(ctx, computerID)
+	if err != nil {
+		return err
+	}
+	if controller, ok := s.taiNodes.(types.TaiNodeController); ok {
+		return controller.Disconnect(ctx, computer.NodeID, "delete requested")
+	}
+	return nil
+}
+
+func connectionEndpoint() (string, int) {
+	host := config.Conf.Host
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	return fmt.Sprintf("http://%s:%d", host, config.Conf.Port), transportPort()
 }
 
 func (s *Service) setStatus(ctx context.Context, computerID, status string) error {

@@ -50,6 +50,19 @@ func (ComputerProvider) GoAway(_ context.Context, nodeID, reason string) error {
 	return rn.GoAway(reason, 0)
 }
 
+// Disconnect implements computertypes.TaiNodeController. It asks the node to
+// close its transport and exit without reconnecting.
+func (ComputerProvider) Disconnect(ctx context.Context, nodeID, reason string) error {
+	if node.Default() == nil {
+		return nil
+	}
+	rn := node.Get(nodeID)
+	if rn == nil {
+		return nil
+	}
+	return rn.Disconnect(ctx, reason)
+}
+
 // ListWorkspaces implements computertypes.TaiNodeProvider.
 func (ComputerProvider) ListWorkspaces(ctx context.Context, nodeID string) ([]computertypes.TaiWorkspace, error) {
 	entries, err := (Provider{}).ListWorkspaces(ctx, nodeID)

@@ -380,6 +380,8 @@ github.com/yaoapp/tai-golang v0.0.0-20261109013213-250343d2dd60 h1:iRExEcPEp6w63
 github.com/yaoapp/tai-golang v0.0.0-20261109013213-250343d2dd60/go.mod h1:lYYjayXcLw+nMwF721dJEzvAL/i4GSln+8ZufFwFOHk=
 github.com/yaoapp/tai-golang v0.0.0-20261125095050-cad2cbd6e4f9 h1:s8v083TaY4AkaB2ACnan5XDXZCOXpTLfAIXUPoenwEc=
 github.com/yaoapp/tai-golang v0.0.0-20261125095050-cad2cbd6e4f9/go.mod h1:lYYjayXcLw+nMwF721dJEzvAL/i4GSln+8ZufFwFOHk=
+github.com/yaoapp/tai-golang v0.0.0-20261130034955-ea1b93d6ff3d h1:Mr0j2RnS1nou2brFAl0pbL1t5QnTv4TDpdO0xtCjVpA=
+github.com/yaoapp/tai-golang v0.0.0-20261130034955-ea1b93d6ff3d/go.mod h1:lYYjayXcLw+nMwF721dJEzvAL/i4GSln+8ZufFwFOHk=
 github.com/yaoapp/xun v1.0.0 h1:4hv3L9spe74+k1muCKFfSRy9sIld/G+MvhvteYeVAQ0=
 github.com/yaoapp/xun v1.0.0/go.mod h1:WoXkIWRNzKVAjfo3ZrCoTsmOqxTmh85cyHvXSoCuCAw=
 github.com/yosida95/uritemplate/v3 v3.0.2 h1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4=

@@ -10,10 +10,13 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/yaoapp/yao/e2e/client"
 	"github.com/yaoapp/yao/e2e/env"
 	"github.com/yaoapp/yao/e2e/taocloud"
+	"github.com/yaoapp/yao/modules/grant"
+	commontypes "github.com/yaoapp/yao/modules/types"
 	"github.com/yaoapp/yao/openapi"
 	"github.com/yaoapp/yao/openapi/oauth"
 	userpkg "github.com/yaoapp/yao/openapi/user"
@@ -34,6 +37,16 @@ type computerResponse struct {
 	ID     string `json:"id"`
 	NodeID string `json:"node_id"`
 	Status string `json:"status"`
+}
+
+type reconnectResponse struct {
+	Computer      computerResponse `json:"computer"`
+	ComputerID    string           `json:"computer_id"`
+	NodeID        string           `json:"node_id"`
+	NodeToken     string           `json:"node_token"`
+	Server        string           `json:"server"`
+	TransportPort int              `json:"transport_port"`
+	AlreadyOnline bool             `json:"already_online"`
 }
 
 var (
@@ -143,6 +156,16 @@ func TestComputerHTTPE2E(t *testing.T) {
 	if err != nil || resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("normal user get status=%v err=%v body=%s", resp, err, body)
 	}
+	for _, action := range []string{"disconnect", "reconnect"} {
+		resp, body, err = normalClient.PostJSON("/v1/computers/"+created.ComputerID+"/"+action, nil)
+		if err != nil || resp.StatusCode != http.StatusForbidden {
+			t.Fatalf("normal user %s status=%v err=%v body=%s", action, resp, err, body)
+		}
+	}
+	resp, body, err = normalClient.Do(mustRequest(http.MethodDelete, environment.BaseURL+"/v1/computers/"+created.ComputerID, ""))
+	if err != nil || resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("normal user delete status=%v err=%v body=%s", resp, err, body)
+	}
 
 	resp, body, err = httpClient.Get("/v1/computers/" + created.ComputerID)
 	if err != nil || resp.StatusCode != http.StatusOK {
@@ -171,8 +194,14 @@ func TestComputerHTTPE2E(t *testing.T) {
 	if err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatalf("reconnect status=%v err=%v body=%s", resp, err, body)
 	}
-	if err := json.Unmarshal(body, &got); err != nil || got.Status != "pending" {
-		t.Fatalf("reconnect response=%s err=%v", body, err)
+	var reconnect reconnectResponse
+	if err := json.Unmarshal(body, &reconnect); err != nil {
+		t.Fatalf("decode reconnect response: %v body=%s", err, body)
+	}
+	if reconnect.Computer.Status != "pending" || reconnect.ComputerID != created.ComputerID ||
+		reconnect.NodeToken == "" || reconnect.Server == "" || reconnect.TransportPort <= 0 ||
+		reconnect.AlreadyOnline {
+		t.Fatalf("unexpected reconnect response: %+v", reconnect)
 	}
 	for _, path := range []string{"workspaces", "runtimes", "containers"} {
 		resp, body, err = httpClient.Get("/v1/computers/" + created.ComputerID + "/" + path)
@@ -180,12 +209,24 @@ func TestComputerHTTPE2E(t *testing.T) {
 			t.Fatalf("%s status=%v err=%v body=%s", path, resp, err, body)
 		}
 	}
+	grantService := grant.New()
+	grantSubject := "user_delete_grant_" + fmt.Sprint(time.Now().UnixNano())
+	if _, err := grantService.EnsureActive(ctx, grant.GrantInput{
+		ResourceType: grant.ResourceComputer, ResourceID: created.ComputerID,
+		SubjectType: grant.SubjectUser, SubjectID: grantSubject, Permissions: []string{grant.PermissionUse},
+	}); err != nil {
+		t.Fatalf("seed computer grant: %v", err)
+	}
 	resp, body, err = httpClient.Do(mustRequest(http.MethodDelete, environment.BaseURL+"/v1/computers/"+created.ComputerID, ""))
 	if err != nil || resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("delete status=%v err=%v body=%s", resp, err, body)
 	}
 	if _, err := service.ValidateNodeToken(ctx, created.NodeToken); err == nil {
 		t.Fatal("node token remained valid after computer delete")
+	}
+	grants, err := grantService.List(ctx, grant.Filter{ResourceType: grant.ResourceComputer, ResourceID: created.ComputerID, Pagination: commontypes.Pagination{Page: 1, PageSize: 10}})
+	if err != nil || grants.Total != 1 || grants.Data[0].Status != grant.StatusRevoked {
+		t.Fatalf("grants after delete=%+v err=%v", grants, err)
 	}
 }
 

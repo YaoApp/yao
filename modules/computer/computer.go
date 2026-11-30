@@ -296,13 +296,9 @@ func (s *Service) SetVisibility(ctx context.Context, computerID string, visibili
 	return s.Update(ctx, computerID, types.UpdateRequest{Visibility: &visibility})
 }
 
-// Delete removes a computer and revokes its active node token.
-func (s *Service) Delete(ctx context.Context, computerID string) error {
+// RevokeNodeToken revokes the active node token before a delete sequence.
+func (s *Service) RevokeNodeToken(ctx context.Context, computerID string) error {
 	if err := ctx.Err(); err != nil {
-		return err
-	}
-	m, err := s.modelOrErr()
-	if err != nil {
 		return err
 	}
 	if _, err := s.Get(ctx, computerID); err != nil {
@@ -311,10 +307,22 @@ func (s *Service) Delete(ctx context.Context, computerID string) error {
 	if s.tokens == nil && oauth.OAuth != nil {
 		s.tokens = oauth.OAuth
 	}
-	if s.tokens != nil {
-		if err := s.tokens.RevokeNodeTokenByComputer(ctx, computerID); err != nil {
-			return err
-		}
+	if s.tokens == nil {
+		return nil
+	}
+	return s.tokens.RevokeNodeTokenByComputer(ctx, computerID)
+}
+
+// DeleteRecord removes the computer row and publishes the released event. It
+// does not touch the transport or node token; Delete and the HTTP lifecycle use
+// this after the security-sensitive steps have completed.
+func (s *Service) DeleteRecord(ctx context.Context, computerID string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	m, err := s.modelOrErr()
+	if err != nil {
+		return err
 	}
 	item, err := s.Get(ctx, computerID)
 	if err != nil {
@@ -327,6 +335,19 @@ func (s *Service) Delete(ctx context.Context, computerID string) error {
 	released.Status = types.StatusReleased
 	publishComputerStatus(ctx, &released)
 	return nil
+}
+
+// Delete removes a computer, revokes its node token, and closes its transport.
+// The order is token first so a stale credential cannot restart the node while
+// the transport is being shut down.
+func (s *Service) Delete(ctx context.Context, computerID string) error {
+	if err := s.RevokeNodeToken(ctx, computerID); err != nil {
+		return err
+	}
+	if err := s.CloseTransport(ctx, computerID); err != nil {
+		return err
+	}
+	return s.DeleteRecord(ctx, computerID)
 }
 
 // CreateOrUpdate upserts a Computer by computer_id or instance_id.

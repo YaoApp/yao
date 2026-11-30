@@ -35,10 +35,17 @@ type GrantReader interface {
 	Authorize(ctx context.Context, req grant.AccessRequest) (grant.Decision, error)
 }
 
+// GrantManager extends the read side with the revocation needed by resource
+// deletion.
+type GrantManager interface {
+	GrantReader
+	RevokeResource(ctx context.Context, resourceType, resourceID, actorID, reason string) (int, error)
+}
+
 // Handler implements /v1/computers.
 type Handler struct {
 	Service       *computer.Service
-	Grants        GrantReader
+	Grants        GrantManager
 	CloudReleaser CloudReleaser
 }
 
@@ -52,7 +59,7 @@ func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, releaser CloudRel
 }
 
 // AttachWithService registers Computer routes with shared Computer and Grant services.
-func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantReader, releaser CloudReleaser) {
+func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantManager, releaser CloudReleaser) {
 	h := &Handler{Service: service, Grants: grants, CloudReleaser: releaser}
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("/connect", oauthSvc.Guard, h.Connect)
@@ -226,6 +233,17 @@ func (h *Handler) Delete(c *gin.Context) {
 		forbidden(c)
 		return
 	}
+	ctx := c.Request.Context()
+	// Revoke the credential before closing the transport. This prevents a
+	// stale node token from restarting the node during the shutdown window.
+	if err := h.Service.RevokeNodeToken(ctx, item.ID); err != nil {
+		lifecycleError(c, http.StatusBadGateway, "node_token_failed", err)
+		return
+	}
+	if err := h.Service.CloseTransport(ctx, item.ID); err != nil {
+		lifecycleError(c, http.StatusBadGateway, "transport_close_failed", err)
+		return
+	}
 	if item.ProviderType == "cloud" {
 		if h.CloudReleaser == nil {
 			response.RespondWithError(c, http.StatusServiceUnavailable, &response.ErrorResponse{
@@ -233,14 +251,24 @@ func (h *Handler) Delete(c *gin.Context) {
 			})
 			return
 		}
-		if err := h.CloudReleaser.Release(c.Request.Context(), item); err != nil {
+		if err := h.CloudReleaser.Release(ctx, item); err != nil {
 			response.RespondWithError(c, http.StatusBadGateway, &response.ErrorResponse{
 				Code: "cloud_release_failed", ErrorDescription: err.Error(),
 			})
 			return
 		}
 	}
-	if err := h.Service.Delete(c.Request.Context(), item.ID); err != nil {
+	if h.Grants == nil {
+		response.RespondWithError(c, http.StatusInternalServerError, &response.ErrorResponse{
+			Code: "grant_revoke_unavailable", ErrorDescription: "grant manager is not configured",
+		})
+		return
+	}
+	if _, err := h.Grants.RevokeResource(ctx, grant.ResourceComputer, item.ID, info.UserID, "computer deleted"); err != nil {
+		lifecycleError(c, http.StatusInternalServerError, "grant_revoke_failed", err)
+		return
+	}
+	if err := h.Service.DeleteRecord(ctx, item.ID); err != nil {
 		if errors.Is(err, computer.ErrNotFound) {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
@@ -298,14 +326,6 @@ func (h *Handler) Renew(c *gin.Context) {
 }
 
 func (h *Handler) Disconnect(c *gin.Context) {
-	h.changeStatus(c, types.StatusDisconnected)
-}
-
-func (h *Handler) Reconnect(c *gin.Context) {
-	h.changeStatus(c, types.StatusPending)
-}
-
-func (h *Handler) changeStatus(c *gin.Context, status string) {
 	info := authorized.GetInfo(c)
 	if info == nil || info.UserID == "" {
 		forbidden(c)
@@ -320,18 +340,41 @@ func (h *Handler) changeStatus(c *gin.Context, status string) {
 		forbidden(c)
 		return
 	}
-	var errNext error
-	if status == types.StatusDisconnected {
-		errNext = h.Service.Disconnect(c.Request.Context(), item.ID)
-	} else {
-		errNext = h.Service.Reconnect(c.Request.Context(), item.ID)
-	}
-	if errNext != nil {
-		serverError(c, errNext)
+	if err := h.Service.Disconnect(c.Request.Context(), item.ID); err != nil {
+		serverError(c, err)
 		return
 	}
 	updated, _ := h.Service.Get(c.Request.Context(), item.ID)
 	response.RespondWithSuccess(c, http.StatusOK, updated)
+}
+
+func (h *Handler) Reconnect(c *gin.Context) {
+	info := authorized.GetInfo(c)
+	if info == nil || info.UserID == "" {
+		forbidden(c)
+		return
+	}
+	item, err := h.Service.Get(c.Request.Context(), c.Param("computer_id"))
+	if err != nil {
+		notFoundOrError(c, err)
+		return
+	}
+	if !canManage(c.Request.Context(), info, item) {
+		forbidden(c)
+		return
+	}
+	result, err := h.Service.Reconnect(c.Request.Context(), item.ID)
+	if err != nil {
+		if errors.Is(err, computer.ErrNotSupported) {
+			response.RespondWithError(c, http.StatusNotImplemented, &response.ErrorResponse{
+				Code: "not_supported", ErrorDescription: err.Error(),
+			})
+			return
+		}
+		serverError(c, err)
+		return
+	}
+	response.RespondWithSuccess(c, http.StatusOK, result)
 }
 
 func (h *Handler) Workspaces(c *gin.Context) {
@@ -486,6 +529,10 @@ func notFoundOrError(c *gin.Context, err error) {
 		return
 	}
 	serverError(c, err)
+}
+
+func lifecycleError(c *gin.Context, status int, code string, err error) {
+	response.RespondWithError(c, status, &response.ErrorResponse{Code: code, ErrorDescription: err.Error()})
 }
 
 func serverError(c *gin.Context, err error) {

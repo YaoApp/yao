@@ -14,6 +14,8 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/yaoapp/yao/e2e/client"
+	"github.com/yaoapp/yao/modules/computer"
+	computertypes "github.com/yaoapp/yao/modules/computer/types"
 	"github.com/yaoapp/yao/openapi"
 	"github.com/yaoapp/yao/openapi/oauth"
 	userpkg "github.com/yaoapp/yao/openapi/user"
@@ -67,7 +69,7 @@ func TestE2EComputerStatusAndEvents(t *testing.T) {
 		t.Fatalf("decode connect: %v", err)
 	}
 	t.Cleanup(func() { _ = service.RevokeNodeTokenByComputer(context.Background(), created.ComputerID) })
-	createdEvent := readComputerEvent(t, adminWS, created.ComputerID)
+	createdEvent := readComputerEventOfType(t, adminWS, created.ComputerID, "computer.pending")
 	if createdEvent["status"] != "pending" {
 		t.Fatalf("unexpected created event: %v", createdEvent)
 	}
@@ -89,12 +91,21 @@ func TestE2EComputerStatusAndEvents(t *testing.T) {
 		t.Fatalf("missing status=%v err=%v body=%s", resp, err, body)
 	}
 
+	computerService := computer.New().WithTokens(oauth.OAuth)
+	if _, err := computerService.CreateOrUpdate(ctx, computertypes.CreateOrUpdateComputerRequest{ID: created.ComputerID, Status: computertypes.StatusOnline}); err != nil {
+		t.Fatalf("set computer online: %v", err)
+	}
+	onlineEvent := readComputerEventOfType(t, adminWS, created.ComputerID, "computer.online")
+	if onlineEvent["status"] != "online" {
+		t.Fatalf("unexpected online event: %v", onlineEvent)
+	}
+
 	// Status change publishes a computer.status event with a summary payload.
 	resp, body, err = adminClient.Do(mustRequest(http.MethodPost, environment.BaseURL+"/v1/computers/"+created.ComputerID+"/disconnect", ""))
 	if err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatalf("disconnect status=%v err=%v body=%s", resp, err, body)
 	}
-	event := readComputerEvent(t, adminWS, created.ComputerID)
+	event := readComputerEventOfType(t, adminWS, created.ComputerID, "computer.disconnected")
 	if event["status"] != "disconnected" {
 		t.Fatalf("unexpected event: %v", event)
 	}
@@ -135,6 +146,15 @@ func TestE2EComputerStatusAndEvents(t *testing.T) {
 	if got := readEventWithin(normalWS, 600*time.Millisecond); got != nil && got["computer_id"] == created.ComputerID {
 		t.Fatalf("normal user received owner computer event: %v", got)
 	}
+
+	resp, body, err = adminClient.Do(mustRequest(http.MethodDelete, environment.BaseURL+"/v1/computers/"+created.ComputerID, ""))
+	if err != nil || resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("delete status=%v err=%v body=%s", resp, body, err)
+	}
+	releasedEvent := readComputerEventOfType(t, adminWS, created.ComputerID, "computer.released")
+	if releasedEvent["status"] != "released" {
+		t.Fatalf("unexpected released event: %v", releasedEvent)
+	}
 }
 
 func dialEventWS(t *testing.T, baseURL, ticket string) *websocket.Conn {
@@ -149,6 +169,45 @@ func dialEventWS(t *testing.T, baseURL, ticket string) *websocket.Conn {
 		t.Fatalf("dial events ws status=%d err=%v", status, err)
 	}
 	return conn
+}
+
+func readComputerEventOfType(t *testing.T, conn *websocket.Conn, computerID, eventType string) map[string]interface{} {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		_ = conn.SetReadDeadline(deadline)
+		var msg struct {
+			Type string                 `json:"type"`
+			Data map[string]interface{} `json:"data"`
+		}
+		if err := conn.ReadJSON(&msg); err != nil {
+			break
+		}
+		if msg.Type == "ping" {
+			continue
+		}
+		if msg.Type == eventType && msg.Data["computer_id"] == computerID {
+			return msg.Data
+		}
+	}
+	t.Fatalf("did not receive %s for %s", eventType, computerID)
+	return nil
+}
+
+func readComputerEventStatus(t *testing.T, conn *websocket.Conn, computerID, status string) map[string]interface{} {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		event := readEventWithin(conn, time.Until(deadline))
+		if event == nil {
+			break
+		}
+		if event["computer_id"] == computerID && event["status"] == status {
+			return event
+		}
+	}
+	t.Fatalf("did not receive computer event %s for %s", status, computerID)
+	return nil
 }
 
 func readComputerEvent(t *testing.T, conn *websocket.Conn, computerID string) map[string]interface{} {

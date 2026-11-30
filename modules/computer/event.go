@@ -12,8 +12,12 @@ import (
 const (
 	computerEventPrefix = "computer"
 
-	EventComputerCreated = "computer.created"
-	EventComputerStatus  = "computer.status"
+	EventComputerCreated      = "computer.created"
+	EventComputerStatus       = "computer.status"
+	EventComputerPending      = "computer.pending"
+	EventComputerOnline       = "computer.online"
+	EventComputerDisconnected = "computer.disconnected"
+	EventComputerReleased     = "computer.released"
 )
 
 // computerEventHandler keeps the event bus prefix alive. Computer events are
@@ -50,4 +54,18 @@ func publishComputerCreated(ctx context.Context, computer *types.Computer) {
 
 func publishComputerStatus(ctx context.Context, computer *types.Computer) {
 	publishComputerEvent(ctx, EventComputerStatus, computer)
+	switch computer.Status {
+	case types.StatusPending:
+		publishComputerEvent(ctx, EventComputerPending, computer)
+	case types.StatusOnline:
+		publishComputerEvent(ctx, EventComputerOnline, computer)
+	case types.StatusDisconnected:
+		publishComputerEvent(ctx, EventComputerDisconnected, computer)
+	case types.StatusReleased:
+		publishComputerEvent(ctx, EventComputerReleased, computer)
+	}
+}
+
+func publishComputerLifecycle(ctx context.Context, eventType string, computer *types.Computer) {
+	publishComputerEvent(ctx, eventType, computer)
 }

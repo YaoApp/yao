@@ -60,6 +60,7 @@ type TaiNodeProvider interface {
 // TaiNodeController is an optional capability for node control.
 type TaiNodeController interface {
 	GoAway(ctx context.Context, nodeID, reason string) error
+	Disconnect(ctx context.Context, nodeID, reason string) error
 }
 
 // TaiNode is the neutral runtime snapshot used by Computer APIs.
