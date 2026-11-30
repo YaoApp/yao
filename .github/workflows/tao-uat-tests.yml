@@ -185,6 +185,17 @@ jobs:
           else
             printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > ../tao/uat/.env
           fi
+          # The checked-in UAT Tao config registers a tc-cvm provider which
+          # requires COS_SECRET_ID/COS_SECRET_KEY at startup. CI does not call
+          # Tencent APIs; provide fixture values when the supplied UAT env does
+          # not already contain real credentials. This prevents the Tao
+          # process from fataling before it starts listening on :8090.
+          if ! grep -q '^COS_SECRET_ID=' ../tao/uat/.env; then
+            printf 'COS_SECRET_ID=ci-fixture\n' >> ../tao/uat/.env
+          fi
+          if ! grep -q '^COS_SECRET_KEY=' ../tao/uat/.env; then
+            printf 'COS_SECRET_KEY=ci-fixture\n' >> ../tao/uat/.env
+          fi
           if [ -n "${UAT_OAUTH_SIGNING_KEY_B64:-}" ]; then
             printf '%s' "$UAT_OAUTH_SIGNING_KEY_B64" | python3 -c 'import base64,sys;sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))' > ../tao/uat/keys/oauth-signing-key.pem
           else
