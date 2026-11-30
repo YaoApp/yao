@@ -340,6 +340,7 @@ team:member:
   - sandbox:read:own
   - sandbox:write:own
   - computer:read:own
+  - computer:write:own
   - workspace:read:team
   - workspace:write:own
   - nodes:read:team
