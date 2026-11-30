@@ -556,3 +556,64 @@ func TestE2ETeamMemberCanConnectOwnComputer(t *testing.T) {
 		t.Fatalf("member edit other computer status=%v body=%s err=%v", resp.StatusCode, body, err)
 	}
 }
+
+func TestE2ETeamMemberDeleteOwnComputerScope(t *testing.T) {
+	environment := testEnvironment(t)
+	provider, err := oauthService().GetUserProvider()
+	if err != nil {
+		t.Fatalf("get user provider: %v", err)
+	}
+	ownerID := createUser(t, provider)
+	memberID := createUser(t, provider)
+	teamID := createTeam(t, provider, ownerID)
+	addMember(t, provider, teamID, ownerID, "team:owner")
+	addMember(t, provider, teamID, memberID, "team:member")
+
+	// nil Scopes means the token is issued from the role scopes loaded by the
+	// app config. This is the path that exposed the missing team:member scope.
+	memberToken := loginTokenWithScopes(t, memberID, teamID, nil)
+	memberClient := client.New(environment.BaseURL)
+	memberClient.Token = memberToken
+	resp, body, err := memberClient.PostJSON("/v1/computers/connect", map[string]any{
+		"name": "Member delete computer", "visibility": "private",
+	})
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("member connect status=%v body=%s err=%v", resp.StatusCode, body, err)
+	}
+	var connected struct {
+		ComputerID string `json:"computer_id"`
+		NodeToken  string `json:"node_token"`
+	}
+	if err := json.Unmarshal(body, &connected); err != nil || connected.ComputerID == "" {
+		t.Fatalf("decode connect: %s err=%v", body, err)
+	}
+
+	teamOwnerToken := loginTokenWithScopes(t, ownerID, teamID, []string{
+		"computer:computers:delete:own",
+		"computer:computers:read:team",
+	})
+	teamOwnerClient := client.New(environment.BaseURL)
+	teamOwnerClient.Token = teamOwnerToken
+	resp, body, err = teamOwnerClient.Do(newRequest(http.MethodDelete, environment.BaseURL+"/v1/computers/"+connected.ComputerID, ""))
+	if err != nil || resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("team owner delete non-owned status=%v body=%s err=%v", resp.StatusCode, body, err)
+	}
+
+	resp, body, err = memberClient.Do(newRequest(http.MethodDelete, environment.BaseURL+"/v1/computers/"+connected.ComputerID, ""))
+	if err != nil || resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("member delete own status=%v body=%s err=%v", resp.StatusCode, body, err)
+	}
+	if _, err := oauth.OAuth.ValidateNodeToken(context.Background(), connected.NodeToken); err == nil {
+		t.Fatal("node token remained valid after member delete")
+	}
+	svc := computer.New().WithTokens(oauth.OAuth)
+	if _, err := svc.Get(context.Background(), connected.ComputerID); err == nil {
+		t.Fatal("computer remained after member delete")
+	}
+}
+
+func newRequest(method, url, body string) *http.Request {
+	req, _ := http.NewRequest(method, url, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	return req
+}

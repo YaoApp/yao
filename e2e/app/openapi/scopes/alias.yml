@@ -341,6 +341,7 @@ team:member:
   - sandbox:write:own
   - computer:read:own
   - computer:write:own
+  - computer:computers:delete:own
   - workspace:read:team
   - workspace:write:own
   - nodes:read:team
