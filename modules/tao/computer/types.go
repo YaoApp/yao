@@ -20,6 +20,21 @@ var ErrInvalidAction = errors.New("invalid Tao action")
 // ErrInstanceDeleted is returned when Tao reports the instance as gone.
 var ErrInstanceDeleted = errors.New("tao instance deleted")
 
+// ErrCloudTaskInProgress means a cloud provision task is still active.
+var ErrCloudTaskInProgress = errors.New("cloud task in progress")
+
+// ErrCloudInstanceReleased means the Tao instance no longer exists.
+var ErrCloudInstanceReleased = errors.New("cloud instance released")
+
+// ErrCloudStartFailed means the provider/SSH/Tai restart failed.
+var ErrCloudStartFailed = errors.New("cloud start failed")
+
+// ErrCloudRegisterTimeout means Tai started but never re-registered.
+var ErrCloudRegisterTimeout = errors.New("cloud register timeout")
+
+// ErrTaskCanceled means a worker tried to advance a task that was already canceled.
+var ErrTaskCanceled = errors.New("cloud task canceled")
+
 const (
 	PathComputers = "/v1/computers"
 	PathCatalog   = "/v1/catalog"

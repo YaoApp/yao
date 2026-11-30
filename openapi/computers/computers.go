@@ -14,6 +14,7 @@ import (
 	"github.com/yaoapp/yao/modules/computer"
 	"github.com/yaoapp/yao/modules/computer/types"
 	"github.com/yaoapp/yao/modules/grant"
+	taocomputer "github.com/yaoapp/yao/modules/tao/computer"
 	oauth "github.com/yaoapp/yao/openapi/oauth"
 	"github.com/yaoapp/yao/openapi/oauth/acl/role"
 	"github.com/yaoapp/yao/openapi/oauth/authorized"
@@ -27,6 +28,29 @@ import (
 // generic Computer module does not depend on Tao.
 type CloudReleaser interface {
 	Release(context.Context, *types.Computer) error
+}
+
+// CloudTaskCanceler coordinates cloud task cancellation with the shared Tao
+// runtime. The same service instance that owns the worker implements it.
+type CloudTaskCanceler interface {
+	CancelForComputer(ctx context.Context, computerID, reason string) (int, error)
+	WaitForComputerTasks(ctx context.Context, computerID string, timeout time.Duration) error
+	ArchiveTasksForComputer(ctx context.Context, computerID string) (int, error)
+}
+
+const cloudTaskCancelTimeout = 30 * time.Second
+
+// CloudLifecycle groups optional cloud lifecycle dependencies used by the
+// Computer API. Local Computers do not use them.
+type CloudLifecycle struct {
+	TaskCanceler CloudTaskCanceler
+	Reconnector  CloudReconnector
+}
+
+// CloudReconnector restarts Tai for an existing cloud Computer. It returns the
+// same ReconnectResult shape as local reconnect, without node_token.
+type CloudReconnector interface {
+	ReconnectCloud(ctx context.Context, info *oauthtypes.AuthorizedInfo, computer *types.Computer) (*types.ReconnectResult, error)
 }
 
 // GrantReader is the read side of access_grants needed by Computer visibility.
@@ -44,9 +68,11 @@ type GrantManager interface {
 
 // Handler implements /v1/computers.
 type Handler struct {
-	Service       *computer.Service
-	Grants        GrantManager
-	CloudReleaser CloudReleaser
+	Service          *computer.Service
+	Grants           GrantManager
+	CloudReleaser    CloudReleaser
+	CloudTasks       CloudTaskCanceler
+	CloudReconnector CloudReconnector
 }
 
 // Attach registers Computer routes and creates the default Computer service.
@@ -55,12 +81,12 @@ func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, releaser CloudRel
 	if config.Conf.Tai.Server.Enabled == "true" {
 		service.WithTaiNodeProvider(taipkg.ComputerProvider{})
 	}
-	AttachWithService(group, oauthSvc, service, grant.New(), releaser)
+	AttachWithService(group, oauthSvc, service, grant.New(), releaser, CloudLifecycle{})
 }
 
 // AttachWithService registers Computer routes with shared Computer and Grant services.
-func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantManager, releaser CloudReleaser) {
-	h := &Handler{Service: service, Grants: grants, CloudReleaser: releaser}
+func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantManager, releaser CloudReleaser, cloud CloudLifecycle) {
+	h := &Handler{Service: service, Grants: grants, CloudReleaser: releaser, CloudTasks: cloud.TaskCanceler, CloudReconnector: cloud.Reconnector}
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("/connect", oauthSvc.Guard, h.Connect)
 	group.GET("/:computer_id", oauthSvc.Guard, h.Get)
@@ -234,16 +260,22 @@ func (h *Handler) Delete(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	// Revoke the credential before closing the transport. This prevents a
-	// stale node token from restarting the node during the shutdown window.
-	if err := h.Service.RevokeNodeToken(ctx, item.ID); err != nil {
-		lifecycleError(c, http.StatusBadGateway, "node_token_failed", err)
-		return
+	if item.ProviderType == "cloud" && h.CloudTasks != nil {
+		if _, err := h.CloudTasks.CancelForComputer(ctx, item.ID, "computer deleted"); err != nil {
+			serverError(c, err)
+			return
+		}
+		if err := h.CloudTasks.WaitForComputerTasks(ctx, item.ID, cloudTaskCancelTimeout); err != nil {
+			if errors.Is(err, taocomputer.ErrCloudTaskCancelTimeout) {
+				lifecycleError(c, http.StatusServiceUnavailable, "cloud_task_cancel_timeout", err)
+				return
+			}
+			serverError(c, err)
+			return
+		}
 	}
-	if err := h.Service.CloseTransport(ctx, item.ID); err != nil {
-		lifecycleError(c, http.StatusBadGateway, "transport_close_failed", err)
-		return
-	}
+	// Release the cloud instance before revoking the credential. The task is
+	// already terminal, so no new provisioning can race this deletion.
 	if item.ProviderType == "cloud" {
 		if h.CloudReleaser == nil {
 			response.RespondWithError(c, http.StatusServiceUnavailable, &response.ErrorResponse{
@@ -258,6 +290,14 @@ func (h *Handler) Delete(c *gin.Context) {
 			return
 		}
 	}
+	if err := h.Service.RevokeNodeToken(ctx, item.ID); err != nil {
+		lifecycleError(c, http.StatusBadGateway, "node_token_failed", err)
+		return
+	}
+	if err := h.Service.CloseTransport(ctx, item.ID); err != nil {
+		lifecycleError(c, http.StatusBadGateway, "transport_close_failed", err)
+		return
+	}
 	if h.Grants == nil {
 		response.RespondWithError(c, http.StatusInternalServerError, &response.ErrorResponse{
 			Code: "grant_revoke_unavailable", ErrorDescription: "grant manager is not configured",
@@ -267,6 +307,12 @@ func (h *Handler) Delete(c *gin.Context) {
 	if _, err := h.Grants.RevokeResource(ctx, grant.ResourceComputer, item.ID, info.UserID, "computer deleted"); err != nil {
 		lifecycleError(c, http.StatusInternalServerError, "grant_revoke_failed", err)
 		return
+	}
+	if item.ProviderType == "cloud" && h.CloudTasks != nil {
+		if _, err := h.CloudTasks.ArchiveTasksForComputer(ctx, item.ID); err != nil {
+			serverError(c, err)
+			return
+		}
 	}
 	if err := h.Service.DeleteRecord(ctx, item.ID); err != nil {
 		if errors.Is(err, computer.ErrNotFound) {
@@ -344,6 +390,33 @@ func (h *Handler) Disconnect(c *gin.Context) {
 		serverError(c, err)
 		return
 	}
+	// Cloud Disconnect cancels the provisioning task and waits for it to stop,
+	// but deliberately keeps the Tao instance for a later Reconnect/Delete.
+	if item.ProviderType == "cloud" && h.CloudTasks != nil {
+		// Persistence failures are retried inside the canceller. The Computer
+		// status is already disconnected, so proceed to wait/retry rather than
+		// returning before the task can be cancelled.
+		_, _ = h.CloudTasks.CancelForComputer(c.Request.Context(), item.ID, "disconnected by user")
+		if err := h.CloudTasks.WaitForComputerTasks(c.Request.Context(), item.ID, cloudTaskCancelTimeout); err != nil {
+			if errors.Is(err, taocomputer.ErrCloudTaskCancelTimeout) {
+				// Retry cancellation once. The Computer is already disconnected;
+				// a transient persistence failure must not make the same task
+				// permanently un-cancelable.
+				_, _ = h.CloudTasks.CancelForComputer(c.Request.Context(), item.ID, "disconnected by user (retry)")
+				if retryErr := h.CloudTasks.WaitForComputerTasks(c.Request.Context(), item.ID, 5*time.Second); retryErr == nil {
+					err = nil
+				}
+			}
+			if err != nil {
+				if errors.Is(err, taocomputer.ErrCloudTaskCancelTimeout) {
+					lifecycleError(c, http.StatusServiceUnavailable, "cloud_task_cancel_timeout", err)
+					return
+				}
+				serverError(c, err)
+				return
+			}
+		}
+	}
 	updated, _ := h.Service.Get(c.Request.Context(), item.ID)
 	response.RespondWithSuccess(c, http.StatusOK, updated)
 }
@@ -361,6 +434,24 @@ func (h *Handler) Reconnect(c *gin.Context) {
 	}
 	if !canManage(c.Request.Context(), info, item) {
 		forbidden(c)
+		return
+	}
+	if item.ProviderType == "cloud" && h.CloudReconnector != nil {
+		result, err := h.CloudReconnector.ReconnectCloud(c.Request.Context(), info, item)
+		if err != nil {
+			switch {
+			case errors.Is(err, taocomputer.ErrCloudTaskInProgress):
+				lifecycleError(c, http.StatusConflict, "cloud_task_in_progress", err)
+			case errors.Is(err, taocomputer.ErrCloudInstanceReleased):
+				lifecycleError(c, http.StatusConflict, "cloud_instance_released", err)
+			case errors.Is(err, taocomputer.ErrCloudStartFailed):
+				lifecycleError(c, http.StatusBadGateway, "cloud_start_failed", err)
+			default:
+				serverError(c, err)
+			}
+			return
+		}
+		response.RespondWithSuccess(c, http.StatusOK, result)
 		return
 	}
 	result, err := h.Service.Reconnect(c.Request.Context(), item.ID)

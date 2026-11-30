@@ -14,8 +14,13 @@ func TestCloudTaskViewAndHelpers(t *testing.T) {
 	task := &CloudTask{ID: "task_1", Status: TaskStatusFailed, Phase: TaskPhasePurchase, Error: "tao api status 402: insufficient"}
 	view := task.View()
 	if view.TaskID != "task_1" || view.Status != TaskStatusFailed || view.Phase != TaskPhasePurchase ||
-		view.Error == nil || *view.Error != task.Error || view.InstanceID != nil || view.ComputerID != nil {
+		view.Error == nil || *view.Error != task.Error || view.InstanceID != nil || view.ComputerID != nil || view.ErrorCode != nil {
 		t.Fatalf("view=%+v", view)
+	}
+	task.ErrorCode = TaskErrorComputerDisconnected
+	view = task.View()
+	if view.ErrorCode == nil || *view.ErrorCode != TaskErrorComputerDisconnected {
+		t.Fatalf("view error_code=%+v", view)
 	}
 	task.InstanceID, task.ComputerID = "inst_1", "cmp_1"
 	view = task.View()

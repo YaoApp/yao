@@ -23,9 +23,9 @@
     {
       "name": "status",
       "label": "Status",
-      "comment": "queued, running, succeeded, failed",
+      "comment": "queued, running, succeeded, failed, canceled",
       "type": "enum",
-      "option": ["queued", "running", "succeeded", "failed"],
+      "option": ["queued", "running", "succeeded", "failed", "canceled"],
       "default": "queued",
       "index": true
     },

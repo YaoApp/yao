@@ -202,3 +202,33 @@ func TestE2EYaoTransportDiscovery(t *testing.T) {
 		t.Fatalf("body=%s", body)
 	}
 }
+
+func TestE2ETaiNodeEventDoesNotOverrideDisconnected(t *testing.T) {
+	_ = testEnv(t)
+	oauthSvc, ok := openapi.Server.OAuth.(*oauth.Service)
+	if !ok {
+		t.Fatalf("oauth type %T", openapi.Server.OAuth)
+	}
+	ctx := context.Background()
+	computers := modulecomputer.New().WithTokens(oauthSvc).WithTaiNodeProvider(taipkg.ComputerProvider{})
+	connected, err := computers.Connect(ctx, computertypes.ConnectRequest{
+		Name: "Disconnect race E2E", Visibility: computertypes.VisibilityPrivate,
+		Scope: computertypes.ScopeUser, UserID: "user_disconnect_race_e2e",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = computers.Delete(context.Background(), connected.ComputerID) })
+	if err := computers.Disconnect(ctx, connected.ComputerID); err != nil {
+		t.Fatal(err)
+	}
+	observer := &taipkg.ComputerObserver{Computers: computers}
+	observer.NodeDisconnected(ctx, connected.NodeID)
+	if err := observer.NodeRegistered(ctx, taipkg.Node{ID: connected.NodeID}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := computers.Get(ctx, connected.ComputerID)
+	if err != nil || got.Status != computertypes.StatusDisconnected {
+		t.Fatalf("status=%s err=%v", got.Status, err)
+	}
+}

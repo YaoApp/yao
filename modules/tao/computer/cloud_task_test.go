@@ -104,6 +104,32 @@ func (s *fakeTaskStore) ListRunnable(context.Context, int) ([]*taocomputer.Cloud
 	}
 	return out, nil
 }
+func (s *fakeTaskStore) ListByComputer(_ context.Context, computerID string) ([]*taocomputer.CloudTask, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]*taocomputer.CloudTask, 0)
+	for _, task := range s.tasks {
+		if task.ComputerID == computerID {
+			copy := *task
+			out = append(out, &copy)
+		}
+	}
+	return out, nil
+}
+
+func (s *fakeTaskStore) ListActiveByComputer(_ context.Context, computerID string) ([]*taocomputer.CloudTask, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]*taocomputer.CloudTask, 0)
+	for _, task := range s.tasks {
+		if task.ComputerID == computerID && (task.Status == taocomputer.TaskStatusQueued || task.Status == taocomputer.TaskStatusRunning) {
+			copy := *task
+			out = append(out, &copy)
+		}
+	}
+	return out, nil
+}
+
 func (s *fakeTaskStore) ResetRunning(context.Context) error { return nil }
 
 type fakeTaskKeys struct{ key string }
@@ -978,9 +1004,9 @@ func TestCloudTaskServiceDependencyAndStoreErrors(t *testing.T) {
 	if err := deleteStore.Update(ctx, old); err != nil {
 		t.Fatal(err)
 	}
-	deleteStore.deleteErr = errors.New("delete failed")
+	deleteStore.updateFailures = 1
 	if _, err := svc.EnqueuePurchase(ctx, "u", "", "u", taskPurchaseRequestForTest(50, "private")); err == nil {
-		t.Fatal("delete error should be returned")
+		t.Fatal("archive update error should be returned")
 	}
 }
 
@@ -1228,4 +1254,169 @@ func TestFailTaskUpdateError(t *testing.T) {
 	svc.StartCloudWorker(ctx)
 	time.Sleep(2300 * time.Millisecond)
 	svc.StopCloudWorker()
+}
+
+func TestCancelForComputer(t *testing.T) {
+	store := newFakeTaskStore()
+	svc := newTestService(nil, &fakeComputerService{}).WithCloudTasks(store)
+	ctx := context.Background()
+	task := &taocomputer.CloudTask{
+		ID: "task_cancel", Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		ComputerID: "cmp_cancel", DedupeKey: "dedupe-cancel", CreatedAt: time.Now().UTC(),
+	}
+	if err := store.Create(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	canceled, err := svc.CancelForComputer(ctx, "cmp_cancel", "user disconnected")
+	if err != nil || canceled != 1 {
+		t.Fatalf("canceled=%d err=%v", canceled, err)
+	}
+	got, err := store.Get(ctx, task.ID)
+	if err != nil || got.Status != taocomputer.TaskStatusCanceled || got.ErrorCode != taocomputer.TaskErrorComputerDisconnected {
+		t.Fatalf("task after cancel=%+v err=%v", got, err)
+	}
+	if canceled, err := svc.CancelForComputer(ctx, "cmp_cancel", "again"); err != nil || canceled != 0 {
+		t.Fatalf("second cancel=%d err=%v", canceled, err)
+	}
+}
+
+func TestCloudWorkerDoesNotAutoCancelDisconnectedComputer(t *testing.T) {
+	store := newFakeTaskStore()
+	computers := &workerComputers{
+		computer: &computertypes.Computer{ID: "cmp-worker", Status: computertypes.StatusDisconnected},
+		status:   computertypes.StatusDisconnected,
+	}
+	svc := newTestService(nil, computers).WithCloudTasks(store).WithTaskKeyResolver(fakeTaskKeys{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	svc.StartCloudWorker(ctx)
+	defer svc.StopCloudWorker()
+
+	task := &taocomputer.CloudTask{
+		ID: "task_worker_disconnect", Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseTai,
+		ComputerID: "cmp-worker", InstanceID: "inst-worker", DedupeKey: "dedupe-worker-disconnect",
+		UserID: "u1", CreatedAt: time.Now().UTC(),
+	}
+	if err := store.Create(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	// Worker must wait for an explicit canceled signal; merely seeing a
+	// disconnected Computer is not a cancellation signal.
+	time.Sleep(2200 * time.Millisecond)
+	got, _ := store.Get(context.Background(), task.ID)
+	if got == nil || got.Status == taocomputer.TaskStatusCanceled {
+		t.Fatalf("task was auto-canceled: %+v", got)
+	}
+}
+
+func TestReuseTaskArchivesDedupeAfterComputerDeleted(t *testing.T) {
+	for _, status := range []string{taocomputer.TaskStatusFailed, taocomputer.TaskStatusCanceled} {
+		t.Run(status, func(t *testing.T) {
+			store := newFakeTaskStore()
+			svc := newTestService(nil, &deletingComputers{}).WithCloudTasks(store)
+			ctx := context.Background()
+			task, err := svc.EnqueuePurchase(ctx, "u1", "", "u1", taskPurchaseRequestForTest(50, "private"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			originalKey := task.DedupeKey
+			task.Status = status
+			task.Phase = taocomputer.TaskPhaseProvision
+			task.ComputerID = "cmp-gone"
+			task.InstanceID = "inst-gone"
+			if err := store.Update(ctx, task); err != nil {
+				t.Fatal(err)
+			}
+			fresh, err := svc.EnqueuePurchase(ctx, "u1", "", "u1", taskPurchaseRequestForTest(50, "private"))
+			if err != nil {
+				t.Fatalf("reuse after delete: %v", err)
+			}
+			if fresh.ID == task.ID || fresh.DedupeKey != originalKey || fresh.Status != taocomputer.TaskStatusQueued {
+				t.Fatalf("fresh task=%+v", fresh)
+			}
+			old, err := store.Get(ctx, task.ID)
+			if err != nil || !strings.HasPrefix(old.DedupeKey, "closed:") {
+				t.Fatalf("archived task=%+v err=%v", old, err)
+			}
+		})
+	}
+}
+
+func TestWaitForComputerTasksAndArchive(t *testing.T) {
+	ctx := context.Background()
+	store := newFakeTaskStore()
+	svc := newTestService(nil, &fakeComputerService{}).WithCloudTasks(store)
+	task := &taocomputer.CloudTask{
+		ID: "task_wait", Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		ComputerID: "cmp_wait", DedupeKey: "dedupe-wait", CreatedAt: time.Now().UTC(),
+	}
+	if err := store.Create(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.WaitForComputerTasks(ctx, "cmp_wait", 10*time.Millisecond); !errors.Is(err, taocomputer.ErrCloudTaskCancelTimeout) {
+		t.Fatalf("expected timeout, got %v", err)
+	}
+	if _, err := svc.CancelForComputer(ctx, "cmp_wait", "test cancel"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.WaitForComputerTasks(ctx, "cmp_wait", time.Second); err != nil {
+		t.Fatalf("wait after cancel: %v", err)
+	}
+	archived, err := svc.ArchiveTasksForComputer(ctx, "cmp_wait")
+	if err != nil || archived != 1 {
+		t.Fatalf("archived=%d err=%v", archived, err)
+	}
+	got, err := store.Get(ctx, task.ID)
+	if err != nil || !strings.HasPrefix(got.DedupeKey, "closed:") {
+		t.Fatalf("task=%+v err=%v", got, err)
+	}
+	if archived, err := svc.ArchiveTasksForComputer(ctx, "cmp_wait"); err != nil || archived != 0 {
+		t.Fatalf("second archive=%d err=%v", archived, err)
+	}
+}
+
+func TestCancelForComputerRetriesPersistence(t *testing.T) {
+	store := newFakeTaskStore()
+	svc := newTestService(nil, &fakeComputerService{}).WithCloudTasks(store)
+	ctx := context.Background()
+	task := &taocomputer.CloudTask{
+		ID: "task_cancel_retry", Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		ComputerID: "cmp_cancel_retry", DedupeKey: "dedupe-cancel-retry", CreatedAt: time.Now().UTC(),
+	}
+	if err := store.Create(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	store.updateFailures = 2
+	canceled, err := svc.CancelForComputer(ctx, "cmp_cancel_retry", "disconnect")
+	if err != nil || canceled != 1 {
+		t.Fatalf("canceled=%d err=%v", canceled, err)
+	}
+	got, err := store.Get(ctx, task.ID)
+	if err != nil || got.Status != taocomputer.TaskStatusCanceled {
+		t.Fatalf("task=%+v err=%v", got, err)
+	}
+}
+
+func TestCancelForComputerCanRetryAfterPersistenceFailure(t *testing.T) {
+	store := newFakeTaskStore()
+	svc := newTestService(nil, &fakeComputerService{}).WithCloudTasks(store)
+	ctx := context.Background()
+	task := &taocomputer.CloudTask{
+		ID: "task_cancel_retry_later", Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		ComputerID: "cmp_cancel_retry_later", DedupeKey: "dedupe-cancel-retry-later", CreatedAt: time.Now().UTC(),
+	}
+	if err := store.Create(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	store.updateFailures = 3
+	if _, err := svc.CancelForComputer(ctx, task.ComputerID, "disconnect"); err == nil {
+		t.Fatal("expected persistence failure")
+	}
+	if canceled, err := svc.CancelForComputer(ctx, task.ComputerID, "disconnect retry"); err != nil || canceled != 1 {
+		t.Fatalf("retry canceled=%d err=%v", canceled, err)
+	}
+	got, err := store.Get(ctx, task.ID)
+	if err != nil || got.Status != taocomputer.TaskStatusCanceled {
+		t.Fatalf("task=%+v err=%v", got, err)
+	}
 }

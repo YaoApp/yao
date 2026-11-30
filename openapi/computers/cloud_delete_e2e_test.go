@@ -4,10 +4,13 @@ package computers_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/yaoapp/yao/e2e/client"
 	"github.com/yaoapp/yao/e2e/taocloud"
@@ -105,4 +108,227 @@ func hasTaoDeleteRequest(requests []taocloud.RecordedRequest, path string) bool 
 		}
 	}
 	return false
+}
+
+func TestE2ECloudDisconnectCancelsTaskKeepsInstance(t *testing.T) {
+	taoServer := deleteTaoServer
+	environment := testEnvironment(t)
+	service, ok := openapi.Server.OAuth.(*oauth.Service)
+	if !ok || service == nil {
+		t.Fatal("OAuth service is not available")
+	}
+	provider, err := service.GetUserProvider()
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, err := provider.GetUserByEmail(context.Background(), "admin@e2e.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	userID := fmt.Sprint(admin["user_id"])
+	if err := taocomputer.BindKey(context.Background(), userID, taoServer.Token); err != nil {
+		t.Fatalf("bind Tao key: %v", err)
+	}
+	login, err := userpkg.LoginByUserID(userID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpClient := client.New(environment.BaseURL)
+	httpClient.Token = login.AccessToken
+
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	instanceID := "inst-disconnect-" + suffix
+	computers := computer.New()
+	item, err := computers.Create(context.Background(), computertypes.CreateComputerRequest{
+		InstanceID: instanceID, NodeID: "node-disconnect-" + suffix, Name: "cloud disconnect",
+		ProviderType: "cloud", Scope: computertypes.ScopeUser,
+		Visibility: computertypes.VisibilityPrivate, Status: computertypes.StatusProvisioning,
+		UserID: userID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := computers.Get(context.Background(), item.ID); err == nil {
+			_ = computers.Delete(context.Background(), item.ID)
+		}
+	})
+
+	taskStore := taocomputer.CloudTaskModelStore()
+	task := &taocomputer.CloudTask{
+		ID: "task_disconnect_" + suffix, Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		DedupeKey: "dedupe-disconnect-" + suffix, ComputerID: item.ID, InstanceID: instanceID,
+		UserID: userID, CreatedAt: time.Now().UTC(),
+	}
+	if err := taskStore.Create(context.Background(), task); err != nil {
+		t.Fatalf("create cloud task: %v", err)
+	}
+	t.Cleanup(func() { _ = taskStore.Delete(context.Background(), task.ID) })
+
+	resp, body, err := httpClient.Do(mustRequest(http.MethodPost, environment.BaseURL+"/v1/computers/"+item.ID+"/disconnect", ""))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("disconnect status=%v err=%v body=%s", resp, err, body)
+	}
+	got, err := computers.Get(context.Background(), item.ID)
+	if err != nil || got.Status != computertypes.StatusDisconnected {
+		t.Fatalf("computer after disconnect=%+v err=%v", got, err)
+	}
+	canceled, err := taskStore.Get(context.Background(), task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if canceled.Status != taocomputer.TaskStatusCanceled || canceled.ErrorCode != taocomputer.TaskErrorComputerDisconnected {
+		t.Fatalf("task after disconnect=%+v", canceled)
+	}
+	if hasTaoDeleteRequest(taoServer.Requests(), "/v1/computers/"+instanceID) {
+		t.Fatal("Disconnect must retain the provisioning Tao instance")
+	}
+}
+
+func TestE2ECloudReconnectErrors(t *testing.T) {
+	taoServer := deleteTaoServer
+	environment := testEnvironment(t)
+	service, ok := openapi.Server.OAuth.(*oauth.Service)
+	if !ok || service == nil {
+		t.Fatal("OAuth service is not available")
+	}
+	provider, err := service.GetUserProvider()
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, err := provider.GetUserByEmail(context.Background(), "admin@e2e.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	userID := fmt.Sprint(admin["user_id"])
+	if err := taocomputer.BindKey(context.Background(), userID, taoServer.Token); err != nil {
+		t.Fatalf("bind Tao key: %v", err)
+	}
+	login, err := userpkg.LoginByUserID(userID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpClient := client.New(environment.BaseURL)
+	httpClient.Token = login.AccessToken
+	computers := computer.New()
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+
+	create := func(instanceID, status string) *computertypes.Computer {
+		item, err := computers.Create(context.Background(), computertypes.CreateComputerRequest{
+			InstanceID: instanceID, NodeID: "node-" + instanceID, Name: instanceID,
+			ProviderType: "cloud", Scope: computertypes.ScopeUser,
+			Visibility: computertypes.VisibilityPrivate, Status: status, UserID: userID,
+		})
+		if err != nil {
+			t.Fatalf("create cloud computer: %v", err)
+		}
+		t.Cleanup(func() {
+			if _, err := computers.Get(context.Background(), item.ID); err == nil {
+				_ = computers.Delete(context.Background(), item.ID)
+			}
+		})
+		return item
+	}
+
+	active := create("inst-r33-active-"+suffix, computertypes.StatusProvisioning)
+	taskStore := taocomputer.CloudTaskModelStore()
+	task := &taocomputer.CloudTask{
+		ID: "task_r33_" + suffix, Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		DedupeKey: "dedupe-r33-" + suffix, ComputerID: active.ID, InstanceID: active.InstanceID,
+		UserID: userID, CreatedAt: time.Now().UTC(),
+	}
+	if err := taskStore.Create(context.Background(), task); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = taskStore.Delete(context.Background(), task.ID) })
+	resp, body, err := httpClient.PostJSON("/v1/computers/"+active.ID+"/reconnect", nil)
+	if err != nil || resp.StatusCode != http.StatusConflict {
+		t.Fatalf("active task reconnect status=%v err=%v body=%s", resp.StatusCode, err, body)
+	}
+
+	released := create("inst-r33-missing-"+suffix, computertypes.StatusDisconnected)
+	resp, body, err = httpClient.PostJSON("/v1/computers/"+released.ID+"/reconnect", nil)
+	if err != nil || resp.StatusCode != http.StatusConflict {
+		t.Fatalf("released reconnect status=%v err=%v body=%s", resp.StatusCode, err, body)
+	}
+
+	online := create("inst-r33-online-"+suffix, computertypes.StatusOnline)
+	resp, body, err = httpClient.PostJSON("/v1/computers/"+online.ID+"/reconnect", nil)
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("online reconnect status=%v err=%v body=%s", resp.StatusCode, err, body)
+	}
+	var result struct {
+		AlreadyOnline bool `json:"already_online"`
+	}
+	if err := json.Unmarshal(body, &result); err != nil || !result.AlreadyOnline {
+		t.Fatalf("online reconnect body=%s err=%v", body, err)
+	}
+}
+
+func TestE2ECloudDeleteCancelsTaskAndArchivesDedupe(t *testing.T) {
+	taoServer := deleteTaoServer
+	environment := testEnvironment(t)
+	service, ok := openapi.Server.OAuth.(*oauth.Service)
+	if !ok || service == nil {
+		t.Fatal("OAuth service is not available")
+	}
+	provider, err := service.GetUserProvider()
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, err := provider.GetUserByEmail(context.Background(), "admin@e2e.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	userID := fmt.Sprint(admin["user_id"])
+	if err := taocomputer.BindKey(context.Background(), userID, taoServer.Token); err != nil {
+		t.Fatalf("bind Tao key: %v", err)
+	}
+	login, err := userpkg.LoginByUserID(userID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpClient := client.New(environment.BaseURL)
+	httpClient.Token = login.AccessToken
+
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	instanceID := "inst-delete-task-" + suffix
+	computers := computer.New()
+	item, err := computers.Create(context.Background(), computertypes.CreateComputerRequest{
+		InstanceID: instanceID, NodeID: "node-delete-task-" + suffix, Name: "delete task",
+		ProviderType: "cloud", Scope: computertypes.ScopeUser,
+		Visibility: computertypes.VisibilityPrivate, Status: computertypes.StatusProvisioning,
+		UserID: userID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	taskStore := taocomputer.CloudTaskModelStore()
+	task := &taocomputer.CloudTask{
+		ID: "task_delete_" + suffix, Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		DedupeKey: "dedupe-delete-" + suffix, ComputerID: item.ID, InstanceID: instanceID,
+		UserID: userID, CreatedAt: time.Now().UTC(),
+	}
+	if err := taskStore.Create(context.Background(), task); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = taskStore.Delete(context.Background(), task.ID) })
+
+	resp, body, err := httpClient.Do(mustRequest(http.MethodDelete, environment.BaseURL+"/v1/computers/"+item.ID, ""))
+	if err != nil || resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("delete status=%v err=%v body=%s", resp, err, body)
+	}
+	if _, err := computers.Get(context.Background(), item.ID); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("computer should be gone: %v", err)
+	}
+	canceled, err := taskStore.Get(context.Background(), task.ID)
+	if err != nil || canceled.Status != taocomputer.TaskStatusCanceled {
+		t.Fatalf("task after delete=%+v err=%v", canceled, err)
+	}
+	if !strings.HasPrefix(canceled.DedupeKey, "closed:") {
+		t.Fatalf("dedupe not archived: %+v", canceled)
+	}
+	if !hasTaoDeleteRequest(taoServer.Requests(), "/v1/computers/"+instanceID) {
+		t.Fatal("Tao instance was not released")
+	}
 }

@@ -799,3 +799,141 @@ func TestE2EDisconnectIdempotent(t *testing.T) {
 		t.Fatalf("status=%+v err=%v", got, err)
 	}
 }
+
+func TestE2EDisconnectPreservesError(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	provider := &fakeDisconnectProvider{}
+	svc := computer.New().WithTokens(oauth.OAuth).WithTaiNodeProvider(provider)
+	created, err := svc.Create(ctx, types.CreateComputerRequest{
+		NodeID: "node_disconnect_error", Name: "Disconnect Error", ProviderType: "local",
+		Scope: types.ScopeUser, Visibility: types.VisibilityPrivate,
+		Status: types.StatusError, UserID: "user_disconnect_error_status",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ID) })
+	if err := svc.Disconnect(ctx, created.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.Get(ctx, created.ID)
+	if err != nil || got.Status != types.StatusError {
+		t.Fatalf("status=%+v err=%v", got, err)
+	}
+	if provider.called {
+		t.Fatal("disconnect must not touch the transport of a failed computer")
+	}
+}
+
+func TestE2EGetByInstanceID(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Create(ctx, types.CreateComputerRequest{
+		InstanceID: "inst-get-by-id", NodeID: "node-get-by-instance", Name: "By Instance",
+		ProviderType: "cloud", Scope: types.ScopeUser, Visibility: types.VisibilityPrivate,
+		Status: types.StatusProvisioning, UserID: "user_by_instance",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ID) })
+	got, err := svc.GetByInstanceID(ctx, "inst-get-by-id")
+	if err != nil || got.ID != created.ID {
+		t.Fatalf("got=%+v err=%v", got, err)
+	}
+	if _, err := svc.GetByInstanceID(ctx, ""); !errors.Is(err, computer.ErrInvalid) {
+		t.Fatalf("empty err=%v", err)
+	}
+	if _, err := svc.GetByInstanceID(ctx, "missing-instance"); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("missing err=%v", err)
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := svc.GetByInstanceID(canceled, "inst-get-by-id"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled err=%v", err)
+	}
+}
+
+func TestE2ERotateNodeToken(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(oauth.OAuth)
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Rotate Token", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_rotate_token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	token, expiresAt, err := svc.RotateNodeToken(ctx, created.ComputerID)
+	if err != nil || token == "" || token == created.NodeToken || expiresAt.IsZero() {
+		t.Fatalf("token=%q expires=%v err=%v", token, expiresAt, err)
+	}
+	if _, err := oauth.OAuth.ValidateNodeToken(ctx, created.NodeToken); err == nil {
+		t.Fatal("old token remained valid after RotateNodeToken")
+	}
+	if _, err := oauth.OAuth.ValidateNodeToken(ctx, token); err != nil {
+		t.Fatalf("rotated token invalid: %v", err)
+	}
+	if _, _, err := svc.RotateNodeToken(context.Background(), "missing"); !errors.Is(err, computer.ErrNotFound) {
+		t.Fatalf("missing err=%v", err)
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, _, err := svc.RotateNodeToken(canceled, created.ComputerID); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled err=%v", err)
+	}
+}
+
+type statusCheckProvider struct {
+	fakeTaiNodeProvider
+	svc    *computer.Service
+	status string
+}
+
+func (p *statusCheckProvider) GoAway(context.Context, string, string) error { return nil }
+
+func (p *statusCheckProvider) Disconnect(ctx context.Context, nodeID, reason string) error {
+	current, err := p.svc.GetByNodeID(ctx, nodeID)
+	if err == nil && current != nil {
+		p.status = current.Status
+	}
+	return nil
+}
+
+func TestE2EDisconnectPersistsIntentBeforeTransport(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	provider := &statusCheckProvider{}
+	svc := computer.New().WithTokens(oauth.OAuth).WithTaiNodeProvider(provider)
+	provider.svc = svc
+	created, err := svc.Connect(ctx, types.ConnectRequest{Name: "Disconnect Intent", Visibility: types.VisibilityPrivate, Scope: types.ScopeUser, UserID: "user_disconnect_intent"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Delete(context.Background(), created.ComputerID) })
+	if err := svc.Disconnect(ctx, created.ComputerID); err != nil {
+		t.Fatal(err)
+	}
+	if provider.status != types.StatusDisconnected {
+		t.Fatalf("transport saw status=%q, want disconnected before close", provider.status)
+	}
+}
+
+func TestE2ERotateNodeTokenError(t *testing.T) {
+	_ = testEnvironment(t)
+	ctx := context.Background()
+	svc := computer.New().WithTokens(errorTokens{})
+	created, err := svc.Create(ctx, types.CreateComputerRequest{
+		NodeID: "node_rotate_error", Name: "Rotate Error", ProviderType: "local",
+		Scope: types.ScopeUser, Visibility: types.VisibilityPrivate,
+		Status: types.StatusPending, UserID: "user_rotate_error",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.DeleteRecord(context.Background(), created.ID) })
+	if _, _, err := svc.RotateNodeToken(ctx, created.ID); err == nil {
+		t.Fatal("expected node token rotation error")
+	}
+}

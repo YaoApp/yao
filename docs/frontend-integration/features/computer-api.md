@@ -38,21 +38,21 @@ All `/v1/computers` endpoints require a signed-in user session or a bearer acces
 
 | Method | Endpoint | Auth | Purpose | Success |
 | --- | --- | --- | --- | --- |
-| `GET` | `/v1/computers` | User | list Computers for the caller (owner/team filter; admins: all) | `200`, `{"data":[...]}` |
+| `GET` | `/v1/computers` | User | list Computers owned by the caller or shared through an active access grant; admins: all | `200`, `{"data":[...]}` |
 | `POST` | `/v1/computers/connect` | User | create a Computer and issue a node token | `200`, `ConnectResult` |
-| `GET` | `/v1/computers/{computer_id}` | Owner/admin | get one Computer | `200`, `Computer` |
-| `GET` | `/v1/computers/{computer_id}/status` | Owner/admin | lightweight runtime status for event fallback | `200`, `{computer_id,status}` |
+| `GET` | `/v1/computers/{computer_id}` | Owner/admin/active grant | get one Computer | `200`, `Computer` |
+| `GET` | `/v1/computers/{computer_id}/status` | Owner/admin/active grant | lightweight runtime status for event fallback | `200`, `{computer_id,status}` |
 | `POST` | `/v1/tao/computers` | User | enqueue cloud purchase/provision task | `202`, `{task_id,status}` |
 | `GET` | `/v1/tao/computers/tasks/{task_id}` | User | cloud task status | `200`, task |
 | `GET` | `/v1/products` | User | live Tao sellable products | `200`, `{data:[...]}` |
 | `PATCH` | `/v1/computers/{computer_id}` | Owner/admin | rename or change visibility | `200`, `Computer` |
-| `DELETE` | `/v1/computers/{computer_id}` | Owner/admin | delete Computer and revoke its node token | `204`, no body |
-| `POST` | `/v1/computers/{computer_id}/disconnect` | Owner/admin | intentionally disconnect; block new connections | `200`, `Computer` |
-| `POST` | `/v1/computers/{computer_id}/reconnect` | Owner/admin | allow the existing node to reconnect | `200`, `Computer` |
+| `DELETE` | `/v1/computers/{computer_id}` | Owner/admin | delete Computer; cancel cloud task, release cloud instance, revoke token/grants | `204`, no body |
+| `POST` | `/v1/computers/{computer_id}/disconnect` | Owner/admin | intentionally disconnect; cloud task is canceled but instance is retained | `200`, `Computer` |
+| `POST` | `/v1/computers/{computer_id}/reconnect` | Owner/admin | local: host bootstrap payload; cloud: restart existing instance | `200`, `ReconnectResult` |
 | `POST` | `/v1/computers/{computer_id}/renew` | Owner/admin | extend or restore a lease | `200`, lease result |
-| `GET` | `/v1/computers/{computer_id}/workspaces` | Owner/admin | list node workspaces | `200` or `501 not_supported` |
-| `GET` | `/v1/computers/{computer_id}/runtimes` | Owner/admin | list node runtimes | `200` or `501 not_supported` |
-| `GET` | `/v1/computers/{computer_id}/containers` | Owner/admin | list containers | `501 not_supported` in the current Tai SDK |
+| `GET` | `/v1/computers/{computer_id}/workspaces` | Owner/admin/active grant | list node workspaces | `200` or `501 not_supported` |
+| `GET` | `/v1/computers/{computer_id}/runtimes` | Owner/admin/active grant | list node runtimes | `200` or `501 not_supported` |
+| `GET` | `/v1/computers/{computer_id}/containers` | Owner/admin/active grant | list containers | `501 not_supported` in the current Tai SDK |
 
 ### 2.1 Create
 
@@ -147,9 +147,65 @@ POST /v1/computers/{id}/reconnect
 DELETE /v1/computers/{id}
 ```
 
-- `disconnect` sets status `disconnected` and blocks new connections.
-- `reconnect` moves the existing node back to `pending`; it does not mint a new node token.
-- `DELETE` returns `204` and revokes the node token. Workspaces are not archived.
+- `disconnect` sets status `disconnected`.
+  - local: closes the Tai transport; the Computer record and node token remain.
+  - cloud: cancels the active provisioning task and waits up to 30 seconds for
+    `canceled`; the Tao instance and grants remain. Disconnect never releases a
+    cloud instance.
+  - a late Tai `offline` event must not overwrite `disconnected`.
+- `reconnect` returns a `ReconnectResult`, not a bare Computer.
+  - local: the payload contains `node_id`, a rotated `node_token`, `server`, and
+    `transport_port`; the host must call `tai.start`.
+  - cloud: no `node_token`; Yao restarts Tai on the existing Tao instance and
+    returns status `pending`. `already_online=true` means no restart was needed.
+  - `computer.provider_type` is the only local/cloud discriminator; do not
+    expect a separate `provider` field.
+  - calling Reconnect again while the Computer is already `pending` is
+    idempotent: it returns `200` with the pending Computer and does **not**
+    rotate the node token or start a second Tai process;
+  - a `502 cloud_start_failed` during SSH start may still leave the Computer
+    `pending` while Yao waits for Tai registration; poll `GET /status` instead
+    of immediately retrying Reconnect;
+  - if Tai does not register within 30 seconds, Yao sets the Computer to
+    `error`;
+  - errors: `409 cloud_task_in_progress`, `409 cloud_instance_released`,
+    `502 cloud_start_failed`, `503 cloud_task_cancel_timeout`.
+- `DELETE` returns `204`.
+  - local: close transport, revoke node token, revoke active grants, delete row.
+  - cloud: cancel and wait for the active task (30s), release the Tao instance,
+    revoke token/grants, delete the row, and release the task dedupe key.
+  - cloud task cancellation timeout returns `503 cloud_task_cancel_timeout`;
+    show `云电脑正在停止开通，请稍后重试。` and keep Reconnect/Delete available.
+  - Delete is the only resource-destroying lifecycle action. Workspaces are not
+    archived.
+
+#### ReconnectResult
+
+```json
+{
+  "computer": {
+    "id": "cmp_...",
+    "node_id": "node-...",
+    "provider_type": "local",
+    "status": "pending"
+  },
+  "computer_id": "cmp_...",
+  "node_id": "node-...",
+  "node_token": "<new local node token>",
+  "server": "https://<yao-host>",
+  "transport_port": 6099,
+  "expires_at": "...",
+  "protocols": ["HTTP/2", "HTTP/3"],
+  "already_online": false
+}
+```
+
+- `node_token` is present only for local Computers; pass it to the host and
+  call `tai.start`.
+- For cloud Computers the response has no `node_token`; Yao restarts Tai on the
+  existing Tao instance.
+- `already_online=true` means no restart was performed.
+- `computer.provider_type` is the only local/cloud discriminator.
 
 ### 2.4 Lease renewal
 
@@ -177,7 +233,7 @@ These endpoints are for the host-side Tai agent, not the browser UI.
 | Method | Endpoint | Auth | Purpose |
 | --- | --- | --- | --- |
 | `POST` | `/v1/auth/node-tokens/refresh` | `Authorization: Bearer <node_token>` | rotate/refresh the node token |
-| `POST` | `/v1/auth/node-tokens/rotate` | User owner/admin | rotate a Computer's node token |
+| `POST` | `/v1/auth/node-tokens/rotate` | User owner/admin | rotate a Computer's node token (local reconnect also rotates) |
 | `DELETE` | `/v1/auth/node-tokens/{jti}` | User owner/admin | revoke a node token by JTI |
 
 Refresh request/response:
@@ -205,7 +261,7 @@ The old token is invalid after a successful refresh. Store the new token in the 
 | `pending` | waiting for Tai to connect |
 | `online` | connected and heartbeating |
 | `offline` | lost connection; can normally reconnect |
-| `disconnected` | intentionally disconnected; new connections blocked |
+| `disconnected` | user intentionally disconnected; transport closed, record/token retained, use `/reconnect` |
 | `provisioning` | cloud host is being created |
 | `expired` | lease expired; node token revoked |
 | `released` | deleted/released |

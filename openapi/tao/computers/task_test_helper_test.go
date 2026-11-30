@@ -77,6 +77,32 @@ func (s *memTaskStore) ListRunnable(_ context.Context, limit int) ([]*taocompute
 	return out, nil
 }
 
+func (s *memTaskStore) ListByComputer(_ context.Context, computerID string) ([]*taocomputer.CloudTask, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []*taocomputer.CloudTask{}
+	for _, task := range s.tasks {
+		if task.ComputerID == computerID {
+			copy := *task
+			out = append(out, &copy)
+		}
+	}
+	return out, nil
+}
+
+func (s *memTaskStore) ListActiveByComputer(_ context.Context, computerID string) ([]*taocomputer.CloudTask, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []*taocomputer.CloudTask{}
+	for _, task := range s.tasks {
+		if task.ComputerID == computerID && (task.Status == taocomputer.TaskStatusQueued || task.Status == taocomputer.TaskStatusRunning) {
+			copy := *task
+			out = append(out, &copy)
+		}
+	}
+	return out, nil
+}
+
 func (s *memTaskStore) ResetRunning(context.Context) error { return nil }
 
 func (s *memTaskStore) Delete(_ context.Context, id string) error {

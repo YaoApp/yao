@@ -22,6 +22,7 @@ const (
 	TaskStatusRunning   = "running"
 	TaskStatusSucceeded = "succeeded"
 	TaskStatusFailed    = "failed"
+	TaskStatusCanceled  = "canceled"
 
 	TaskPhasePurchase  = "purchase"
 	TaskPhaseProvision = "provision"
@@ -29,6 +30,9 @@ const (
 	TaskPhaseReady     = "ready"
 
 	CloudTaskModel = "__yao.cloud_tasks"
+
+	// TaskErrorComputerDisconnected marks a task canceled by a user disconnect.
+	TaskErrorComputerDisconnected = "computer_disconnected"
 
 	// CloudTaskTimeout is the maximum time a worker may spend before failing a task.
 	CloudTaskTimeout = 15 * time.Minute
@@ -44,6 +48,8 @@ var (
 	ErrInvalidPurchaseRequest = errors.New("invalid purchase request")
 	// ErrCloudServerURL means Yao has no remotely reachable server URL.
 	ErrCloudServerURL = errors.New("cloud-reachable Yao server URL is not configured")
+	// ErrCloudTaskCancelTimeout means active tasks did not stop in time.
+	ErrCloudTaskCancelTimeout = errors.New("cloud task cancellation timeout")
 )
 
 // CloudTask is one durable purchase/provisioning task.
@@ -84,6 +90,7 @@ type CloudTaskView struct {
 	InstanceID *string `json:"instance_id"`
 	ComputerID *string `json:"computer_id"`
 	Error      *string `json:"error"`
+	ErrorCode  *string `json:"error_code"`
 }
 
 func (t *CloudTask) View() CloudTaskView {
@@ -97,6 +104,9 @@ func (t *CloudTask) View() CloudTaskView {
 	if t.Error != "" {
 		out.Error = &t.Error
 	}
+	if t.ErrorCode != "" {
+		out.ErrorCode = &t.ErrorCode
+	}
 	return out
 }
 
@@ -107,6 +117,8 @@ type CloudTaskStore interface {
 	GetByDedupe(context.Context, string) (*CloudTask, error)
 	Update(context.Context, *CloudTask) error
 	ListRunnable(context.Context, int) ([]*CloudTask, error)
+	ListActiveByComputer(context.Context, string) ([]*CloudTask, error)
+	ListByComputer(context.Context, string) ([]*CloudTask, error)
 	ResetRunning(context.Context) error
 	Delete(context.Context, string) error
 }
@@ -186,12 +198,31 @@ func (ModelCloudTaskStore) GetByDedupe(ctx context.Context, dedupeKey string) (*
 }
 
 func (ModelCloudTaskStore) Update(ctx context.Context, task *CloudTask) error {
-	if err := ctx.Err(); err != nil {
+	_, err := updateCloudTaskRow(ctx, task, false)
+	return err
+}
+
+// UpdateActive advances a task only while it is still queued/running. A
+// concurrent user cancellation wins and the worker receives ErrTaskCanceled
+// instead of overwriting canceled back to running.
+func (ModelCloudTaskStore) UpdateActive(ctx context.Context, task *CloudTask) error {
+	affected, err := updateCloudTaskRow(ctx, task, true)
+	if err != nil {
 		return err
+	}
+	if affected == 0 {
+		return ErrTaskCanceled
+	}
+	return nil
+}
+
+func updateCloudTaskRow(ctx context.Context, task *CloudTask, guardCanceled bool) (int, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
 	}
 	m, err := (ModelCloudTaskStore{}).model()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	task.UpdatedAt = time.Now().UTC()
 	var startedAt, finishedAt interface{} = dbal.Raw("NULL"), dbal.Raw("NULL")
@@ -201,8 +232,13 @@ func (ModelCloudTaskStore) Update(ctx context.Context, task *CloudTask) error {
 	if task.FinishedAt != nil {
 		finishedAt = *task.FinishedAt
 	}
-	return m.Update(task.ID, map[string]interface{}{
-		"status": task.Status, "phase": task.Phase, "instance_id": task.InstanceID, "computer_id": task.ComputerID,
+	wheres := []model.QueryWhere{{Column: "id", Value: task.ID}}
+	if guardCanceled {
+		wheres = append(wheres, model.QueryWhere{Column: "status", OP: "ne", Value: TaskStatusCanceled})
+	}
+	return m.UpdateWhere(model.QueryParam{Wheres: wheres, Limit: 1}, map[string]interface{}{
+		"status": task.Status, "phase": task.Phase, "dedupe_key": task.DedupeKey,
+		"instance_id": task.InstanceID, "computer_id": task.ComputerID,
 		"error": task.Error, "error_code": task.ErrorCode, "attempts": task.Attempts,
 		"started_at": startedAt, "finished_at": finishedAt, "updated_at": task.UpdatedAt,
 	})
@@ -225,6 +261,56 @@ func (ModelCloudTaskStore) ListRunnable(ctx context.Context, limit int) ([]*Clou
 	}
 	if limit > 0 && len(rows) > limit {
 		rows = rows[:limit]
+	}
+	out := make([]*CloudTask, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, cloudTaskFromRow(row))
+	}
+	return out, nil
+}
+
+// ListActiveByComputer returns queued/running tasks attached to one Computer.
+func (ModelCloudTaskStore) ListActiveByComputer(ctx context.Context, computerID string) ([]*CloudTask, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(computerID) == "" {
+		return []*CloudTask{}, nil
+	}
+	m, err := (ModelCloudTaskStore{}).model()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := m.Get(model.QueryParam{Wheres: []model.QueryWhere{
+		{Column: "computer_id", Value: computerID},
+		{Column: "status", OP: "in", Value: []string{TaskStatusQueued, TaskStatusRunning}},
+	}})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*CloudTask, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, cloudTaskFromRow(row))
+	}
+	return out, nil
+}
+
+// ListByComputer returns all tasks attached to one Computer, including
+// archived terminal tasks.
+func (ModelCloudTaskStore) ListByComputer(ctx context.Context, computerID string) ([]*CloudTask, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(computerID) == "" {
+		return []*CloudTask{}, nil
+	}
+	m, err := (ModelCloudTaskStore{}).model()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := m.Get(model.QueryParam{Wheres: []model.QueryWhere{{Column: "computer_id", Value: computerID}}})
+	if err != nil {
+		return nil, err
 	}
 	out := make([]*CloudTask, 0, len(rows))
 	for _, row := range rows {

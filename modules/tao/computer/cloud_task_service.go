@@ -67,24 +67,42 @@ func (s *Service) EnqueuePurchase(ctx context.Context, userID, teamID, billingUs
 }
 
 func (s *Service) reuseTask(ctx context.Context, task *CloudTask) (*CloudTask, error) {
-	if task.Status == TaskStatusSucceeded {
-		if task.ComputerID != "" && s.computers != nil {
-			if _, err := s.computers.Get(ctx, task.ComputerID); err != nil {
-				// Only a real "not found" releases the key. A transient DB error
-				// must not create a second Tao purchase.
-				if !errors.Is(err, modulecomputer.ErrNotFound) {
+	switch task.Status {
+	case TaskStatusQueued, TaskStatusRunning:
+		return task, nil
+	case TaskStatusSucceeded:
+		if task.ComputerID != "" {
+			exists, err := s.computerExists(ctx, task.ComputerID)
+			if err != nil {
+				return nil, err
+			}
+			if !exists {
+				dedupe := task.DedupeKey
+				if err := s.archiveTaskDedupe(ctx, task); err != nil {
 					return nil, err
 				}
-				if delErr := s.cloudTasks.Delete(ctx, task.ID); delErr != nil {
-					return nil, delErr
-				}
-				return s.createFreshReusedTask(ctx, task)
+				return s.createFreshReusedTask(ctx, task, dedupe)
 			}
 		}
 		return task, nil
-	}
-	if task.Status == TaskStatusFailed {
+	case TaskStatusFailed, TaskStatusCanceled:
+		if task.ComputerID != "" {
+			exists, err := s.computerExists(ctx, task.ComputerID)
+			if err != nil {
+				return nil, err
+			}
+			if exists {
+				return task, ErrTaskInstanceConflict
+			}
+			dedupe := task.DedupeKey
+			if err := s.archiveTaskDedupe(ctx, task); err != nil {
+				return nil, err
+			}
+			return s.createFreshReusedTask(ctx, task, dedupe)
+		}
 		if task.InstanceID != "" {
+			// No Computer row is attached yet. Keeping the dedupe key is safer
+			// than creating a second Tao purchase for the same instance.
 			return task, ErrTaskInstanceConflict
 		}
 		task.Status = TaskStatusQueued
@@ -98,13 +116,40 @@ func (s *Service) reuseTask(ctx context.Context, task *CloudTask) (*CloudTask, e
 			return nil, err
 		}
 		return task, nil
+	default:
+		return task, nil
 	}
-	return task, nil
 }
 
-func (s *Service) createFreshReusedTask(ctx context.Context, old *CloudTask) (*CloudTask, error) {
+func (s *Service) computerExists(ctx context.Context, computerID string) (bool, error) {
+	if computerID == "" || s.computers == nil {
+		return false, nil
+	}
+	_, err := s.computers.Get(ctx, computerID)
+	if err == nil {
+		return true, nil
+	}
+	if errors.Is(err, modulecomputer.ErrNotFound) {
+		return false, nil
+	}
+	return false, err
+}
+
+func (s *Service) archiveTaskDedupe(ctx context.Context, task *CloudTask) error {
+	if task == nil || strings.HasPrefix(task.DedupeKey, "closed:") {
+		return nil
+	}
+	task.DedupeKey = "closed:" + task.ID
+	if s.cloudTasks == nil {
+		return nil
+	}
+	return s.cloudTasks.Update(ctx, task)
+}
+
+func (s *Service) createFreshReusedTask(ctx context.Context, old *CloudTask, dedupeKey string) (*CloudTask, error) {
 	task := *old
 	task.ID = newTaskID()
+	task.DedupeKey = dedupeKey
 	task.Status = TaskStatusQueued
 	task.Phase = TaskPhasePurchase
 	task.Error = ""
@@ -134,6 +179,182 @@ func (s *Service) GetTask(ctx context.Context, userID, taskID string) (*CloudTas
 		return nil, ErrTaskNotFound
 	}
 	return task, nil
+}
+
+// CancelForComputer marks queued/running cloud tasks for a Computer as
+// canceled, then signals their per-task contexts. The Computer status is owned
+// by the caller and is not touched here.
+func (s *Service) CancelForComputer(ctx context.Context, computerID, reason string) (int, error) {
+	if strings.TrimSpace(computerID) == "" {
+		return 0, fmt.Errorf("computer_id is required")
+	}
+	if s.cloudTasks == nil {
+		return 0, nil
+	}
+	tasks, err := s.cloudTasks.ListActiveByComputer(ctx, computerID)
+	if err != nil {
+		return 0, err
+	}
+	canceled := 0
+	for _, task := range tasks {
+		if err := s.cancelTask(ctx, task, reason); err != nil {
+			return canceled, err
+		}
+		canceled++
+	}
+	return canceled, nil
+}
+
+// WaitForComputerTasks waits until no queued/running task remains for a
+// Computer, or until the timeout/ctx expires.
+func (s *Service) WaitForComputerTasks(ctx context.Context, computerID string, timeout time.Duration) error {
+	if timeout <= 0 {
+		timeout = 30 * time.Second
+	}
+	deadline := time.Now().Add(timeout)
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		tasks, err := s.cloudTasks.ListActiveByComputer(ctx, computerID)
+		if err != nil {
+			return err
+		}
+		if len(tasks) == 0 {
+			all, err := s.cloudTasks.ListByComputer(ctx, computerID)
+			if err != nil {
+				return err
+			}
+			running := 0
+			for _, task := range all {
+				if _, ok := s.processing.Load(task.ID); ok {
+					running++
+				}
+			}
+			if running == 0 {
+				return nil
+			}
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("%w: %d task(s) still active", ErrCloudTaskCancelTimeout, len(tasks))
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+		}
+	}
+}
+
+// ArchiveTasksForComputer moves all task dedupe keys for a Computer out of the
+// active dedupe namespace while preserving task audit rows.
+func (s *Service) ArchiveTasksForComputer(ctx context.Context, computerID string) (int, error) {
+	if strings.TrimSpace(computerID) == "" {
+		return 0, fmt.Errorf("computer_id is required")
+	}
+	if s.cloudTasks == nil {
+		return 0, nil
+	}
+	tasks, err := s.cloudTasks.ListByComputer(ctx, computerID)
+	if err != nil {
+		return 0, err
+	}
+	archived := 0
+	for _, task := range tasks {
+		if strings.HasPrefix(task.DedupeKey, "closed:") {
+			continue
+		}
+		task.DedupeKey = "closed:" + task.ID
+		if err := s.cloudTasks.Update(ctx, task); err != nil {
+			return archived, err
+		}
+		archived++
+	}
+	return archived, nil
+}
+
+func (s *Service) cancelTask(ctx context.Context, task *CloudTask, reason string) error {
+	if task == nil {
+		return nil
+	}
+	switch task.Status {
+	case TaskStatusFailed, TaskStatusSucceeded, TaskStatusCanceled:
+		return nil
+	}
+	if reason == "" {
+		reason = "computer disconnected"
+	}
+	task.Status = TaskStatusCanceled
+	task.ErrorCode = TaskErrorComputerDisconnected
+	task.Error = reason
+	now := time.Now().UTC()
+	task.FinishedAt = &now
+	// Signal the in-process worker before persisting. Even if the database
+	// update is transiently unavailable, the worker must stop at its next
+	// checkpoint instead of continuing to write running/tai.
+	if cancel, ok := s.taskCancels.Load(task.ID); ok {
+		if fn, ok := cancel.(context.CancelFunc); ok {
+			fn()
+		}
+	}
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		lastErr = s.cloudTasks.Update(ctx, task)
+		if lastErr == nil {
+			log.Info("[cloud-task] canceled task_id=%s computer_id=%s reason=%s", task.ID, task.ComputerID, reason)
+			return nil
+		}
+		log.Warn("[cloud-task] persist cancellation %s attempt=%d failed: %v", task.ID, attempt+1, lastErr)
+		if attempt < 2 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+	}
+	log.Error("[cloud-task] persist cancellation %s failed: %v", task.ID, lastErr)
+	return lastErr
+}
+
+// taskCanceled reports whether the task must stop. ctx catches in-process
+// cancellation; the persisted status is authoritative across restarts.
+func (s *Service) taskCanceled(ctx context.Context, task *CloudTask) bool {
+	if ctx != nil && ctx.Err() != nil {
+		return true
+	}
+	if task == nil {
+		return false
+	}
+	if task.Status == TaskStatusCanceled {
+		return true
+	}
+	if s.cloudTasks == nil {
+		return false
+	}
+	current, err := s.cloudTasks.Get(context.Background(), task.ID)
+	if err != nil {
+		return false
+	}
+	if current.Status == TaskStatusCanceled {
+		task.Status = TaskStatusCanceled
+		return true
+	}
+	return false
+}
+
+type activeTaskUpdater interface {
+	UpdateActive(context.Context, *CloudTask) error
+}
+
+func (s *Service) updateActiveTask(ctx context.Context, task *CloudTask) error {
+	if updater, ok := s.cloudTasks.(activeTaskUpdater); ok {
+		err := updater.UpdateActive(ctx, task)
+		if errors.Is(err, ErrTaskCanceled) {
+			task.Status = TaskStatusCanceled
+		}
+		return err
+	}
+	return s.cloudTasks.Update(ctx, task)
 }
 
 // StartCloudWorker recovers interrupted tasks and starts the processing loop.
@@ -191,14 +412,18 @@ func (s *Service) processRunnableTasks(ctx context.Context) {
 		if _, loaded := s.processing.LoadOrStore(task.ID, struct{}{}); loaded {
 			continue
 		}
+		taskCtx, cancel := context.WithCancel(ctx)
+		s.taskCancels.Store(task.ID, cancel)
 		go func(task *CloudTask) {
 			defer s.processing.Delete(task.ID)
+			defer s.taskCancels.Delete(task.ID)
+			defer cancel()
 			defer func() {
 				if recovered := recover(); recovered != nil {
 					log.Error("[cloud-task] task worker panic task_id=%s: %v", task.ID, recovered)
 				}
 			}()
-			s.processCloudTask(ctx, task)
+			s.processCloudTask(taskCtx, task)
 		}(task)
 	}
 }
@@ -208,6 +433,9 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 		log.Error("[cloud-task] worker dependencies are not configured task_id=%s", task.ID)
 		return
 	}
+	if s.taskCanceled(ctx, task) {
+		return
+	}
 	if task.Status == TaskStatusQueued {
 		task.Status = TaskStatusRunning
 		task.Attempts++
@@ -215,10 +443,15 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 		if task.StartedAt == nil {
 			task.StartedAt = &now
 		}
-		if err := s.cloudTasks.Update(ctx, task); err != nil {
-			log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+		if err := s.updateActiveTask(ctx, task); err != nil {
+			if !errors.Is(err, ErrTaskCanceled) {
+				log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+			}
 			return
 		}
+	}
+	if s.taskCanceled(ctx, task) {
+		return
 	}
 	// Computer online is the authoritative completion signal. Tao may still
 	// report pending/running or a previous phase may not have been persisted;
@@ -250,6 +483,9 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 	req.UserID, req.TeamID, req.IdempotencyKey = task.UserID, task.TeamID, task.DedupeKey
 
 	if task.InstanceID == "" {
+		if s.taskCanceled(ctx, task) {
+			return
+		}
 		if s.client == nil {
 			s.failTask(ctx, task, TaskPhasePurchase, errors.New("tao computer client is not configured"))
 			return
@@ -261,8 +497,13 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 		}
 		task.InstanceID = instance.InstanceID
 		task.Phase = TaskPhaseProvision
-		if err := s.cloudTasks.Update(ctx, task); err != nil {
-			log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+		if err := s.updateActiveTask(ctx, task); err != nil {
+			if !errors.Is(err, ErrTaskCanceled) {
+				log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+			}
+			return
+		}
+		if s.taskCanceled(ctx, task) {
 			return
 		}
 		computer, err := s.attachComputer(ctx, instance, req)
@@ -271,13 +512,18 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 			return
 		}
 		task.ComputerID = computer.ID
-		if err := s.cloudTasks.Update(ctx, task); err != nil {
-			log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+		if err := s.updateActiveTask(ctx, task); err != nil {
+			if !errors.Is(err, ErrTaskCanceled) {
+				log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+			}
 			return
 		}
 	}
 
 	if task.InstanceID != "" && task.ComputerID == "" {
+		if s.taskCanceled(ctx, task) {
+			return
+		}
 		if s.client == nil {
 			s.failTask(ctx, task, TaskPhaseProvision, errors.New("tao computer client is not configured"))
 			return
@@ -287,6 +533,9 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 			s.failTask(ctx, task, TaskPhasePurchase, err)
 			return
 		}
+		if s.taskCanceled(ctx, task) {
+			return
+		}
 		computer, err := s.attachComputer(ctx, instance, req)
 		if err != nil {
 			s.failTask(ctx, task, TaskPhaseProvision, err)
@@ -294,24 +543,34 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 		}
 		task.ComputerID = computer.ID
 		task.Phase = TaskPhaseProvision
-		if err := s.cloudTasks.Update(ctx, task); err != nil {
-			log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+		if err := s.updateActiveTask(ctx, task); err != nil {
+			if !errors.Is(err, ErrTaskCanceled) {
+				log.Error("[cloud-task] claim/update %s failed: %v", task.ID, err)
+			}
 			return
 		}
 	}
 
 	if task.Phase == TaskPhaseProvision {
+		if s.taskCanceled(ctx, task) {
+			return
+		}
 		result, err := s.Get(ctx, taoKey, task.InstanceID)
 		if err != nil {
 			s.failTask(ctx, task, TaskPhaseProvision, err)
+			return
+		}
+		if s.taskCanceled(ctx, task) {
 			return
 		}
 		if result.Instance != nil {
 			switch result.Instance.Status {
 			case "running":
 				task.Phase = TaskPhaseTai
-				if err := s.cloudTasks.Update(ctx, task); err != nil {
-					log.Error("[cloud-task] persist phase=tai %s failed: %v", task.ID, err)
+				if err := s.updateActiveTask(ctx, task); err != nil {
+					if !errors.Is(err, ErrTaskCanceled) {
+						log.Error("[cloud-task] persist phase=tai %s failed: %v", task.ID, err)
+					}
 					return
 				}
 			case "error", "deleted":
@@ -324,6 +583,9 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 	}
 
 	if task.Phase == TaskPhaseTai {
+		if s.taskCanceled(ctx, task) {
+			return
+		}
 		if task.ComputerID == "" {
 			s.failTask(ctx, task, TaskPhaseTai, errors.New("computer id is empty"))
 			return
@@ -336,6 +598,8 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 		switch computer.Status {
 		case computertypes.StatusOnline:
 			s.succeedTask(ctx, task)
+		case computertypes.StatusDisconnected:
+			// Disconnect sends a canceled signal; the next checkpoint stops.
 		case computertypes.StatusError, computertypes.StatusReleased:
 			s.failTask(ctx, task, TaskPhaseTai, fmt.Errorf("computer %s reached %s", computer.ID, computer.Status))
 		default:
@@ -345,27 +609,35 @@ func (s *Service) processCloudTask(ctx context.Context, task *CloudTask) {
 }
 
 func (s *Service) succeedTask(ctx context.Context, task *CloudTask) {
+	if s.taskCanceled(ctx, task) {
+		return
+	}
 	task.Status = TaskStatusSucceeded
 	task.Phase = TaskPhaseReady
 	now := time.Now().UTC()
 	task.FinishedAt = &now
 	task.Error = ""
 	task.ErrorCode = ""
-	if err := s.cloudTasks.Update(ctx, task); err != nil {
-		log.Error("[cloud-task] persist success %s failed: %v", task.ID, err)
+	if err := s.updateActiveTask(ctx, task); err != nil {
+		if !errors.Is(err, ErrTaskCanceled) {
+			log.Error("[cloud-task] persist success %s failed: %v", task.ID, err)
+		}
 		return
 	}
 	log.Info("[cloud-task] succeeded task_id=%s computer_id=%s", task.ID, task.ComputerID)
 }
 
 func (s *Service) failTask(ctx context.Context, task *CloudTask, phase string, err error) {
+	if s.taskCanceled(ctx, task) {
+		return
+	}
 	task.Status = TaskStatusFailed
 	task.Phase = phase
 	task.Error = errorText(err)
 	task.ErrorCode = taskErrorCode(err)
 	now := time.Now().UTC()
 	task.FinishedAt = &now
-	if err := s.cloudTasks.Update(ctx, task); err != nil {
+	if err := s.updateActiveTask(ctx, task); err != nil && !errors.Is(err, ErrTaskCanceled) {
 		log.Error("[cloud-task] persist failure %s failed: %v", task.ID, err)
 	}
 }

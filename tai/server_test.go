@@ -133,6 +133,20 @@ func TestObserver(t *testing.T) {
 	}
 }
 
+func TestObserverPreservesUserOwnedStatus(t *testing.T) {
+	for _, status := range []string{computertypes.StatusDisconnected, computertypes.StatusReleased, computertypes.StatusError} {
+		store := &fakeComputerStore{current: &computertypes.Computer{ID: "cmp-1", NodeID: "node-1", Status: status}}
+		o := &ComputerObserver{Computers: store}
+		if err := o.NodeRegistered(context.Background(), Node{ID: "node-1"}); err != nil {
+			t.Fatal(err)
+		}
+		o.NodeDisconnected(context.Background(), "node-1")
+		if store.last.Status != "" {
+			t.Fatalf("status %s was overwritten: %+v", status, store.last)
+		}
+	}
+}
+
 func TestProviderMissingAndServerLifecycle(t *testing.T) {
 	if _, ok := (Provider{}).Node("missing"); ok {
 		t.Fatal("unexpected node")

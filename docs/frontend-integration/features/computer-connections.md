@@ -8,7 +8,7 @@
 
 **Companion guides:** [Web authentication](../auth/web.md) · [Desktop authentication](../auth/desktop.md) · [Mobile authentication](../auth/mobile.md) · [Computer API inventory](computer-api.md).
 
-**Status:** written against Yao `main` on 2026-11-17.
+**Status:** written against Yao `main` on 2026-11-30 (R-29/R-30/R-35/R-36/R-37).
 
 ---
 
@@ -192,12 +192,12 @@ Meaning:
 | `pending` | waiting for the Tai node to connect |
 | `online` | node is connected and heartbeating |
 | `offline` | node was connected but stopped heartbeating |
-| `disconnected` | owner intentionally disconnected; new connections are blocked |
+| `disconnected` | owner intentionally disconnected; transport is closed and the record/token remain until Reconnect/Delete |
 | `provisioning` | cloud host is still being created |
 | `expired` | lease expired; node token was revoked |
 | `released` | deleted/released |
 
-An `offline` node can normally reconnect without a new `node_token`. A `disconnected` node must be set back to `pending` via `/reconnect`. An `expired` node cannot reconnect until a new token is issued.
+An `offline` node can normally reconnect. A `disconnected` node must go through `/reconnect`; local reconnect rotates the node token and returns a host bootstrap payload, cloud reconnect restarts Tai on the existing instance. An `expired` node cannot reconnect until a new token is issued.
 
 ---
 
@@ -210,8 +210,8 @@ An `offline` node can normally reconnect without a new `node_token`. A `disconne
 | `GET` | `/v1/computers/{computer_id}` | get one Computer | `200`, `Computer` |
 | `PATCH` | `/v1/computers/{computer_id}` | rename or change visibility | `200`, `Computer` |
 | `DELETE` | `/v1/computers/{computer_id}` | delete and revoke node token | `204`, no body |
-| `POST` | `/v1/computers/{computer_id}/disconnect` | block new connections | `200`, `Computer` |
-| `POST` | `/v1/computers/{computer_id}/reconnect` | allow the existing node again | `200`, `Computer` |
+| `POST` | `/v1/computers/{computer_id}/disconnect` | close the transport; cloud task is canceled, instance retained | `200`, `Computer` |
+| `POST` | `/v1/computers/{computer_id}/reconnect` | local bootstrap payload / cloud restart existing instance | `200`, `ReconnectResult` |
 | `POST` | `/v1/computers/{computer_id}/renew` | extend/restore a lease | `200`, lease result |
 | `GET` | `/v1/computers/{computer_id}/workspaces` | list node workspaces | `200` or `501` |
 | `GET` | `/v1/computers/{computer_id}/runtimes` | list node container runtimes | `200` or `501` |
@@ -244,7 +244,7 @@ Response:
 }
 ```
 
-For a non-admin, the current handler filters by the caller's user id and current team id; it does not return every Computer shared with that team. Admins may list all; query fields are `page` and `page_size`.
+For a non-admin, the list is the union of Computers owned by the caller and Computers shared through an active `access_grants` entry for the caller or current team. `visibility` is display metadata only. Admins may list all; query fields are `page` and `page_size`.
 
 ### 5.2 Get and update
 
@@ -271,11 +271,43 @@ POST /v1/computers/cmp_xxx/disconnect
 
 The response is the updated Computer with `status: "disconnected"`.
 
+For a cloud Computer, Disconnect also cancels the active provisioning task and
+waits for it to become `canceled` (up to 30 seconds); it does not release the
+Tao instance. A cancel timeout returns `503 cloud_task_cancel_timeout`.
+
 ```http
 POST /v1/computers/cmp_xxx/reconnect
 ```
 
-The response is the updated Computer with `status: "pending"`. The existing node id/token are reused; reconnect is not token renewal.
+Local response (`ReconnectResult`):
+
+```json
+{
+  "computer": {"id": "cmp_xxx", "provider_type": "local", "status": "pending"},
+  "computer_id": "cmp_xxx",
+  "node_id": "node-xxx",
+  "node_token": "<new node token>",
+  "server": "https://yao.example.com",
+  "transport_port": 6099,
+  "expires_at": "...",
+  "already_online": false
+}
+```
+
+- local: reconnect rotates the node token; pass the payload to the host and call `tai.start`.
+- cloud: response has no `node_token`; Yao restarts Tai on the existing Tao
+  instance and returns `status=pending`.
+- `already_online=true` means no second instance was started.
+- Use `computer.provider_type` to choose the local/cloud path; there is no
+  separate `provider` field.
+- A repeated cloud Reconnect while status is `pending` is idempotent: it
+  returns `200 pending`, does not rotate the token, and does not start another
+  Tai process.
+- A `502 cloud_start_failed` can leave the Computer `pending` while the host
+  process is still booting; poll `/status` rather than repeatedly reconnecting.
+- Cloud reconnect errors: `409 cloud_task_in_progress`, `409 cloud_instance_released`,
+  `502 cloud_start_failed`; a task cancellation timeout is
+  `503 cloud_task_cancel_timeout`.
 
 ### 5.4 Renew a lease
 
@@ -303,7 +335,15 @@ or:
 DELETE /v1/computers/cmp_xxx
 ```
 
-Returns `204 No Content`. The node token is revoked. Workspaces are not archived or deleted by this call.
+Returns `204 No Content`.
+
+- local: closes the transport, revokes the node token, revokes active grants,
+  and removes the record.
+- cloud: cancels/waits (30s) for the active task, releases the Tao instance,
+  revokes the token and grants, removes the record, and releases the task
+  dedupe key. A cancel timeout returns `503 cloud_task_cancel_timeout`.
+- Delete is the only resource-destroying action. Workspaces are not archived or
+  deleted by this call.
 
 ---
 
@@ -361,6 +401,7 @@ A `501` here is expected; render an unavailable/empty state, not a hard error. T
 The host-side agent owns the node token.
 
 - `POST /v1/computers/connect` returns a new token.
+- Local `POST /v1/computers/{id}/reconnect` rotates the node token and returns it in `ReconnectResult`.
 - `POST /v1/computers/{id}/renew` can return a new token when the lease was expired and `issue_node_token` is set.
 - Token expiration is `expires_at` in the connect response (the current default node-token TTL is seven days).
 - If the token is near expiry, the host agent refreshes it:
@@ -378,11 +419,12 @@ Do not call this endpoint from a browser UI. It is a node-agent operation.
 
 ## 8. Permissions and sharing
 
-- The current Computer HTTP handlers authorize the owner and administrators only; any other user gets `403`.
-- `visibility` and `scope` are stored and can be set, but these handlers do not currently implement member/team access-grant checks. Do not treat `visibility` as an authorization guarantee in the UI.
+- Read operations (`GET` list/detail/status/workspaces/runtimes/containers) allow the owner, administrators, and users/team members with an active `access_grants(computer,use)` grant.
+- Mutations (`PATCH`, disconnect, reconnect, delete, renew) remain owner/admin-only.
+- `visibility` is display/share metadata only; it is not an authorization grant. The list is the union of owned Computers and active grants.
 - `visibility=global` is administrator-only at write time.
 - `scope` is `user` or `team`; it is not a visibility value.
-- A Computer that is `disconnected` rejects new connections until `/reconnect`.
+- A Computer that is `disconnected` has its transport closed and retains its token; the host must not auto-restart it. Use `/reconnect` to rotate/restart.
 - A Computer that is `expired` rejects connections until renewed with a new node token.
 
 When building the UI, treat `online` as a capability signal and `runtimes/workspaces` as optional details; a connected UI must handle `501` and empty lists.

@@ -27,6 +27,9 @@ func (o *ComputerObserver) NodeRegistered(ctx context.Context, node Node) error 
 	if err != nil {
 		return err
 	}
+	if userOwnedStatus(current.Status) {
+		return nil
+	}
 	_, err = o.Computers.CreateOrUpdate(ctx, computertypes.CreateOrUpdateComputerRequest{
 		ID: current.ID, NodeID: node.ID, Status: computertypes.StatusOnline,
 		Snapshot: nodeSnapshot(node),
@@ -43,9 +46,21 @@ func (o *ComputerObserver) NodeDisconnected(ctx context.Context, nodeID string) 
 	if err != nil {
 		return
 	}
+	if userOwnedStatus(current.Status) {
+		return
+	}
 	_, _ = o.Computers.CreateOrUpdate(ctx, computertypes.CreateOrUpdateComputerRequest{
 		ID: current.ID, NodeID: nodeID, Status: computertypes.StatusOffline,
 	})
+}
+
+func userOwnedStatus(status string) bool {
+	switch status {
+	case computertypes.StatusDisconnected, computertypes.StatusReleased, computertypes.StatusError:
+		return true
+	default:
+		return false
+	}
 }
 
 func nodeSnapshot(node Node) *computertypes.ComputerSnapshot {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/yaoapp/gou/model"
 	"github.com/yaoapp/yao/config"
@@ -125,15 +126,21 @@ func (s *Service) Disconnect(ctx context.Context, computerID string) error {
 	if err != nil {
 		return err
 	}
-	if computer.Status == types.StatusDisconnected {
+	if computer.Status == types.StatusDisconnected || computer.Status == types.StatusError {
+		// An existing provisioning failure stays visible; do not turn it into
+		// a user-initiated disconnect.
 		return nil
 	}
-	if controller, ok := s.taiNodes.(types.TaiNodeController); ok {
-		if err := controller.Disconnect(ctx, computer.NodeID, "disconnect requested"); err != nil {
-			return err
-		}
+	// Persist the user's disconnect intent before asking Tai to close the
+	// transport. Otherwise a synchronous OnDisconnect event can read the old
+	// online status and race an offline write after we return.
+	if err := s.setStatus(ctx, computerID, types.StatusDisconnected); err != nil {
+		return err
 	}
-	return s.setStatus(ctx, computerID, types.StatusDisconnected)
+	if controller, ok := s.taiNodes.(types.TaiNodeController); ok {
+		return controller.Disconnect(ctx, computer.NodeID, "disconnect requested")
+	}
+	return nil
 }
 
 // Reconnect returns the host bootstrap payload and moves the computer to
@@ -183,6 +190,30 @@ func (s *Service) Reconnect(ctx context.Context, computerID string) (*types.Reco
 		TransportPort: port,
 		Protocols:     []string{"HTTP/2", "HTTP/3"},
 	}, nil
+}
+
+// RotateNodeToken rotates (or issues) the active node token and returns its
+// secret and expiry. Cloud orchestration uses this when restarting Tai inside
+// an existing cloud host.
+func (s *Service) RotateNodeToken(ctx context.Context, computerID string) (string, time.Time, error) {
+	if err := ctx.Err(); err != nil {
+		return "", time.Time{}, err
+	}
+	computer, err := s.Get(ctx, computerID)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	if s.tokens == nil && oauth.OAuth != nil {
+		s.tokens = oauth.OAuth
+	}
+	if s.tokens == nil {
+		return "", time.Time{}, fmt.Errorf("%w: node token service is not configured", ErrInvalid)
+	}
+	token, err := s.rotateOrIssueNodeToken(ctx, computer)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	return token.Token, token.ExpiresAt, nil
 }
 
 func (s *Service) rotateOrIssueNodeToken(ctx context.Context, computer *types.Computer) (*oauth.NodeToken, error) {

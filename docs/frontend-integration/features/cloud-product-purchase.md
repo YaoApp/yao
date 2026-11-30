@@ -87,17 +87,24 @@ GET /v1/tao/computers/tasks/{task_id}
 ```json
 {
   "task_id": "task_...",
-  "status": "queued | running | succeeded | failed",
+  "status": "queued | running | succeeded | failed | canceled",
   "phase": "purchase | provision | tai | ready",
   "instance_id": "inst_...",
   "computer_id": "cmp_...",
-  "error": null
+  "error": null,
+  "error_code": null
 }
 ```
 
 A failed task is HTTP `200` with `status=failed` and the real `error`
 message. `instance_id` can be present on a failed task when failure happened
-after Tao created the instance; do not retry such a purchase from CUI.
+after Tao created the instance; do not retry that purchase while the Computer
+still exists.
+
+A canceled task is HTTP `200` with `status=canceled` and
+`error_code=computer_disconnected`; it is a user-driven terminal state, not a
+provisioning failure. If the Computer was deleted, a later duplicate purchase
+may create a fresh task.
 
 ## 3. Server-side dedupe
 
@@ -108,12 +115,19 @@ user_id, team_id, resource, region, image, disk_gb,
 billing_unit, period_months, computer.name, visibility, members
 ```
 
-- duplicate active/successful request returns the existing task;
-- failed task without `instance_id` is re-queued only on an explicit duplicate
-  POST (the same task ID is returned);
-- failed task with `instance_id` returns `409 purchase_conflict`, carrying the
-  task ID in `state`;
-- deleting the Computer releases the key for a future purchase.
+- queued/running duplicate returns the existing task (`202`);
+- succeeded task with an existing Computer returns the existing task (`202`);
+- failed/canceled/succeeded task whose Computer has been deleted:
+  - the old task is retained for audit;
+  - its `dedupe_key` is archived as `closed:<task_id>`;
+  - a fresh task is created for the new purchase;
+- failed/canceled task with an existing Computer returns `409 purchase_conflict`;
+- a failed task with an instance but no Computer returns `409 purchase_conflict`
+  until that state is reconciled;
+- deleting the Computer releases the dedupe key for a future purchase.
+
+CUI should treat `409 purchase_conflict` as terminal only while the old
+Computer/instance is still present; after Delete, a new purchase is allowed.
 
 ## 4. Purchase snapshot
 
@@ -143,6 +157,40 @@ delisted product remains visible on the purchased Computer.
 ## 5. Events
 
 The worker advances Computer status through the normal Computer service, so
-existing `computer.created` / `computer.status` events invalidate list/detail.
+`computer.created`, `computer.status`, and the lifecycle events
+`computer.pending/online/disconnected/released` invalidate list/detail.
 After a WebSocket disconnect, use `GET /v1/computers/{id}/status` as a
 low-frequency fallback.
+
+## 6. Disconnect and Delete
+
+```http
+POST /v1/computers/{id}/disconnect
+```
+
+- keeps the Tao instance and Computer record;
+- cancels the active provisioning task and waits up to 30 seconds for `canceled`;
+- status remains `disconnected`; a later `offline` node event must not overwrite it;
+- CUI should show Reconnect after Disconnect;
+- if a rare cancellation timeout returns `503 cloud_task_cancel_timeout`, show
+  `云电脑正在停止开通，请稍后重试。`, keep the card and Reconnect/Delete actions,
+  and retry Disconnect; do not show a generic action error.
+
+```http
+DELETE /v1/computers/{id}
+```
+
+- cancels/waits for the active task;
+- releases the Tao instance;
+- revokes token and active grants;
+- deletes the Computer;
+- archives the task dedupe key;
+- returns `204`.
+
+Delete is the only action that destroys the cloud instance.
+
+Cloud Reconnect is idempotent while the Computer is `pending`: a retry returns
+the pending Computer without rotating the node token or starting a second Tai
+process. If the SSH start command reports `502 cloud_start_failed` after the
+remote process may already have started, keep polling status until `online` or
+until the 30-second registration timeout marks it `error`.

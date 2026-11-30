@@ -135,8 +135,13 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 	if config.Conf.Tai.Server.Enabled == "true" {
 		computerService.WithTaiNodeProvider(taipkg.ComputerProvider{})
 	}
+	taoRuntime := openapitao.NewRuntime(computerService)
+	cloudReconnector := openapitao.NewCloudComputerReconnector(taoRuntime.Service)
 	grantService := grant.New()
-	openapicomputers.AttachWithService(group.Group("/computers"), openapi.OAuth, computerService, grantService, taoCloudReleaser)
+	openapicomputers.AttachWithService(group.Group("/computers"), openapi.OAuth, computerService, grantService, taoCloudReleaser, openapicomputers.CloudLifecycle{
+		TaskCanceler: taoRuntime.Service,
+		Reconnector:  cloudReconnector,
+	})
 	openapi.attachApprovals(group.Group("/approvals"), computerService, grantService)
 
 	// Product catalog is source-neutral; Tao registers itself as one provider.
@@ -144,7 +149,7 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 	openapiproducts.Attach(group.Group("/products"), openapi.OAuth, products)
 
 	// Tao cloud purchase handlers
-	openapitao.Attach(group.Group("/tao"), openapi.OAuth, products)
+	openapitao.Attach(group.Group("/tao"), openapi.OAuth, products, taoRuntime)
 
 	// Hello World handlers
 	hello.Attach(group.Group("/helloworld"), openapi.OAuth)

@@ -14,20 +14,50 @@ computer.created
 computer.status
 ```
 
-Both events carry only a summary:
+Lifecycle events are also emitted:
+
+```text
+computer.pending
+computer.online
+computer.disconnected
+computer.released
+```
+
+`computer.status` is kept for compatibility. New clients should subscribe to
+the lifecycle events and may keep `computer.status` as a fallback.
+
+Both status and lifecycle events carry only a summary:
 
 ```json
 {
   "computer_id": "cmp_...",
-  "status": "online"
+  "status": "online",
+  "__yao_created_by": "user_...",
+  "__yao_team_id": "team_..."
 }
 ```
+
+`__yao_created_by` and `__yao_team_id` are ownership hints for server-side
+routing; UI code should use `computer_id`/`status` and must not treat them as
+authorization. Never expose `node_token` in an event.
 
 `computer.status` is emitted when the persisted status changes, including:
 
 ```text
 pending, provisioning, online, offline, disconnected, expired, error, released
 ```
+
+Lifecycle event mapping:
+
+| Status | Lifecycle event |
+| --- | --- |
+| `pending` | `computer.pending` |
+| `online` | `computer.online` |
+| `disconnected` | `computer.disconnected` |
+| `released` | `computer.released` |
+
+A user-initiated `disconnect` keeps the Computer `disconnected`; a later
+transport `offline` event must not overwrite it.
 
 Events are scoped to the current user or team. A different user's Computer
 events are not pushed to the connection. Events are not replayed; after a
@@ -97,7 +127,7 @@ GET /v1/computers/{computer_id}/status
 Authorization: Bearer <access-token>
 ```
 
-Owner/admin only. Response:
+Owner/admin or a user/team with an active `access_grants(computer,use)` grant. Response:
 
 ```json
 {

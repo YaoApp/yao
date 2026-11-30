@@ -243,6 +243,29 @@ func (s *Service) GetByNodeID(ctx context.Context, nodeID string) (*types.Comput
 	return &computer, nil
 }
 
+// GetByInstanceID returns the Computer attached to a Tao instance.
+func (s *Service) GetByInstanceID(ctx context.Context, instanceID string) (*types.Computer, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(instanceID) == "" {
+		return nil, fmt.Errorf("%w: instance_id is required", ErrInvalid)
+	}
+	m, err := s.modelOrErr()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := m.Get(modelQueryBy("instance_id", instanceID))
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, ErrNotFound
+	}
+	computer := computerFromRow(rows[0])
+	return &computer, nil
+}
+
 // Get returns one Computer by ID.
 func (s *Service) Get(ctx context.Context, computerID string) (*types.Computer, error) {
 	if err := ctx.Err(); err != nil {

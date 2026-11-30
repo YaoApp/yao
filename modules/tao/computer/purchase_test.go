@@ -48,6 +48,7 @@ func newTestService(client taocomputer.TaoComputersClient, computers taocomputer
 type fakeComputerService struct {
 	computer *computertypes.Computer
 	calls    []computertypes.CreateOrUpdateComputerRequest
+	rotated  bool
 }
 
 func (f *fakeComputerService) CreateOrUpdate(_ context.Context, req computertypes.CreateOrUpdateComputerRequest) (*computertypes.UpsertResult, error) {
@@ -64,9 +65,23 @@ func (f *fakeComputerService) Get(_ context.Context, _ string) (*computertypes.C
 	return f.computer, nil
 }
 
+func (f *fakeComputerService) GetByInstanceID(_ context.Context, instanceID string) (*computertypes.Computer, error) {
+	if f.computer == nil || f.computer.InstanceID != instanceID {
+		return nil, errors.New("computer not found")
+	}
+	return f.computer, nil
+}
+
+func (f *fakeComputerService) RotateNodeToken(context.Context, string) (string, time.Time, error) {
+	f.rotated = true
+	return "cloud-reconnect-token", time.Now().Add(time.Hour), nil
+}
+
 type fakeTai struct {
 	started      bool
 	bootstrapErr error
+	startErr     error
+	onStart      func()
 	req          computertypes.StartTaiRequest
 	target       computertypes.SSHTarget
 }
@@ -78,7 +93,10 @@ func (f *fakeTai) Start(_ context.Context, target computertypes.SSHTarget, req c
 	f.started = true
 	f.target = target
 	f.req = req
-	return nil
+	if f.onStart != nil {
+		f.onStart()
+	}
+	return f.startErr
 }
 func (f *fakeTai) Stop(context.Context, computertypes.SSHTarget) error { return nil }
 func (f *fakeTai) Status(context.Context, computertypes.SSHTarget) (*computertypes.TaiStatus, error) {
@@ -621,5 +639,175 @@ func TestViewTaoInstance(t *testing.T) {
 	}
 	if _, err := taocomputer.NewService(client, nil).View(context.Background(), testTAOKey, "missing"); err == nil {
 		t.Fatal("missing instance should error")
+	}
+}
+
+func TestGetPreservesDisconnectedComputer(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	created, err := client.Create(context.Background(), testTAOKey, validCreate("flex-2c2g"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_disconnect", NodeID: "node_disconnect", InstanceID: created.InstanceID, Status: computertypes.StatusDisconnected,
+	}}
+	tai := &fakeTai{}
+	svc := newTestService(client, computers).WithTai(tai).WithServerURL("https://yao.example.com")
+	result, err := svc.Get(context.Background(), testTAOKey, created.InstanceID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if result.Computer == nil || result.Computer.Status != computertypes.StatusDisconnected {
+		t.Fatalf("unexpected computer: %+v", result.Computer)
+	}
+	if len(computers.calls) != 0 || tai.started {
+		t.Fatalf("disconnected Computer was advanced: calls=%d started=%v", len(computers.calls), tai.started)
+	}
+}
+
+func TestReconnectCloudStartsTaiAndSetsPending(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	instance, err := client.Create(context.Background(), testTAOKey, validCreate("flex-2c2g"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_cloud_reconnect", NodeID: "node_cloud_reconnect", InstanceID: instance.InstanceID,
+		ProviderType: "cloud", Status: computertypes.StatusDisconnected,
+		Metadata: map[string]interface{}{"data_dir": "/data"},
+	}}
+	tai := &fakeTai{}
+	svc := newTestService(client, computers).WithTai(tai).WithServerURL("https://yao.example.com")
+	result, err := svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID)
+	if err != nil {
+		t.Fatalf("ReconnectCloud: %v", err)
+	}
+	if result.Computer == nil || result.Computer.Status != computertypes.StatusPending {
+		t.Fatalf("computer after reconnect=%+v", result.Computer)
+	}
+	if !computers.rotated || !tai.started || tai.req.NodeToken != "cloud-reconnect-token" {
+		t.Fatalf("rotated=%v started=%v req=%+v", computers.rotated, tai.started, tai.req)
+	}
+}
+
+func TestReconnectCloudRejectsActiveTask(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	instance, err := client.Create(context.Background(), testTAOKey, validCreate("flex-2c2g"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_cloud_task", NodeID: "node_cloud_task", InstanceID: instance.InstanceID,
+		ProviderType: "cloud", Status: computertypes.StatusDisconnected,
+	}}
+	store := newFakeTaskStore()
+	task := &taocomputer.CloudTask{
+		ID: "task_in_progress", Status: taocomputer.TaskStatusRunning, Phase: taocomputer.TaskPhaseProvision,
+		ComputerID: computers.computer.ID, DedupeKey: "dedupe-in-progress", CreatedAt: time.Now().UTC(),
+	}
+	if err := store.Create(context.Background(), task); err != nil {
+		t.Fatal(err)
+	}
+	svc := newTestService(client, computers).WithTai(&fakeTai{}).WithServerURL("https://yao.example.com").WithCloudTasks(store)
+	if _, err := svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID); !errors.Is(err, taocomputer.ErrCloudTaskInProgress) {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestReconnectCloudRejectsReleasedInstance(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_cloud_released", NodeID: "node_cloud_released", InstanceID: "inst-missing",
+		ProviderType: "cloud", Status: computertypes.StatusDisconnected,
+	}}
+	svc := newTestService(client, computers).WithTai(&fakeTai{}).WithServerURL("https://yao.example.com")
+	if _, err := svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID); !errors.Is(err, taocomputer.ErrCloudInstanceReleased) {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestReconnectCloudRegistrationTimeout(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	instance, err := client.Create(context.Background(), testTAOKey, validCreate("flex-2c2g"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_cloud_timeout", NodeID: "node_cloud_timeout", InstanceID: instance.InstanceID,
+		ProviderType: "cloud", Status: computertypes.StatusDisconnected,
+		Metadata: map[string]interface{}{"data_dir": "/data"},
+	}}
+	svc := newTestService(client, computers).WithTai(&fakeTai{}).WithServerURL("https://yao.example.com").WithCloudReconnectWaitTimeout(20 * time.Millisecond)
+	if _, err := svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID); err != nil {
+		t.Fatalf("ReconnectCloud: %v", err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		got, _ := computers.Get(context.Background(), computers.computer.ID)
+		if got != nil && got.Status == computertypes.StatusError {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("pending reconnect did not become error after registration timeout")
+}
+
+func TestReconnectCloudPendingIsIdempotent(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_cloud_pending", NodeID: "node_cloud_pending", InstanceID: "inst_pending",
+		ProviderType: "cloud", Status: computertypes.StatusPending,
+	}}
+	tai := &fakeTai{}
+	svc := newTestService(client, computers).WithTai(tai).WithServerURL("https://yao.example.com")
+	result, err := svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID)
+	if err != nil {
+		t.Fatalf("ReconnectCloud: %v", err)
+	}
+	if result.Computer == nil || result.Computer.Status != computertypes.StatusPending {
+		t.Fatalf("result=%+v", result)
+	}
+	if computers.rotated || tai.started {
+		t.Fatalf("pending retry must not rotate/start: rotated=%v started=%v", computers.rotated, tai.started)
+	}
+}
+
+func TestReconnectCloudPersistsPendingBeforeStart(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	instance, err := client.Create(context.Background(), testTAOKey, validCreate("flex-2c2g"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_cloud_before_start", NodeID: "node_cloud_before_start", InstanceID: instance.InstanceID,
+		ProviderType: "cloud", Status: computertypes.StatusDisconnected,
+	}}
+	var seen string
+	tai := &fakeTai{onStart: func() {
+		current, _ := computers.Get(context.Background(), computers.computer.ID)
+		if current != nil {
+			seen = current.Status
+		}
+	}}
+	svc := newTestService(client, computers).WithTai(tai).WithServerURL("https://yao.example.com")
+	if _, err := svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID); err != nil {
+		t.Fatal(err)
+	}
+	if seen != computertypes.StatusPending {
+		t.Fatalf("tai.Start saw status=%q, want pending", seen)
 	}
 }
