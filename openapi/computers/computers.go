@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sort"
 	"strconv"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/yaoapp/yao/config"
 	"github.com/yaoapp/yao/modules/computer"
 	"github.com/yaoapp/yao/modules/computer/types"
+	"github.com/yaoapp/yao/modules/grant"
 	oauth "github.com/yaoapp/yao/openapi/oauth"
 	"github.com/yaoapp/yao/openapi/oauth/acl/role"
 	"github.com/yaoapp/yao/openapi/oauth/authorized"
@@ -27,9 +29,16 @@ type CloudReleaser interface {
 	Release(context.Context, *types.Computer) error
 }
 
+// GrantReader is the read side of access_grants needed by Computer visibility.
+type GrantReader interface {
+	ListAccessibleIDs(ctx context.Context, subject grant.Subject, resourceType string, permission string, limit int) ([]string, error)
+	Authorize(ctx context.Context, req grant.AccessRequest) (grant.Decision, error)
+}
+
 // Handler implements /v1/computers.
 type Handler struct {
 	Service       *computer.Service
+	Grants        GrantReader
 	CloudReleaser CloudReleaser
 }
 
@@ -39,12 +48,12 @@ func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, releaser CloudRel
 	if config.Conf.Tai.Server.Enabled == "true" {
 		service.WithTaiNodeProvider(taipkg.ComputerProvider{})
 	}
-	AttachWithService(group, oauthSvc, service, releaser)
+	AttachWithService(group, oauthSvc, service, grant.New(), releaser)
 }
 
-// AttachWithService registers Computer routes with a shared Computer service.
-func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, releaser CloudReleaser) {
-	h := &Handler{Service: service, CloudReleaser: releaser}
+// AttachWithService registers Computer routes with shared Computer and Grant services.
+func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantReader, releaser CloudReleaser) {
+	h := &Handler{Service: service, Grants: grants, CloudReleaser: releaser}
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("/connect", oauthSvc.Guard, h.Connect)
 	group.GET("/:computer_id", oauthSvc.Guard, h.Get)
@@ -65,17 +74,22 @@ func (h *Handler) List(c *gin.Context) {
 		forbidden(c)
 		return
 	}
-	filter := types.ListFilter{Page: queryInt(c, "page"), PageSize: queryInt(c, "page_size")}
-	if !isAdmin(c.Request.Context(), info.UserID) {
-		filter.UserID = info.UserID
-		filter.TeamID = info.TeamID
+	if isAdmin(c.Request.Context(), info.UserID) {
+		filter := types.ListFilter{Page: queryInt(c, "page"), PageSize: queryInt(c, "page_size")}
+		items, err := h.Service.List(c.Request.Context(), filter)
+		if err != nil {
+			serverError(c, err)
+			return
+		}
+		response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
+		return
 	}
-	items, err := h.Service.List(c.Request.Context(), filter)
+	items, err := h.visibleComputers(c.Request.Context(), info)
 	if err != nil {
 		serverError(c, err)
 		return
 	}
-	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
+	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": paginateComputers(items, queryInt(c, "page"), queryInt(c, "page_size"))})
 }
 
 func (h *Handler) Connect(c *gin.Context) {
@@ -126,7 +140,7 @@ func (h *Handler) Get(c *gin.Context) {
 		notFoundOrError(c, err)
 		return
 	}
-	if !canManage(c.Request.Context(), info, item) {
+	if !h.canView(c.Request.Context(), info, item) {
 		forbidden(c)
 		return
 	}
@@ -145,7 +159,7 @@ func (h *Handler) Status(c *gin.Context) {
 		notFoundOrError(c, err)
 		return
 	}
-	if !canManage(c.Request.Context(), info, item) {
+	if !h.canView(c.Request.Context(), info, item) {
 		forbidden(c)
 		return
 	}
@@ -343,7 +357,7 @@ func (h *Handler) queryList(c *gin.Context, load func(string) (interface{}, erro
 		notFoundOrError(c, err)
 		return
 	}
-	if !canManage(c.Request.Context(), info, item) {
+	if !h.canView(c.Request.Context(), info, item) {
 		forbidden(c)
 		return
 	}
@@ -357,6 +371,82 @@ func (h *Handler) queryList(c *gin.Context, load func(string) (interface{}, erro
 		return
 	}
 	response.RespondWithSuccess(c, http.StatusOK, value)
+}
+
+func (h *Handler) visibleComputers(ctx context.Context, info *oauthtypes.AuthorizedInfo) ([]types.Computer, error) {
+	own, err := h.Service.List(ctx, types.ListFilter{UserID: info.UserID, TeamID: info.TeamID})
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]types.Computer, len(own))
+	for _, item := range own {
+		if info.TeamID != "" && item.TeamID != info.TeamID {
+			continue
+		}
+		byID[item.ID] = item
+	}
+	if h.Grants != nil {
+		ids, err := h.Grants.ListAccessibleIDs(ctx, grant.Subject{UserID: info.UserID, TeamID: info.TeamID}, grant.ResourceComputer, grant.PermissionUse, 1000)
+		if err != nil {
+			return nil, err
+		}
+		if len(ids) > 0 {
+			shared, err := h.Service.List(ctx, types.ListFilter{IDs: ids})
+			if err != nil {
+				return nil, err
+			}
+			for _, item := range shared {
+				if info.TeamID != "" && item.TeamID != info.TeamID {
+					continue
+				}
+				byID[item.ID] = item
+			}
+		}
+	}
+	items := make([]types.Computer, 0, len(byID))
+	for _, item := range byID {
+		items = append(items, item)
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].CreatedAt.Equal(items[j].CreatedAt) {
+			return items[i].ID > items[j].ID
+		}
+		return items[i].CreatedAt.After(items[j].CreatedAt)
+	})
+	return items, nil
+}
+
+func paginateComputers(items []types.Computer, page, pageSize int) []types.Computer {
+	if page <= 0 {
+		return items
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	start := (page - 1) * pageSize
+	if start >= len(items) {
+		return []types.Computer{}
+	}
+	end := start + pageSize
+	if end > len(items) {
+		end = len(items)
+	}
+	return items[start:end]
+}
+
+func (h *Handler) canView(ctx context.Context, info *oauthtypes.AuthorizedInfo, item *types.Computer) bool {
+	if canManage(ctx, info, item) {
+		return true
+	}
+	if h.Grants == nil || info == nil || item == nil {
+		return false
+	}
+	decision, err := h.Grants.Authorize(ctx, grant.AccessRequest{
+		Subject:     grant.Subject{UserID: info.UserID, TeamID: info.TeamID},
+		Resource:    grant.Resource{Type: grant.ResourceComputer, ID: item.ID},
+		Permissions: []string{grant.PermissionUse},
+	})
+	return err == nil && decision.Allowed
 }
 
 func canManage(ctx context.Context, info *oauthtypes.AuthorizedInfo, item *types.Computer) bool {

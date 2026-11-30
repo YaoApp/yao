@@ -198,6 +198,9 @@ func (s *Service) List(ctx context.Context, filter types.ListFilter) ([]types.Co
 	if filter.TeamID != "" {
 		param.Wheres = append(param.Wheres, model.QueryWhere{Column: "__yao_team_id", Value: filter.TeamID})
 	}
+	if len(filter.IDs) > 0 {
+		param.Wheres = append(param.Wheres, model.QueryWhere{Column: "id", Value: filter.IDs, OP: "in"})
+	}
 	param.Orders = []model.QueryOrder{{Column: "position", Option: "asc"}, {Column: "created_at", Option: "desc"}}
 	if filter.Page > 0 {
 		param.Page = filter.Page

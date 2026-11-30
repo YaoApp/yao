@@ -108,6 +108,7 @@ type ListFilter struct {
 	Status     string
 	UserID     string
 	TeamID     string
+	IDs        []string
 	Page       int
 	PageSize   int
 }

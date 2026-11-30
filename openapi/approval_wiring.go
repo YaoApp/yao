@@ -47,7 +47,7 @@ func (d *approvalTeamDirectory) IsTeamMember(ctx context.Context, teamID, userID
 	return d.provider.IsTeamMember(ctx, teamID, userID)
 }
 
-func (openapi *OpenAPI) attachApprovals(group *gin.RouterGroup, computerService *computer.Service) {
+func (openapi *OpenAPI) attachApprovals(group *gin.RouterGroup, computerService *computer.Service, grantService *grant.Service) {
 	if oauth.OAuth == nil {
 		log.Warn("approval: OAuth service is not initialized")
 		return
@@ -56,7 +56,6 @@ func (openapi *OpenAPI) attachApprovals(group *gin.RouterGroup, computerService 
 	if err != nil {
 		log.Warn("approval: user provider unavailable: %v", err)
 	}
-	grantService := grant.New()
 	if n, err := grantService.NormalizeActiveKeys(context.Background(), 1000); err != nil {
 		log.Warn("approval: active grant key normalization skipped: %v", err)
 	} else if n > 0 {
