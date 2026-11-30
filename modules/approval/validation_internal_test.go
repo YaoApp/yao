@@ -98,11 +98,11 @@ func TestBuildDTOAndVisibility(t *testing.T) {
 		Flow: &Flow{Steps: []FlowStep{{Name: "Owner"}}}, Payload: nil,
 		CreatedAt: now, UpdatedAt: now,
 	}
-	dto := buildDTO(task)
-	if dto == nil || dto.TeamID == nil || *dto.TeamID != "team_x" || dto.DecisionReason != "no" || dto.Payload == nil {
+	dto := buildDTO(task, "Mac Studio")
+	if dto == nil || dto.TeamID == nil || *dto.TeamID != "team_x" || dto.DecisionReason != "no" || dto.Payload == nil || dto.TargetName != "Mac Studio" {
 		t.Fatalf("dto: %+v", dto)
 	}
-	if buildDTO(nil) != nil {
+	if buildDTO(nil, "") != nil {
 		t.Fatal("nil dto")
 	}
 	if !canView(task, Actor{UserID: "team_x", IsAdmin: true}) || !canView(&ApprovalRequest{RequestedBy: "u"}, Actor{UserID: "u"}) {
@@ -417,5 +417,60 @@ func TestNilModelStores(t *testing.T) {
 	}
 	if err := requestStore.Delete(ctx, "x"); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("request delete nil model err=%v", err)
+	}
+}
+
+type stubComputerReader struct {
+	items map[string]*computertypes.Computer
+	err   error
+	calls int
+}
+
+func (r *stubComputerReader) Get(_ context.Context, id string) (*computertypes.Computer, error) {
+	r.calls++
+	if r.err != nil {
+		return nil, r.err
+	}
+	return r.items[id], nil
+}
+
+func (r *stubComputerReader) SetVisibility(_ context.Context, id, visibility string) (*computertypes.Computer, error) {
+	return r.Get(context.Background(), id)
+}
+
+func TestTargetNameResolution(t *testing.T) {
+	reader := &stubComputerReader{items: map[string]*computertypes.Computer{
+		"cmp_1": {ID: "cmp_1", Name: "Mac Studio"},
+	}}
+	service := &Service{computers: reader}
+	ctx := context.Background()
+	task := &ApprovalRequest{TargetType: TargetTypeComputer, TargetID: "cmp_1"}
+	if got := service.targetName(ctx, task); got != "Mac Studio" {
+		t.Fatalf("target name: %q", got)
+	}
+	names := service.targetNames(ctx, []*ApprovalRequest{
+		task, task,
+		{TargetType: TargetTypeComputer, TargetID: "cmp_1"},
+		{TargetType: TargetTypeComputer, TargetID: "missing"},
+		{TargetType: "vault", TargetID: "cmp_1"},
+	})
+	if names["cmp_1"] != "Mac Studio" {
+		t.Fatalf("names: %+v", names)
+	}
+	if reader.calls != 3 {
+		t.Fatalf("expected one lookup per unique computer target including missing, got %d", reader.calls)
+	}
+	if got := service.targetName(ctx, nil); got != "" {
+		t.Fatalf("nil target name: %q", got)
+	}
+	if got := service.targetName(ctx, &ApprovalRequest{TargetType: "vault", TargetID: "cmp_1"}); got != "" {
+		t.Fatalf("unsupported target name: %q", got)
+	}
+	failing := &Service{computers: &stubComputerReader{err: errors.New("deleted")}}
+	if got := failing.targetName(ctx, task); got != "" {
+		t.Fatalf("deleted target name: %q", got)
+	}
+	if got := (&Service{}).targetName(ctx, task); got != "" {
+		t.Fatalf("missing reader target name: %q", got)
 	}
 }

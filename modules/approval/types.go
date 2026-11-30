@@ -171,6 +171,7 @@ type ApprovalDTO struct {
 	ID               string         `json:"id"`
 	TargetType       string         `json:"target_type"`
 	TargetID         string         `json:"target_id"`
+	TargetName       string         `json:"target_name,omitempty"`
 	RequestType      string         `json:"request_type"`
 	Action           string         `json:"action"`
 	Status           string         `json:"status"`

@@ -201,7 +201,7 @@ func TestE2EApprovalLifecycle(t *testing.T) {
 	if len(dto.CurrentApprovers) != 1 || dto.CurrentApprovers[0] != ownerID {
 		t.Fatalf("unexpected approvers: %+v", dto.CurrentApprovers)
 	}
-	if dto.CreatedAt.IsZero() || dto.Payload["visibility"] != "team" {
+	if dto.CreatedAt.IsZero() || dto.Payload["visibility"] != "team" || dto.TargetName != computer.Name {
 		t.Fatalf("missing created fields: %+v", dto)
 	}
 	if _, err := service.Create(context.Background(), approval.Actor{UserID: memberID, TeamID: teamID}, approval.CreateRequest{
@@ -220,7 +220,7 @@ func TestE2EApprovalLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("approve: %v", err)
 	}
-	if approved.Status != approval.StatusApproved || len(approved.CurrentApprovers) != 0 || approved.DecidedBy != ownerID {
+	if approved.Status != approval.StatusApproved || len(approved.CurrentApprovers) != 0 || approved.DecidedBy != ownerID || approved.TargetName != computer.Name {
 		t.Fatalf("unexpected approved DTO: %+v", approved)
 	}
 	decision, err := grants.Authorize(context.Background(), grant.AccessRequest{
@@ -254,8 +254,8 @@ func TestE2EApprovalSelfOwnedAutoApprove(t *testing.T) {
 	if err != nil {
 		t.Fatalf("auto approve create: %v", err)
 	}
-	if dto.Status != approval.StatusApproved {
-		t.Fatalf("auto approve status=%s want approved", dto.Status)
+	if dto.Status != approval.StatusApproved || dto.TargetName != computer.Name {
+		t.Fatalf("auto approve status=%s target_name=%q want approved/%q", dto.Status, dto.TargetName, computer.Name)
 	}
 	if len(dto.History) != 1 || !dto.History[0].Auto || dto.History[0].ActorID != ownerID {
 		t.Fatalf("auto history mismatch: %+v", dto.History)
@@ -289,7 +289,7 @@ func TestE2EApprovalRejectCancelExpire(t *testing.T) {
 	}
 	req := newReq()
 	rejected, err := service.Decide(context.Background(), approval.Actor{UserID: ownerID, TeamID: teamID}, req.ID, approval.DecisionRequest{Decision: "reject", Reason: "not now"})
-	if err != nil || rejected.Status != approval.StatusRejected || rejected.DecisionReason != "not now" {
+	if err != nil || rejected.Status != approval.StatusRejected || rejected.DecisionReason != "not now" || rejected.TargetName != computer.Name {
 		t.Fatalf("reject: %+v err=%v", rejected, err)
 	}
 	if decision, _ := grants.Authorize(context.Background(), grant.AccessRequest{Subject: grant.Subject{TeamID: teamID}, Resource: grant.Resource{Type: grant.ResourceComputer, ID: computer.ID}, Permissions: []string{grant.PermissionUse}}); decision.Allowed {
@@ -297,7 +297,7 @@ func TestE2EApprovalRejectCancelExpire(t *testing.T) {
 	}
 	req = newReq()
 	cancelled, err := service.Cancel(context.Background(), approval.Actor{UserID: memberID, TeamID: teamID}, req.ID, "no longer needed")
-	if err != nil || cancelled.Status != approval.StatusCancelled {
+	if err != nil || cancelled.Status != approval.StatusCancelled || cancelled.TargetName != computer.Name {
 		t.Fatalf("cancel: %+v err=%v", cancelled, err)
 	}
 	req = newReq()
@@ -306,7 +306,7 @@ func TestE2EApprovalRejectCancelExpire(t *testing.T) {
 		t.Fatalf("expire due n=%d err=%v", n, err)
 	}
 	expired, err := service.Get(context.Background(), approval.Actor{UserID: memberID, TeamID: teamID}, req.ID)
-	if err != nil || expired.Status != approval.StatusExpired {
+	if err != nil || expired.Status != approval.StatusExpired || expired.TargetName != computer.Name {
 		t.Fatalf("expire get: %+v err=%v", expired, err)
 	}
 }

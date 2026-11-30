@@ -37,10 +37,17 @@ immediately and returned as `approved`.
 }
 ```
 
+- `target_name` is not accepted in the create request. Responses include it
+  as a read-only display field resolved from the target Computer; it is not
+  authorization and is empty when the target is missing.
 - `visibility` is `team` or `members`.
 - `members` requires active team member user IDs.
 - `payload` is frozen as the request snapshot.
-- `201` returns the approval DTO.
+- `201` returns the approval DTO, including `target_name`:
+
+```json
+{"id":"apr_xxx","target_id":"cmp_xxx","target_name":"Mac Studio","status":"pending"}
+```
 
 ## Approve / Reject
 

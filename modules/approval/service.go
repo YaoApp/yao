@@ -206,14 +206,14 @@ func (s *Service) Create(ctx context.Context, actor Actor, req CreateRequest) (*
 		}
 		s.publish(ctx, EventTypeRequested, approved, "")
 		s.publish(ctx, EventTypeApproved, approved, "")
-		return buildDTO(approved), nil
+		return buildDTO(approved, computer.Name), nil
 	}
 	created, err := s.requests.Get(ctx, task.ID)
 	if err != nil {
 		return nil, err
 	}
 	s.publish(ctx, EventTypeRequested, created, "")
-	return buildDTO(created), nil
+	return buildDTO(created, computer.Name), nil
 }
 
 // Get returns one visible request.
@@ -228,7 +228,7 @@ func (s *Service) Get(ctx context.Context, actor Actor, id string) (*ApprovalDTO
 	if !canView(task, actor) {
 		return nil, ErrForbidden
 	}
-	return buildDTO(task), nil
+	return buildDTO(task, s.targetName(ctx, task)), nil
 }
 
 // List returns visible requests.
@@ -269,9 +269,15 @@ func (s *Service) List(ctx context.Context, actor Actor, filter RequestFilter) (
 	if end > total {
 		end = total
 	}
-	items := make([]ApprovalDTO, 0, end-start)
-	for _, task := range visible[start:end] {
-		items = append(items, *buildDTO(task))
+	pageTasks := visible[start:end]
+	names := s.targetNames(ctx, pageTasks)
+	items := make([]ApprovalDTO, 0, len(pageTasks))
+	for _, task := range pageTasks {
+		targetName := ""
+		if task.TargetType == TargetTypeComputer {
+			targetName = names[task.TargetID]
+		}
+		items = append(items, *buildDTO(task, targetName))
 	}
 	return commontypes.NewPage(items, total, page.Page, page.PageSize), nil
 }
@@ -336,7 +342,7 @@ func (s *Service) Decide(ctx context.Context, actor Actor, id string, decision D
 			return nil, err
 		}
 		s.publish(ctx, EventTypeRejected, updated, decision.Reason)
-		return buildDTO(updated), nil
+		return buildDTO(updated, s.targetName(ctx, updated)), nil
 	}
 	if step.Mode != ModeAny {
 		return nil, ErrApproverUnsupported
@@ -364,14 +370,14 @@ func (s *Service) Decide(ctx context.Context, actor Actor, id string, decision D
 		if err != nil {
 			return nil, err
 		}
-		return buildDTO(updated), nil
+		return buildDTO(updated, s.targetName(ctx, updated)), nil
 	}
 	updated, err := s.finalize(ctx, task, actor.UserID, false)
 	if err != nil {
 		return nil, err
 	}
 	s.publish(ctx, EventTypeApproved, updated, "")
-	return buildDTO(updated), nil
+	return buildDTO(updated, s.targetName(ctx, updated)), nil
 }
 
 // Cancel cancels a pending request.
@@ -415,7 +421,7 @@ func (s *Service) Cancel(ctx context.Context, actor Actor, id string, reason str
 		return nil, err
 	}
 	s.publish(ctx, EventTypeCancelled, updated, reason)
-	return buildDTO(updated), nil
+	return buildDTO(updated, s.targetName(ctx, updated)), nil
 }
 
 // ExpireDue expires pending requests whose TTL passed.
@@ -661,7 +667,32 @@ func (s *Service) publish(ctx context.Context, eventType string, task *ApprovalR
 	s.events.Publish(ctx, eventType, eventPayload(task, reason))
 }
 
-func buildDTO(task *ApprovalRequest) *ApprovalDTO {
+func (s *Service) targetName(ctx context.Context, task *ApprovalRequest) string {
+	if task == nil || task.TargetType != TargetTypeComputer || task.TargetID == "" || s == nil || s.computers == nil {
+		return ""
+	}
+	computer, err := s.computers.Get(ctx, task.TargetID)
+	if err != nil || computer == nil {
+		return ""
+	}
+	return computer.Name
+}
+
+func (s *Service) targetNames(ctx context.Context, tasks []*ApprovalRequest) map[string]string {
+	names := make(map[string]string)
+	for _, task := range tasks {
+		if task == nil || task.TargetType != TargetTypeComputer || task.TargetID == "" {
+			continue
+		}
+		if _, ok := names[task.TargetID]; ok {
+			continue
+		}
+		names[task.TargetID] = s.targetName(ctx, task)
+	}
+	return names
+}
+
+func buildDTO(task *ApprovalRequest, targetName string) *ApprovalDTO {
 	if task == nil {
 		return nil
 	}
@@ -690,7 +721,7 @@ func buildDTO(task *ApprovalRequest) *ApprovalDTO {
 		}
 	}
 	return &ApprovalDTO{
-		ID: task.ID, TargetType: task.TargetType, TargetID: task.TargetID,
+		ID: task.ID, TargetType: task.TargetType, TargetID: task.TargetID, TargetName: targetName,
 		RequestType: task.RequestType, Action: task.Action, Status: task.Status,
 		RequestedBy: task.RequestedBy, TeamID: teamID, FlowSlug: task.FlowSlug,
 		FlowVersion: task.FlowVersion, CurrentStep: task.CurrentStep,
