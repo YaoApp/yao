@@ -168,3 +168,29 @@ func TestClientActionsAndDelete(t *testing.T) {
 		t.Fatal("expected deleted 404")
 	}
 }
+
+func TestClientParsesTaoProviderErrorEnvelopes(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	srv.FailNext(http.MethodGet, "/v1/computers/inst-provider-error", http.StatusPaymentRequired, "insufficient_credit")
+	_, err := taocomputer.NewClient(srv.URL()).Get(context.Background(), testTAOKey, "inst-provider-error")
+	var apiErr *taocomputer.APIError
+	if !errors.As(err, &apiErr) || apiErr.Status != http.StatusPaymentRequired || apiErr.Code != "insufficient_credit" {
+		t.Fatalf("api error=%+v err=%v", apiErr, err)
+	}
+	providerErr := taocomputer.ProviderErrorFrom("reconnect", "inst-provider-error", "", err)
+	if providerErr == nil || providerErr.StableCode() != taocomputer.ProviderErrorInsufficientCredit {
+		t.Fatalf("provider error=%+v", providerErr)
+	}
+
+	envelope := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusPaymentRequired)
+		_, _ = w.Write([]byte(`{"error":{"type":"insufficient_credit","message":"insufficient balance"}}`))
+	}))
+	defer envelope.Close()
+	_, err = taocomputer.NewClient(envelope.URL).Get(context.Background(), testTAOKey, "x")
+	if !errors.As(err, &apiErr) || apiErr.Code != "insufficient_credit" || apiErr.Message != "insufficient balance" {
+		t.Fatalf("type envelope api error=%+v err=%v", apiErr, err)
+	}
+}

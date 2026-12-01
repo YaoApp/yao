@@ -44,6 +44,9 @@ func (r *CloudComputerReleaser) Release(ctx context.Context, item *computertypes
 		if errors.As(err, &apiErr) && apiErr.Status == 404 {
 			return nil
 		}
+		if providerErr := taocomputer.ProviderErrorFrom("release", item.InstanceID, "", err); providerErr != nil {
+			return providerErr
+		}
 		return fmt.Errorf("delete Tao instance %s: %w", item.InstanceID, err)
 	}
 	return nil

@@ -162,7 +162,44 @@ The worker advances Computer status through the normal Computer service, so
 After a WebSocket disconnect, use `GET /v1/computers/{id}/status` as a
 low-frequency fallback.
 
-## 6. Disconnect and Delete
+## 6. Provider errors
+
+Cloud Reconnect/Delete preserve the Tao provider diagnostic:
+
+```json
+{
+  "error": "provider_insufficient_credit",
+  "error_description": "cloud provider rejected the operation: insufficient balance",
+  "provider": {
+    "status": 402,
+    "code": "insufficient_credit",
+    "message": "insufficient balance"
+  },
+  "instance_id": "inst_...",
+  "task_id": "task_..."
+}
+```
+
+Stable codes:
+
+```text
+provider_insufficient_credit
+provider_unauthorized
+provider_not_found
+provider_rate_limited
+provider_unavailable
+provider_start_failed
+provider_release_failed
+```
+
+- `provider.message` is for diagnostics; CUI must not render it directly.
+- Release errors always use `provider_release_failed` and keep the Computer
+  record for retry.
+- `cloud_start_failed` / `cloud_release_failed` are fallbacks for non-provider
+  failures.
+- Tao DELETE `202`/`204` both mean release accepted/succeeded.
+
+## 7. Disconnect and Delete
 
 ```http
 POST /v1/computers/{id}/disconnect

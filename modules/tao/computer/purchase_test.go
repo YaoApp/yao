@@ -814,3 +814,54 @@ func TestReconnectCloudPersistsPendingBeforeStart(t *testing.T) {
 		t.Fatalf("tai.Start saw status=%q, want pending", seen)
 	}
 }
+
+func TestReconnectCloudInstanceErrorMapsProviderInsufficientCredit(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	instance, err := client.Create(context.Background(), testTAOKey, validCreate("flex-2c2g"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.SetInstanceStatus(instance.InstanceID, "error", "insufficient_credit")
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_instance_arrears", NodeID: "node_instance_arrears", InstanceID: instance.InstanceID,
+		ProviderType: "cloud", Status: computertypes.StatusDisconnected,
+	}}
+	svc := newTestService(client, computers).WithTai(&fakeTai{}).WithServerURL("https://yao.example.com")
+	_, err = svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID)
+	if err == nil || !errors.Is(err, taocomputer.ErrCloudStartFailed) {
+		t.Fatalf("err=%v", err)
+	}
+	var providerErr *taocomputer.ProviderError
+	if !errors.As(err, &providerErr) {
+		t.Fatalf("provider error missing: %v", err)
+	}
+	if providerErr.Status != 402 || providerErr.Code != "insufficient_credit" ||
+		providerErr.StableCode() != taocomputer.ProviderErrorInsufficientCredit ||
+		providerErr.InstanceID != instance.InstanceID {
+		t.Fatalf("provider error=%+v", providerErr)
+	}
+}
+
+func TestReconnectCloudInstanceErrorMapsProviderStartFailed(t *testing.T) {
+	srv := taocloud.New()
+	t.Cleanup(srv.Close)
+	client := taocomputer.NewClient(srv.URL())
+	instance, err := client.Create(context.Background(), testTAOKey, validCreate("flex-2c2g"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.SetInstanceStatus(instance.InstanceID, "error", "instance_crash")
+	computers := &fakeComputerService{computer: &computertypes.Computer{
+		ID: "cmp_instance_error", NodeID: "node_instance_error", InstanceID: instance.InstanceID,
+		ProviderType: "cloud", Status: computertypes.StatusDisconnected,
+	}}
+	svc := newTestService(client, computers).WithTai(&fakeTai{}).WithServerURL("https://yao.example.com")
+	_, err = svc.ReconnectCloud(context.Background(), testTAOKey, computers.computer.ID)
+	var providerErr *taocomputer.ProviderError
+	if !errors.As(err, &providerErr) || providerErr.StableCode() != taocomputer.ProviderErrorStartFailed ||
+		providerErr.Code != "instance_crash" || providerErr.InstanceID != instance.InstanceID {
+		t.Fatalf("provider error=%+v err=%v", providerErr, err)
+	}
+}

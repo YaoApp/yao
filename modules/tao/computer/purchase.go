@@ -455,7 +455,7 @@ func (s *Service) ReconnectCloud(ctx context.Context, taoKey, computerID string)
 		if errors.As(err, &apiErr) && apiErr.Status == 404 {
 			return nil, fmt.Errorf("%w: %s", ErrCloudInstanceReleased, computer.InstanceID)
 		}
-		return nil, fmt.Errorf("%w: %v", ErrCloudStartFailed, err)
+		return nil, wrapProviderError("reconnect", computer.InstanceID, "", err)
 	}
 	instance, err = s.ensureCloudInstanceRunning(ctx, taoKey, instance)
 	if err != nil {
@@ -558,6 +558,31 @@ func (s *Service) waitForCloudRegistration(computerID string, timeout time.Durat
 	}
 }
 
+// cloudInstanceProviderError converts a Tao instance state error into the
+// same provider error contract used for direct Tao HTTP errors. It is needed
+// when Tao GET returns 200 with instance.status=error instead of HTTP 402.
+func cloudInstanceProviderError(instance *Instance) error {
+	if instance == nil {
+		return fmt.Errorf("%w: Tao instance is missing", ErrCloudStartFailed)
+	}
+	code := strings.TrimSpace(instance.LastError)
+	message := code
+	status := 0
+	if strings.Contains(strings.ToLower(code), "insufficient_credit") || strings.Contains(strings.ToLower(code), "insufficient_balance") {
+		code = "insufficient_credit"
+		message = "insufficient balance"
+		status = 402
+	}
+	if code == "" {
+		code = "instance_error"
+		message = "Tao instance is in error"
+	}
+	return fmt.Errorf("%w: %w", ErrCloudStartFailed, &ProviderError{
+		Operation: "reconnect", Status: status, Code: code, Message: message,
+		InstanceID: instance.InstanceID,
+	})
+}
+
 func (s *Service) ensureCloudInstanceRunning(ctx context.Context, taoKey string, instance *Instance) (*Instance, error) {
 	if instance == nil {
 		return nil, fmt.Errorf("%w: Tao instance is missing", ErrCloudStartFailed)
@@ -570,11 +595,11 @@ func (s *Service) ensureCloudInstanceRunning(ctx context.Context, taoKey string,
 	case "deleted":
 		return nil, fmt.Errorf("%w: %s", ErrCloudInstanceReleased, instance.InstanceID)
 	case "error":
-		return nil, fmt.Errorf("%w: Tao instance %s is in error", ErrCloudStartFailed, instance.InstanceID)
+		return nil, cloudInstanceProviderError(instance)
 	case "stopped":
 		started, err := s.client.Action(ctx, taoKey, instance.InstanceID, "start")
 		if err != nil {
-			return nil, fmt.Errorf("%w: start Tao instance: %v", ErrCloudStartFailed, err)
+			return nil, wrapProviderError("reconnect", instance.InstanceID, "", err)
 		}
 		if started != nil && started.Status == "running" {
 			return started, nil
@@ -588,13 +613,16 @@ func (s *Service) ensureCloudInstanceRunning(ctx context.Context, taoKey string,
 			}
 			current, err := s.client.Get(ctx, taoKey, instance.InstanceID)
 			if err != nil {
-				return nil, fmt.Errorf("%w: wait for Tao instance: %v", ErrCloudStartFailed, err)
+				return nil, wrapProviderError("reconnect", instance.InstanceID, "", err)
 			}
 			if current.Status == "running" {
 				return current, nil
 			}
-			if current.Status == "error" || current.Status == "deleted" {
-				return nil, fmt.Errorf("%w: Tao instance reached %s", ErrCloudStartFailed, current.Status)
+			if current.Status == "deleted" {
+				return nil, fmt.Errorf("%w: %s", ErrCloudInstanceReleased, current.InstanceID)
+			}
+			if current.Status == "error" {
+				return nil, cloudInstanceProviderError(current)
 			}
 		}
 		return nil, fmt.Errorf("%w: Tao instance did not start in time", ErrCloudStartFailed)

@@ -137,10 +137,12 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 	}
 	taoRuntime := openapitao.NewRuntime(computerService)
 	cloudReconnector := openapitao.NewCloudComputerReconnector(taoRuntime.Service)
+	cloudStatus := openapitao.NewCloudComputerStatusReader(taoRuntime.Service)
 	grantService := grant.New()
 	openapicomputers.AttachWithService(group.Group("/computers"), openapi.OAuth, computerService, grantService, taoCloudReleaser, openapicomputers.CloudLifecycle{
 		TaskCanceler: taoRuntime.Service,
 		Reconnector:  cloudReconnector,
+		StatusReader: cloudStatus,
 	})
 	openapi.attachApprovals(group.Group("/approvals"), computerService, grantService)
 

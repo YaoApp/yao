@@ -148,7 +148,7 @@ func (c *Client) doWithIdempotency(ctx context.Context, method, path, taoKey str
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return &APIError{Status: resp.StatusCode, Body: data}
+		return newAPIError(resp.StatusCode, data)
 	}
 	if out != nil && len(data) > 0 {
 		if err := json.Unmarshal(data, out); err != nil {
@@ -158,10 +158,37 @@ func (c *Client) doWithIdempotency(ctx context.Context, method, path, taoKey str
 	return nil
 }
 
-// APIError is a Tao HTTP error.
+// APIError is a Tao HTTP error. Tao uses two envelopes:
+//
+//	{"error":{"code":"insufficient_credit","message":"insufficient credit"}}
+//	{"error":{"type":"insufficient_credit","message":"insufficient balance"}}
+//
+// Code/Message preserve either form so callers can expose a stable provider
+// error without losing the original diagnostic.
 type APIError struct {
-	Status int
-	Body   []byte
+	Status  int
+	Body    []byte
+	Code    string
+	Message string
+}
+
+func newAPIError(status int, body []byte) *APIError {
+	err := &APIError{Status: status, Body: body}
+	var envelope struct {
+		Error struct {
+			Code    string `json:"code"`
+			Type    string `json:"type"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if json.Unmarshal(body, &envelope) == nil {
+		err.Code = envelope.Error.Code
+		if err.Code == "" {
+			err.Code = envelope.Error.Type
+		}
+		err.Message = envelope.Error.Message
+	}
+	return err
 }
 
 func (e *APIError) Error() string {

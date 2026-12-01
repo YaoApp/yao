@@ -127,7 +127,9 @@ GET /v1/computers/{computer_id}/status
 Authorization: Bearer <access-token>
 ```
 
-Owner/admin or a user/team with an active `access_grants(computer,use)` grant. Response:
+Owner/admin or a user/team with an active `access_grants(computer,use)` grant.
+For cloud Computers the endpoint refreshes Tao status and may also return
+`provider_status`, `provider_last_error`, and `provider_expires_at`. Response:
 
 ```json
 {

@@ -15,6 +15,7 @@ import (
 	"github.com/yaoapp/yao/modules/computer/types"
 	"github.com/yaoapp/yao/modules/grant"
 	taocomputer "github.com/yaoapp/yao/modules/tao/computer"
+	"github.com/yaoapp/yao/openapi/audit"
 	oauth "github.com/yaoapp/yao/openapi/oauth"
 	"github.com/yaoapp/yao/openapi/oauth/acl/role"
 	"github.com/yaoapp/yao/openapi/oauth/authorized"
@@ -45,12 +46,18 @@ const cloudTaskCancelTimeout = 30 * time.Second
 type CloudLifecycle struct {
 	TaskCanceler CloudTaskCanceler
 	Reconnector  CloudReconnector
+	StatusReader CloudStatusReader
 }
 
 // CloudReconnector restarts Tai for an existing cloud Computer. It returns the
 // same ReconnectResult shape as local reconnect, without node_token.
 type CloudReconnector interface {
 	ReconnectCloud(ctx context.Context, info *oauthtypes.AuthorizedInfo, computer *types.Computer) (*types.ReconnectResult, error)
+}
+
+// CloudStatusReader fetches the live Tao state for a cloud Computer.
+type CloudStatusReader interface {
+	CloudStatus(ctx context.Context, computer *types.Computer) (*types.CloudStatus, error)
 }
 
 // GrantReader is the read side of access_grants needed by Computer visibility.
@@ -73,6 +80,7 @@ type Handler struct {
 	CloudReleaser    CloudReleaser
 	CloudTasks       CloudTaskCanceler
 	CloudReconnector CloudReconnector
+	CloudStatus      CloudStatusReader
 }
 
 // Attach registers Computer routes and creates the default Computer service.
@@ -86,7 +94,7 @@ func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, releaser CloudRel
 
 // AttachWithService registers Computer routes with shared Computer and Grant services.
 func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantManager, releaser CloudReleaser, cloud CloudLifecycle) {
-	h := &Handler{Service: service, Grants: grants, CloudReleaser: releaser, CloudTasks: cloud.TaskCanceler, CloudReconnector: cloud.Reconnector}
+	h := &Handler{Service: service, Grants: grants, CloudReleaser: releaser, CloudTasks: cloud.TaskCanceler, CloudReconnector: cloud.Reconnector, CloudStatus: cloud.StatusReader}
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("/connect", oauthSvc.Guard, h.Connect)
 	group.GET("/:computer_id", oauthSvc.Guard, h.Get)
@@ -177,6 +185,7 @@ func (h *Handler) Get(c *gin.Context) {
 		forbidden(c)
 		return
 	}
+	item = h.applyCloudStatus(c.Request.Context(), item)
 	response.RespondWithSuccess(c, http.StatusOK, item)
 }
 
@@ -196,10 +205,18 @@ func (h *Handler) Status(c *gin.Context) {
 		forbidden(c)
 		return
 	}
-	response.RespondWithSuccess(c, http.StatusOK, gin.H{
-		"computer_id": item.ID,
-		"status":      item.Status,
-	})
+	item = h.applyCloudStatus(c.Request.Context(), item)
+	payload := gin.H{"computer_id": item.ID, "status": item.Status}
+	if item.ProviderStatus != "" {
+		payload["provider_status"] = item.ProviderStatus
+	}
+	if item.ProviderLastError != "" {
+		payload["provider_last_error"] = item.ProviderLastError
+	}
+	if item.ProviderExpiresAt != nil {
+		payload["provider_expires_at"] = item.ProviderExpiresAt
+	}
+	response.RespondWithSuccess(c, http.StatusOK, payload)
 }
 
 func (h *Handler) Update(c *gin.Context) {
@@ -283,9 +300,14 @@ func (h *Handler) Delete(c *gin.Context) {
 			})
 			return
 		}
-		if err := h.CloudReleaser.Release(ctx, item); err != nil {
+		releaseErr := h.CloudReleaser.Release(ctx, item)
+		h.recordCloudReleaseAudit(ctx, item, info, releaseErr)
+		if releaseErr != nil {
+			if providerErrorResponse(c, http.StatusBadGateway, "cloud_release_failed", releaseErr) {
+				return
+			}
 			response.RespondWithError(c, http.StatusBadGateway, &response.ErrorResponse{
-				Code: "cloud_release_failed", ErrorDescription: err.Error(),
+				Code: "cloud_release_failed", ErrorDescription: releaseErr.Error(),
 			})
 			return
 		}
@@ -445,7 +467,9 @@ func (h *Handler) Reconnect(c *gin.Context) {
 			case errors.Is(err, taocomputer.ErrCloudInstanceReleased):
 				lifecycleError(c, http.StatusConflict, "cloud_instance_released", err)
 			case errors.Is(err, taocomputer.ErrCloudStartFailed):
-				lifecycleError(c, http.StatusBadGateway, "cloud_start_failed", err)
+				if !providerErrorResponse(c, http.StatusBadGateway, "cloud_start_failed", err) {
+					lifecycleError(c, http.StatusBadGateway, "cloud_start_failed", err)
+				}
 			default:
 				serverError(c, err)
 			}
@@ -620,6 +644,112 @@ func notFoundOrError(c *gin.Context, err error) {
 		return
 	}
 	serverError(c, err)
+}
+
+// applyCloudStatus refreshes a cloud Computer from Tao. Provider outages or
+// billing blocks fall back to the persisted local status so a status refresh
+// cannot take the whole Computer API down.
+func (h *Handler) applyCloudStatus(ctx context.Context, item *types.Computer) *types.Computer {
+	if item == nil || item.ProviderType != "cloud" || item.InstanceID == "" || h.CloudStatus == nil {
+		return item
+	}
+	status, err := h.CloudStatus.CloudStatus(ctx, item)
+	if err != nil || status == nil {
+		return item
+	}
+	item.ProviderStatus = status.Status
+	item.ProviderLastError = status.LastError
+	item.ProviderExpiresAt = status.ExpiresAt
+	// Disconnect is an explicit user state. Provider running/stopped/pending
+	// must not turn it back into online/provisioning.
+	if item.Status == types.StatusDisconnected || item.Status == types.StatusReleased {
+		return item
+	}
+	switch status.Status {
+	case "pending":
+		item.Status = types.StatusProvisioning
+	case "running":
+		if item.Status != types.StatusDisconnected && item.Status != types.StatusReleased {
+			item.Status = types.StatusOnline
+		}
+	case "stopped":
+		if item.Status != types.StatusDisconnected {
+			item.Status = types.StatusSuspended
+		}
+	case "error":
+		item.Status = types.StatusError
+	case "deleted":
+		item.Status = types.StatusReleased
+	}
+	return item
+}
+
+// providerErrorResponse writes the R-39 provider error contract when err
+// contains a Tao provider diagnostic. It returns false for non-provider errors
+// so callers can keep their existing fallback code.
+func providerErrorResponse(c *gin.Context, fallbackStatus int, fallbackCode string, err error) bool {
+	var providerErr *taocomputer.ProviderError
+	if !errors.As(err, &providerErr) {
+		return false
+	}
+	code := providerErr.StableCode()
+	status := fallbackStatus
+	if providerErr.Operation == "reconnect" && code == taocomputer.ProviderErrorInsufficientCredit {
+		status = http.StatusPaymentRequired
+	}
+	description := "cloud provider rejected the operation"
+	switch code {
+	case taocomputer.ProviderErrorInsufficientCredit:
+		description = "cloud provider rejected the operation: insufficient balance"
+	case taocomputer.ProviderErrorUnauthorized:
+		description = "cloud provider rejected the operation: authorization failed"
+	case taocomputer.ProviderErrorNotFound:
+		description = "cloud provider rejected the operation: instance not found"
+	case taocomputer.ProviderErrorRateLimited:
+		description = "cloud provider rate limited the operation"
+	case taocomputer.ProviderErrorUnavailable:
+		description = "cloud provider is unavailable"
+	case taocomputer.ProviderErrorReleaseFailed:
+		description = "cloud provider failed to release the instance"
+	case taocomputer.ProviderErrorStartFailed:
+		description = "cloud provider failed to start the instance"
+	}
+	response.RespondWithError(c, status, &response.ErrorResponse{
+		Code:             code,
+		ErrorDescription: description,
+		Provider: &oauthtypes.ProviderErrorDetails{
+			Status: providerErr.Status, Code: providerErr.Code, Message: providerErr.Message,
+		},
+		InstanceID: providerErr.InstanceID,
+		TaskID:     providerErr.TaskID,
+	})
+	return true
+}
+
+func (h *Handler) recordCloudReleaseAudit(ctx context.Context, item *types.Computer, info *oauthtypes.AuthorizedInfo, releaseErr error) {
+	if item == nil {
+		return
+	}
+	entry := audit.Entry{
+		Operation: "computer.cloud_release", Category: "computer", Severity: "high",
+		UserID: info.UserID, TeamID: info.TeamID,
+		TargetResource: item.ID, ResourceType: "computer", Source: "openapi",
+		Success: releaseErr == nil,
+		Details: map[string]any{
+			"instance_id": item.InstanceID,
+			"reason":      "delete",
+		},
+	}
+	if releaseErr != nil {
+		entry.ErrorMessage = releaseErr.Error()
+		var providerErr *taocomputer.ProviderError
+		if errors.As(releaseErr, &providerErr) {
+			entry.Details["provider_status"] = providerErr.Status
+			entry.Details["provider_code"] = providerErr.Code
+			entry.Details["provider_message"] = providerErr.Message
+		}
+	}
+	audit.Record(entry)
 }
 
 func lifecycleError(c *gin.Context, status int, code string, err error) {

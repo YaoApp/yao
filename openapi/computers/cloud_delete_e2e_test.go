@@ -332,3 +332,103 @@ func TestE2ECloudDeleteCancelsTaskAndArchivesDedupe(t *testing.T) {
 		t.Fatal("Tao instance was not released")
 	}
 }
+
+func TestE2ECloudProviderErrorContract(t *testing.T) {
+	taoServer := deleteTaoServer
+	environment := testEnvironment(t)
+	service, ok := openapi.Server.OAuth.(*oauth.Service)
+	if !ok || service == nil {
+		t.Fatal("OAuth service is not available")
+	}
+	provider, err := service.GetUserProvider()
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, err := provider.GetUserByEmail(context.Background(), "admin@e2e.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	userID := fmt.Sprint(admin["user_id"])
+	if err := taocomputer.BindKey(context.Background(), userID, taoServer.Token); err != nil {
+		t.Fatalf("bind Tao key: %v", err)
+	}
+	login, err := userpkg.LoginByUserID(userID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpClient := client.New(environment.BaseURL)
+	httpClient.Token = login.AccessToken
+
+	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
+	computers := computer.New()
+	create := func(instanceID, name, status string) *computertypes.Computer {
+		item, err := computers.Create(context.Background(), computertypes.CreateComputerRequest{
+			InstanceID: instanceID, NodeID: "node-" + name, Name: name,
+			ProviderType: "cloud", Scope: computertypes.ScopeUser,
+			Visibility: computertypes.VisibilityPrivate, Status: status,
+			UserID: userID,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if _, err := computers.Get(context.Background(), item.ID); err == nil {
+				_ = computers.Delete(context.Background(), item.ID)
+			}
+		})
+		return item
+	}
+
+	reconnectItem := create("inst-r39-402-"+suffix, "r39-reconnect-402", computertypes.StatusDisconnected)
+	taoServer.FailNext(http.MethodGet, "/v1/computers/"+reconnectItem.InstanceID, http.StatusPaymentRequired, "insufficient_credit")
+	resp, body, err := httpClient.PostJSON("/v1/computers/"+reconnectItem.ID+"/reconnect", nil)
+	if err != nil || resp.StatusCode != http.StatusPaymentRequired {
+		t.Fatalf("reconnect status=%v err=%v body=%s", resp.StatusCode, err, body)
+	}
+	var reconnectErr struct {
+		Code     string `json:"error"`
+		Provider struct {
+			Status  int    `json:"status"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"provider"`
+		InstanceID string `json:"instance_id"`
+	}
+	if err := json.Unmarshal(body, &reconnectErr); err != nil {
+		t.Fatal(err)
+	}
+	if reconnectErr.Code != taocomputer.ProviderErrorInsufficientCredit ||
+		reconnectErr.Provider.Status != http.StatusPaymentRequired ||
+		reconnectErr.Provider.Code != "insufficient_credit" ||
+		reconnectErr.InstanceID != reconnectItem.InstanceID {
+		t.Fatalf("reconnect error body=%s", body)
+	}
+
+	releaseItem := create("inst-r39-release-"+suffix, "r39-release-402", computertypes.StatusProvisioning)
+	taoServer.FailNext(http.MethodDelete, "/v1/computers/"+releaseItem.InstanceID, http.StatusPaymentRequired, "insufficient_credit")
+	resp, body, err = httpClient.Do(mustRequest(http.MethodDelete, environment.BaseURL+"/v1/computers/"+releaseItem.ID, ""))
+	if err != nil || resp.StatusCode != http.StatusBadGateway {
+		t.Fatalf("release status=%v err=%v body=%s", resp.StatusCode, err, body)
+	}
+	var releaseErr struct {
+		Code     string `json:"error"`
+		Provider struct {
+			Status  int    `json:"status"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"provider"`
+		InstanceID string `json:"instance_id"`
+	}
+	if err := json.Unmarshal(body, &releaseErr); err != nil {
+		t.Fatal(err)
+	}
+	if releaseErr.Code != taocomputer.ProviderErrorReleaseFailed ||
+		releaseErr.Provider.Status != http.StatusPaymentRequired ||
+		releaseErr.Provider.Code != "insufficient_credit" ||
+		releaseErr.InstanceID != releaseItem.InstanceID {
+		t.Fatalf("release error body=%s", body)
+	}
+	if _, err := computers.Get(context.Background(), releaseItem.ID); err != nil {
+		t.Fatalf("computer must remain after release failure: %v", err)
+	}
+}

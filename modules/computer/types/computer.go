@@ -30,30 +30,42 @@ const (
 	StatusReleased     = "released"
 )
 
+// CloudStatus is the live upstream provider state for a cloud Computer.
+type CloudStatus struct {
+	Status    string     `json:"status"`
+	LastError string     `json:"last_error,omitempty"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+}
+
 // Computer is one Tai node registration.
 type Computer struct {
-	ID             string                 `json:"id"`
-	NodeID         string                 `json:"node_id"`
-	InstanceID     string                 `json:"instance_id,omitempty"`
-	Name           string                 `json:"name"`
-	ProviderType   string                 `json:"provider_type"`
-	Scope          string                 `json:"scope"`
-	Visibility     string                 `json:"visibility"`
-	Status         string                 `json:"status"`
-	UserID         string                 `json:"user_id,omitempty"`
-	TeamID         string                 `json:"team_id,omitempty"`
-	DataDir        string                 `json:"data_dir,omitempty"`
-	Metadata       map[string]interface{} `json:"metadata,omitempty"`
-	Hardware       *Hardware              `json:"hardware,omitempty"`
-	IP             string                 `json:"ip,omitempty"`
-	Networks       []Network              `json:"networks,omitempty"`
-	LastSeenAt     *time.Time             `json:"last_seen_at,omitempty"`
-	Purchase       *PurchaseSnapshot      `json:"purchase,omitempty"`
-	LeaseSource    string                 `json:"lease_source,omitempty"`
-	LeaseExpiresAt *time.Time             `json:"lease_expires_at,omitempty"`
-	RenewedAt      *time.Time             `json:"renewed_at,omitempty"`
-	CreatedAt      time.Time              `json:"created_at,omitempty"`
-	UpdatedAt      time.Time              `json:"updated_at,omitempty"`
+	ID           string                 `json:"id"`
+	NodeID       string                 `json:"node_id"`
+	InstanceID   string                 `json:"instance_id,omitempty"`
+	Name         string                 `json:"name"`
+	ProviderType string                 `json:"provider_type"`
+	Scope        string                 `json:"scope"`
+	Visibility   string                 `json:"visibility"`
+	Status       string                 `json:"status"`
+	UserID       string                 `json:"user_id,omitempty"`
+	TeamID       string                 `json:"team_id,omitempty"`
+	DataDir      string                 `json:"data_dir,omitempty"`
+	Metadata     map[string]interface{} `json:"metadata,omitempty"`
+	Hardware     *Hardware              `json:"hardware,omitempty"`
+	IP           string                 `json:"ip,omitempty"`
+	Networks     []Network              `json:"networks,omitempty"`
+	LastSeenAt   *time.Time             `json:"last_seen_at,omitempty"`
+	Purchase     *PurchaseSnapshot      `json:"purchase,omitempty"`
+	// ProviderStatus/LastError/ExpiresAt are live provider diagnostics. They
+	// are populated by the HTTP layer for cloud Computers and are not persisted.
+	ProviderStatus    string     `json:"provider_status,omitempty"`
+	ProviderLastError string     `json:"provider_last_error,omitempty"`
+	ProviderExpiresAt *time.Time `json:"provider_expires_at,omitempty"`
+	LeaseSource       string     `json:"lease_source,omitempty"`
+	LeaseExpiresAt    *time.Time `json:"lease_expires_at,omitempty"`
+	RenewedAt         *time.Time `json:"renewed_at,omitempty"`
+	CreatedAt         time.Time  `json:"created_at,omitempty"`
+	UpdatedAt         time.Time  `json:"updated_at,omitempty"`
 }
 
 // CreateComputerRequest is the internal creation payload.

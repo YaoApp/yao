@@ -182,6 +182,19 @@ func (s *Server) SetInstanceStatus(id, status, lastError string) {
 	}
 }
 
+// SetInstanceArrears marks an instance as the T-6 arrears grace state.
+func (s *Server) SetInstanceArrears(id string, expiresAt time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if instance, ok := s.instances[id]; ok {
+		instance.Status = "stopped"
+		instance.RawStatus = "STOPPED"
+		instance.LastError = "insufficient_credit"
+		instance.ExpiresAt = &expiresAt
+		instance.UpdatedAt = time.Now().UTC()
+	}
+}
+
 // FailNext queues one error response for a method/path match.
 func (s *Server) FailNext(method, pathContains string, status int, code string) {
 	s.mu.Lock()

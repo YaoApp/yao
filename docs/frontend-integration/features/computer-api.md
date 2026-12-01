@@ -40,8 +40,8 @@ All `/v1/computers` endpoints require a signed-in user session or a bearer acces
 | --- | --- | --- | --- | --- |
 | `GET` | `/v1/computers` | User | list Computers owned by the caller or shared through an active access grant; admins: all | `200`, `{"data":[...]}` |
 | `POST` | `/v1/computers/connect` | User | create a Computer and issue a node token | `200`, `ConnectResult` |
-| `GET` | `/v1/computers/{computer_id}` | Owner/admin/active grant | get one Computer | `200`, `Computer` |
-| `GET` | `/v1/computers/{computer_id}/status` | Owner/admin/active grant | lightweight runtime status for event fallback | `200`, `{computer_id,status}` |
+| `GET` | `/v1/computers/{computer_id}` | Owner/admin/active grant | get one Computer; cloud status is refreshed from Tao | `200`, `Computer` |
+| `GET` | `/v1/computers/{computer_id}/status` | Owner/admin/active grant | runtime status, with live Tao refresh for cloud Computers | `200`, `{computer_id,status,provider_*}` |
 | `POST` | `/v1/tao/computers` | User | enqueue cloud purchase/provision task | `202`, `{task_id,status}` |
 | `GET` | `/v1/tao/computers/tasks/{task_id}` | User | cloud task status | `200`, task |
 | `GET` | `/v1/products` | User | live Tao sellable products | `200`, `{data:[...]}` |
@@ -101,8 +101,34 @@ List response is wrapped in `data`:
 {"data": [{"id": "cmp_...", "node_id": "node-...", "status": "online"}]}
 ```
 
-Detail `GET /v1/computers/{id}` returns one Computer directly, including
-the structured hardware snapshot reported by Tai when the node is online:
+Detail `GET /v1/computers/{id}` returns one Computer directly. For cloud
+Computers, Yao refreshes Tao state before responding; optional live fields are:
+
+```json
+{
+  "status": "suspended",
+  "provider_status": "stopped",
+  "provider_last_error": "insufficient_credit",
+  "provider_expires_at": "2026-12-04T10:00:00Z"
+}
+```
+
+Tao status mapping:
+
+| Tao | Yao |
+| --- | --- |
+| `pending` | `provisioning` |
+| `running` | `online` |
+| `stopped` | `suspended` |
+| `error` | `error` |
+| `deleted` | `released` |
+
+If Tao cannot be queried (provider error/outage), Yao falls back to the
+persisted local status and omits the live provider fields. A user-initiated `disconnected` status is not overwritten
+by a running Tao instance.
+
+The structured hardware snapshot reported by Tai is included when the node is
+online:
 
 ```json
 {
@@ -168,12 +194,26 @@ DELETE /v1/computers/{id}
     of immediately retrying Reconnect;
   - if Tai does not register within 30 seconds, Yao sets the Computer to
     `error`;
+  - provider errors include `provider` details:
+    - `provider_insufficient_credit` (HTTP 402, Tao 402 `insufficient_credit`);
+    - `provider_unauthorized`, `provider_not_found`, `provider_rate_limited`,
+      `provider_unavailable`;
+    - `provider_start_failed`;
+    - `cloud_start_failed` remains the fallback for non-provider errors;
   - errors: `409 cloud_task_in_progress`, `409 cloud_instance_released`,
     `502 cloud_start_failed`, `503 cloud_task_cancel_timeout`.
 - `DELETE` returns `204`.
   - local: close transport, revoke node token, revoke active grants, delete row.
   - cloud: cancel and wait for the active task (30s), release the Tao instance,
     revoke token/grants, delete the row, and release the task dedupe key.
+  - Tao DELETE may return `202` (accepted) or `204`; both count as release
+    success.
+  - release errors include `provider` details:
+    - `provider_release_failed`;
+    - `provider_insufficient_credit` when the provider still returns 402;
+    - `provider_unavailable` for 5xx;
+    - `cloud_release_failed` remains the fallback.
+  - on release failure the Computer and grants are retained for retry.
   - cloud task cancellation timeout returns `503 cloud_task_cancel_timeout`;
     show `云电脑正在停止开通，请稍后重试。` and keep Reconnect/Delete available.
   - Delete is the only resource-destroying lifecycle action. Workspaces are not

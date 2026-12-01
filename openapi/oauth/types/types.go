@@ -33,6 +33,14 @@ type MFAOptions struct {
 }
 
 // ErrorResponse represents an OAuth 2.1 error response
+// ProviderErrorDetails is the upstream provider diagnostic attached to
+// lifecycle errors. It deliberately contains no credentials or signed URLs.
+type ProviderErrorDetails struct {
+	Status  int    `json:"status"`
+	Code    string `json:"code,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
 type ErrorResponse struct {
 	Code             string `json:"error"`
 	ErrorDescription string `json:"error_description,omitempty"`
@@ -40,9 +48,12 @@ type ErrorResponse struct {
 	State            string `json:"state,omitempty"`
 
 	// Extended fields for ACL and permission errors (optional, following OAuth 2.0 extensibility)
-	Reason         string   `json:"reason,omitempty"`          // Detailed reason for denial
-	RequiredScopes []string `json:"required_scopes,omitempty"` // Required scopes for access
-	MissingScopes  []string `json:"missing_scopes,omitempty"`  // Scopes that are missing
+	Reason         string                `json:"reason,omitempty"`          // Detailed reason for denial
+	RequiredScopes []string              `json:"required_scopes,omitempty"` // Required scopes for access
+	MissingScopes  []string              `json:"missing_scopes,omitempty"`  // Scopes that are missing
+	Provider       *ProviderErrorDetails `json:"provider,omitempty"`        // Upstream provider diagnostic
+	InstanceID     string                `json:"instance_id,omitempty"`     // Provider instance identifier
+	TaskID         string                `json:"task_id,omitempty"`         // Yao cloud task identifier
 }
 
 // Error implements the error interface
