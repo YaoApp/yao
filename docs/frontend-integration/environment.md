@@ -32,6 +32,7 @@ The guides assume:
 - [Authentication API inventory](auth/api-endpoints.md) — all auth endpoints in one table.
 - [Computer connections](features/computer-connections.md) — Computer lifecycle and Tai transport.
 - [Computer API inventory](features/computer-api.md) — endpoints used by the Computer feature.
+- [Workspace API](features/workspace-api.md) — Workspace metadata, branches, files, uploads, grants, and health/reconcile.
 
 ## Local development
 

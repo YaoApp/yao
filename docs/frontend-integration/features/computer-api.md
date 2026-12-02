@@ -6,7 +6,7 @@
 
 > **Environment:** see [Environment and API endpoints](../environment.md). All URLs are relative to the operator-provided base URL, for example `https://<your-yao-host>`; the transport discovery endpoint is at the site root, not under `/v1`.
 
-**Related:** [Computer connections](computer-connections.md) · [Web authentication](../auth/web.md) · [Desktop authentication](../auth/desktop.md) · [Mobile authentication](../auth/mobile.md).
+**Related:** [Workspace API](workspace-api.md) · [Computer connections](computer-connections.md) · [Web authentication](../auth/web.md) · [Desktop authentication](../auth/desktop.md) · [Mobile authentication](../auth/mobile.md).
 
 **Status:** written against Yao `main` on 2026-11-17.
 

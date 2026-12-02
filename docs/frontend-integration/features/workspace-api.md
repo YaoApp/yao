@@ -1,0 +1,514 @@
+# Workspace API
+
+**Audience:** frontend engineers and coding agents building the Workspace UI for Yao 2.0.
+
+**Scope:** the Workspace metadata API, branch API, file API, chunked upload, grants, and the administrative health/reconcile endpoint. Tai worker/transport details are hidden behind Yao.
+
+> **Environment:** see [Environment and API endpoints](../environment.md). All URLs are relative to the operator-provided base URL, for example `https://<your-yao-host>/v1`.
+
+**Related:** [Computer API inventory](computer-api.md) · [Computer connections](computer-connections.md) · [Web authentication](../auth/web.md) · [Desktop authentication](../auth/desktop.md).
+
+**Status:** written against Yao `main` on 2026-12-02. Requires Tai `85ac07e` or later.
+
+---
+
+## 1. Concepts
+
+A Workspace has two layers:
+
+```text
+Yao workspaces metadata
+  id, name, description, scope, visibility, computer_id, status, ordering
+
+Tai runtime workspace
+  files, branches, commits, merge, history
+```
+
+The frontend talks only to Yao. It never needs a Tai `nodeId` or a Tai app cookie.
+
+### 1.1 Public Workspace shape
+
+```json
+{
+  "id": "ws_...",
+  "name": "Project",
+  "description": "",
+  "scope": "user",
+  "visibility": "private",
+  "computer_id": "cmp_...",
+  "status": "active",
+  "position": 0,
+  "pinned": false,
+  "listed": true,
+  "metadata": {},
+  "created_at": "2026-12-02T03:00:00Z",
+  "updated_at": "2026-12-02T03:00:00Z"
+}
+```
+
+- `remote_id` is internal and never returned.
+- `metadata` keys starting with `_` are internal and never returned.
+- `status` is one of `provisioning`, `active`, `suspended`, `archived`.
+- `scope` is `user` or `team`.
+- `visibility` is `private` or `shared`; grants still determine access.
+
+### 1.2 Authorization
+
+Use the normal Yao Bearer token. The token/client must include the Workspace scopes:
+
+```text
+workspace:workspaces:read:all
+workspace:workspaces:write:all
+workspace:workspaces:delete:all
+workspace:workspaces:files:all
+```
+
+Computer calls continue to use the Computer scopes, including:
+
+```text
+computer:computers:read:all
+```
+
+Check with the operator's OAuth client configuration; a valid token without the required scope receives `403`.
+
+---
+
+## 2. Workspace CRUD
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/v1/workspaces` | list Workspaces |
+| `POST` | `/v1/workspaces` | create a Workspace |
+| `GET` | `/v1/workspaces/{id}` | get one Workspace |
+| `PATCH` | `/v1/workspaces/{id}` | update name/description/visibility/order |
+| `DELETE` | `/v1/workspaces/{id}` | delete the Workspace and runtime files |
+
+### 2.1 List
+
+```http
+GET /v1/workspaces?computer_id=cmp_...&scope=user&status=active&page=1&page_size=20
+```
+
+Query parameters:
+
+| Name | Description |
+|---|---|
+| `computer_id` | filter by bound Computer |
+| `scope` | `user` / `team` |
+| `status` | `provisioning` / `active` / `suspended` / `archived` |
+| `listed` | `true` / `false` (default: only `true`) |
+| `page` | default `1` |
+| `page_size` | default `20`, max `200` |
+
+Response:
+
+```json
+{
+  "data": [{"id": "ws_...", "name": "Project"}],
+  "page": 1,
+  "page_size": 20,
+  "total": 1
+}
+```
+
+Only Workspaces owned by the caller or shared by an active `read`/`use` grant are returned. A system administrator may see all Workspaces.
+
+### 2.2 Create
+
+```http
+POST /v1/workspaces
+Content-Type: application/json
+Idempotency-Key: optional-client-key
+```
+
+```json
+{
+  "name": "Project",
+  "description": "Team project",
+  "scope": "user",
+  "visibility": "private",
+  "computer_id": "cmp_...",
+  "metadata": {}
+}
+```
+
+Validation:
+
+- `name`: required, 1–128 characters;
+- `computer_id`: required and must be usable by the caller;
+- `scope=team`: the current token/AuthorizedInfo must provide the team;
+- `metadata`: public extension keys only; keys starting with `_` are stripped from public responses.
+
+Response:
+
+```text
+201 Created   new Workspace
+200 OK        idempotent replay of the same key + request
+```
+
+The create path is asynchronous only internally; the HTTP response is returned after the Tai runtime workspace is created. If the Computer is offline, the API returns an error and does not report success.
+
+`Idempotency-Key` is optional but recommended. Reusing the key with a different normalized request returns `409 workspace_conflict`.
+
+### 2.3 Update
+
+```http
+PATCH /v1/workspaces/{id}
+```
+
+```json
+{
+  "name": "New name",
+  "description": "Updated",
+  "visibility": "shared",
+  "position": 2,
+  "pinned": true,
+  "listed": true,
+  "metadata": {}
+}
+```
+
+All fields are optional. `name` is also applied to the Tai runtime workspace; the runtime workspace ID remains unchanged.
+
+`scope` and `computer_id` cannot be changed after creation.
+
+### 2.4 Delete
+
+```http
+DELETE /v1/workspaces/{id}
+```
+
+```text
+204 No Content
+```
+
+The runtime workspace is deleted before Yao metadata and grants. If runtime deletion fails, the Workspace is kept so the operation can be retried. If grant revocation fails, metadata is also kept rather than leaving orphaned access.
+
+---
+
+## 3. Computer-scoped query
+
+This is a separate Computer-domain convenience endpoint. It performs a live Tai runtime listing, not a Yao metadata query:
+
+```http
+GET /v1/computers/{computer_id}/workspaces
+```
+
+Response:
+
+```json
+[{"id": "ws_...", "name": "Project"}]
+```
+
+Use it when the UI needs the node's current runtime view (including runtime workspaces not yet managed by Yao). For normal Workspace pages use:
+
+```http
+GET /v1/workspaces?computer_id=cmp_...
+```
+
+The general endpoint returns paginated Yao metadata and does not require the node to be online. The Computer-scoped endpoint requires Computer `read`/`use` permission.
+
+---
+
+## 4. Branches
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/v1/workspaces/{id}/branches` | `BranchInfo[]` |
+| `POST` | `/v1/workspaces/{id}/branches` | create a branch |
+| `DELETE` | `/v1/workspaces/{id}/branches/{name}` | delete a branch |
+| `POST` | `/v1/workspaces/{id}/branches/{name}/commit` | commit |
+| `POST` | `/v1/workspaces/{id}/branches/{name}/rollback` | rollback |
+| `POST` | `/v1/workspaces/{id}/merge` | merge |
+| `GET` | `/v1/workspaces/{id}/branches/{branch}/log` | branch log |
+| `GET` | `/v1/workspaces/{id}/history` | workspace history |
+| `GET` | `/v1/workspaces/{id}/commits/{commit_id}` | commit detail |
+
+### 4.1 Shapes
+
+```json
+{"name": "main", "head": "commit-id", "meta": {}}
+```
+
+```json
+{"id": "commit-id", "parent": "commit-id", "message": "message", "time": 1796000000}
+```
+
+`time` is Unix seconds.
+
+Create:
+
+```json
+{"name": "feature", "from": "main", "meta": {}}
+```
+
+Commit:
+
+```json
+{"message": "add file"}
+```
+
+Rollback:
+
+```json
+{"commit_id": "commit-id"}
+```
+
+Merge:
+
+```json
+{"from": "feature", "into": "main", "delete_source": false, "message": "merge feature"}
+```
+
+Merge conflicts are returned in the normal `200` result:
+
+```json
+{"commit_id": "...", "conflicts": ["path"]}
+```
+
+### 4.2 Main and session branches
+
+- `main` is reserved:
+  - `POST /branches` with `name=main` → `409 branch_conflict`;
+  - `DELETE /branches/main` → `409 branch_conflict`.
+- A session branch name is the session ID. The API checks active sessions before deleting a branch or merging with `delete_source=true`.
+- Active session deletion returns:
+
+```text
+409 session_branch_active
+```
+
+The frontend should not expose a delete action for active session branches; the backend still enforces it.
+
+---
+
+## 5. Files
+
+All file endpoints use a `branch` query parameter, default `main`. The branch is a file-operation context, not part of the path.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/v1/workspaces/{id}/files?branch=main&path=src` | stat/list directory |
+| `GET` | `/v1/workspaces/{id}/files/content?branch=main&path=src/a.go` | stream file content |
+| `PUT` | `/v1/workspaces/{id}/files/content?branch=main&path=src/a.go` | write file |
+| `DELETE` | `/v1/workspaces/{id}/files?branch=main&path=src/a.go&recursive=false` | delete file/directory |
+| `POST` | `/v1/workspaces/{id}/files/mkdir?branch=main` | create directory |
+| `POST` | `/v1/workspaces/{id}/files/rename?branch=main` | rename/move |
+| `GET` | `/v1/workspaces/{id}/files/preview?branch=main&path=src/a.go` | preview/stream |
+
+`PUT`, `DELETE`, `mkdir`, and `rename` return `204 No Content` on success.
+
+### 5.1 FileStat
+
+```json
+{
+  "isDir": true,
+  "path": "src",
+  "name": "src",
+  "entries": [
+    {"name": "a.go", "isDir": false, "size": 120, "modTime": 1796000000}
+  ]
+}
+```
+
+- `size` is bytes;
+- `modTime` is Unix seconds;
+- entries are returned only for directories.
+
+### 5.2 Content and preview
+
+- `GET content` returns the raw file stream and supports HTTP `Range`;
+- `GET preview` uses the same stream and is intended for preview/Range clients;
+- `PUT content` sends the raw request body; do not wrap it in multipart;
+- `path` is relative to the branch root; `..` and absolute paths are rejected;
+- a directory passed to `content` returns `422`.
+
+### 5.3 Mkdir / rename / delete
+
+```json
+{"path": "src/components"}
+```
+
+```json
+{"from": "src/a.go", "to": "src/b.go"}
+```
+
+Delete a directory recursively:
+
+```text
+DELETE ...?path=src&recursive=true
+```
+
+---
+
+## 6. Chunked upload
+
+Use chunked upload when the frontend cannot hold/stream a large file reliably.
+
+| Method | Path | Body |
+|---|---|---|
+| `POST` | `/v1/workspaces/{id}/files/upload-init?branch=main&path=big.bin` | none |
+| `PUT` | `/v1/workspaces/{id}/files/upload-chunk?upload_id=...` | raw binary chunk |
+| `POST` | `/v1/workspaces/{id}/files/upload-complete?upload_id=...` | none |
+
+Send chunks with `Content-Type: application/octet-stream` and do not wrap them in multipart.
+
+`upload-init` response:
+
+```json
+{"upload_id": "up_..."}
+```
+
+`upload-chunk` response:
+
+```json
+{"status": "chunk_received"}
+```
+
+`upload-complete` response:
+
+```json
+{"status": "completed"}
+```
+
+Operational limits:
+
+- upload state is process-local LRU;
+- idle uploads expire after 60 seconds;
+- maximum upload size is 2 GiB;
+- a multi-instance deployment needs sticky sessions or a shared upload store (not provided in the first version);
+- `upload_id` is opaque and bound to the current user; do not log or share it.
+
+---
+
+## 7. Grants
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/v1/workspaces/{id}/grants` | active Workspace grants |
+| `DELETE` | `/v1/workspaces/{id}/grants/{grant_id}` | revoke a grant |
+
+Requires `manage` permission on the Workspace. `GET` returns the standard
+`Page` envelope:
+
+```json
+{"data": [Grant], "page": 1, "page_size": 20, "total": 1}
+```
+
+Grant fields:
+
+```json
+{
+  "id": "grant-...",
+  "resource_type": "workspace",
+  "resource_id": "ws_...",
+  "subject_type": "user",
+  "subject_id": "user-...",
+  "permissions": ["read", "write"],
+  "status": "active",
+  "expires_at": "2026-12-03T00:00:00Z",
+  "created_at": "2026-12-02T03:00:00Z"
+}
+```
+
+Creating grants is handled by the generic approval/grant flow; this API lists and revokes existing grants.
+
+---
+
+## 8. Administrative health / reconcile
+
+```http
+POST /v1/workspaces/reconcile
+```
+
+Requires a system administrator. Optional body:
+
+```json
+{"computer_id": "cmp_..."}
+```
+
+Without `computer_id`, all Computers with Workspace metadata are checked.
+
+Response:
+
+```json
+{
+  "checked": 10,
+  "active": 8,
+  "suspended": 1,
+  "attached": 1,
+  "remote_missing": ["ws_..."],
+  "unknown": ["ws_..."],
+  "errors": []
+}
+```
+
+The same check runs in a background worker every 5 minutes. It repairs metadata only:
+
+- Yao has, Tai missing → `suspended`;
+- unknown remote ID with unique owner+name → attach remote ID;
+- never auto-creates or auto-claims a runtime workspace.
+
+---
+
+## 9. Errors
+
+Error body format:
+
+```json
+{"error": "workspace_forbidden", "error_description": "..."}
+```
+
+Common statuses/codes:
+
+```text
+401  unauthenticated / unauthorized
+403  forbidden / workspace_forbidden
+404  workspace_not_found / workspace_runtime_missing / not_found / file_not_found
+409  branch_conflict / session_branch_active / workspace_conflict
+413  upload_too_large
+422  invalid_request
+500  server_error
+501  not_supported
+503  tai_unavailable
+```
+
+`Workspace` creation replay returns `200`; a newly created Workspace returns `201`.
+
+---
+
+## 10. Frontend integration notes
+
+1. **Use `/v1/workspaces`** for the Workspace page. Do not use the Computer-scoped endpoint as a replacement; it is a node-live view.
+2. **Never send `remote_id`**; it is not part of the public contract.
+3. **Computer permission is required in addition to Workspace permission.** A Workspace grant alone is not enough if the caller cannot use/view the bound Computer.
+4. **Branch deletion** must respect `409 session_branch_active`; hide active session branch delete actions.
+5. **Computer deletion deletes its Workspaces.** Show a confirmation with the Workspace count before deleting a Computer. The count can be read from:
+
+```http
+GET /v1/workspaces?computer_id=cmp_...&page=1&page_size=1
+```
+
+6. **File APIs use `branch` query**, not `branch` path segments.
+7. **Large files:** use chunked upload; set a unique upload_id per file and do not parallelize chunks for one upload.
+8. **CUI display:** `main` should normally be the default branch; session branches should be grouped/labeled by the session ID. Branch display policy is a frontend concern; deletion protection is backend-enforced.
+
+---
+
+## 11. Minimal flow
+
+```text
+GET  /v1/workspaces?computer_id=cmp_...
+POST /v1/workspaces                  (select Computer)
+GET  /v1/workspaces/{id}
+GET  /v1/workspaces/{id}/branches
+GET  /v1/workspaces/{id}/files?branch=main&path=
+PUT  /v1/workspaces/{id}/files/content?branch=main&path=...
+POST /v1/workspaces/{id}/files/upload-init
+PUT  /v1/workspaces/{id}/files/upload-chunk
+POST /v1/workspaces/{id}/files/upload-complete
+POST /v1/workspaces/{id}/branches
+POST /v1/workspaces/{id}/branches/{name}/commit
+POST /v1/workspaces/{id}/merge
+DELETE /v1/workspaces/{id}
+```

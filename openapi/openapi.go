@@ -3,6 +3,7 @@ package openapi
 import (
 	"context"
 	"path/filepath"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/yaoapp/gou/application"
@@ -10,6 +11,7 @@ import (
 	"github.com/yaoapp/yao/modules/computer"
 	"github.com/yaoapp/yao/modules/grant"
 	"github.com/yaoapp/yao/modules/product"
+	workspace "github.com/yaoapp/yao/modules/workspace"
 	"github.com/yaoapp/yao/openapi/app"
 	"github.com/yaoapp/yao/openapi/captcha"
 	openapicomputers "github.com/yaoapp/yao/openapi/computers"
@@ -31,6 +33,7 @@ import (
 	"github.com/yaoapp/yao/openapi/team"
 	"github.com/yaoapp/yao/openapi/testmode"
 	"github.com/yaoapp/yao/openapi/user"
+	openapiworkspaces "github.com/yaoapp/yao/openapi/workspaces"
 	taipkg "github.com/yaoapp/yao/tai"
 )
 
@@ -139,12 +142,20 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 	cloudReconnector := openapitao.NewCloudComputerReconnector(taoRuntime.Service)
 	cloudStatus := openapitao.NewCloudComputerStatusReader(taoRuntime.Service)
 	grantService := grant.New()
-	openapicomputers.AttachWithService(group.Group("/computers"), openapi.OAuth, computerService, grantService, taoCloudReleaser, openapicomputers.CloudLifecycle{
+	computerHandler := openapicomputers.AttachWithService(group.Group("/computers"), openapi.OAuth, computerService, grantService, taoCloudReleaser, openapicomputers.CloudLifecycle{
 		TaskCanceler: taoRuntime.Service,
 		Reconnector:  cloudReconnector,
 		StatusReader: cloudStatus,
 	})
 	openapi.attachApprovals(group.Group("/approvals"), computerService, grantService)
+
+	workspaceService := workspace.New().
+		WithAccess(openapiworkspaces.NewAccess(grantService, computerService)).
+		WithComputers(computerService).
+		WithRuntime(taipkg.NewWorkspaceRuntime())
+	openapiworkspaces.Attach(group.Group("/workspaces"), openapi.OAuth, workspaceService, grantService)
+	computerHandler.WorkspaceCascade = openapiworkspaces.NewCascade(workspaceService)
+	go workspaceService.RunHealthWorker(context.Background(), 5*time.Minute)
 
 	// Product catalog is source-neutral; Tao registers itself as one provider.
 	products := product.NewService()

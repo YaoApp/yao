@@ -12,6 +12,15 @@ workspace:workspaces:read:all:
     - GET /workspace
     - GET /workspace/options
     - GET /workspace/:id
+    - GET /workspaces
+    - GET /workspaces/:id
+    - GET /workspaces/:id/branches
+    - GET /workspaces/:id/branches/:branch/log
+    - GET /workspaces/:id/history
+    - GET /workspaces/:id/commits/:commit_id
+    - GET /workspaces/:id/files
+    - GET /workspaces/:id/files/content
+    - GET /workspaces/:id/files/preview
 
 workspace:workspaces:read:own:
   owner: true
@@ -36,6 +45,20 @@ workspace:workspaces:write:all:
   endpoints:
     - POST /workspace
     - PUT /workspace/:id
+    - POST /workspaces
+    - POST /workspaces/reconcile
+    - PATCH /workspaces/:id
+    - POST /workspaces/:id/branches
+    - POST /workspaces/:id/branches/:name/commit
+    - POST /workspaces/:id/branches/:name/rollback
+    - POST /workspaces/:id/merge
+    - PUT /workspaces/:id/files/content
+    - DELETE /workspaces/:id/files
+    - POST /workspaces/:id/files/mkdir
+    - POST /workspaces/:id/files/rename
+    - POST /workspaces/:id/files/upload-init
+    - PUT /workspaces/:id/files/upload-chunk
+    - POST /workspaces/:id/files/upload-complete
 
 workspace:workspaces:write:own:
   owner: true
@@ -57,6 +80,10 @@ workspace:workspaces:delete:all:
   description: "Delete all workspaces"
   endpoints:
     - DELETE /workspace/:id
+    - DELETE /workspaces/:id
+    - DELETE /workspaces/:id/branches/:name
+    - GET /workspaces/:id/grants
+    - DELETE /workspaces/:id/grants/:grant_id
 
 workspace:workspaces:delete:own:
   owner: true

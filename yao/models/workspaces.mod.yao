@@ -123,6 +123,24 @@
       "comment": "Localized field values keyed by locale",
       "type": "json",
       "nullable": true
+    },
+    {
+      "name": "idempotency_key",
+      "label": "Idempotency Key",
+      "comment": "Server-side idempotency hash",
+      "type": "string",
+      "length": 128,
+      "nullable": true,
+      "unique": true,
+      "index": true
+    },
+    {
+      "name": "request_hash",
+      "label": "Request Hash",
+      "comment": "Canonical create request hash",
+      "type": "string",
+      "length": 64,
+      "nullable": true
     }
   ],
   "indexes": [

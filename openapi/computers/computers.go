@@ -73,6 +73,14 @@ type GrantManager interface {
 	RevokeResource(ctx context.Context, resourceType, resourceID, actorID, reason string) (int, error)
 }
 
+// WorkspaceCascade removes Workspace metadata and runtime resources when a
+// Computer is deleted. It is optional so local test/one-off handlers do not
+// need the Workspace module.
+type WorkspaceCascade interface {
+	CountByComputer(ctx context.Context, computerID string) (int, error)
+	DeleteByComputer(ctx context.Context, userID, teamID, computerID string, skipRuntime bool) (int, error)
+}
+
 // Handler implements /v1/computers.
 type Handler struct {
 	Service          *computer.Service
@@ -81,6 +89,7 @@ type Handler struct {
 	CloudTasks       CloudTaskCanceler
 	CloudReconnector CloudReconnector
 	CloudStatus      CloudStatusReader
+	WorkspaceCascade WorkspaceCascade
 }
 
 // Attach registers Computer routes and creates the default Computer service.
@@ -93,7 +102,7 @@ func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, releaser CloudRel
 }
 
 // AttachWithService registers Computer routes with shared Computer and Grant services.
-func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantManager, releaser CloudReleaser, cloud CloudLifecycle) {
+func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *computer.Service, grants GrantManager, releaser CloudReleaser, cloud CloudLifecycle) *Handler {
 	h := &Handler{Service: service, Grants: grants, CloudReleaser: releaser, CloudTasks: cloud.TaskCanceler, CloudReconnector: cloud.Reconnector, CloudStatus: cloud.StatusReader}
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("/connect", oauthSvc.Guard, h.Connect)
@@ -107,6 +116,7 @@ func AttachWithService(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, servic
 	group.GET("/:computer_id/workspaces", oauthSvc.Guard, h.Workspaces)
 	group.GET("/:computer_id/runtimes", oauthSvc.Guard, h.Runtimes)
 	group.GET("/:computer_id/containers", oauthSvc.Guard, h.Containers)
+	return h
 }
 
 func (h *Handler) List(c *gin.Context) {
@@ -309,6 +319,20 @@ func (h *Handler) Delete(c *gin.Context) {
 			response.RespondWithError(c, http.StatusBadGateway, &response.ErrorResponse{
 				Code: "cloud_release_failed", ErrorDescription: releaseErr.Error(),
 			})
+			return
+		}
+	}
+	if h.WorkspaceCascade != nil {
+		skipRuntime := item.ProviderType == "cloud"
+		deleted, err := h.WorkspaceCascade.DeleteByComputer(ctx, info.UserID, info.TeamID, item.ID, skipRuntime)
+		audit.Record(audit.Entry{
+			Operation: "computer.workspace_cascade", Category: "computer", Severity: "high",
+			UserID: info.UserID, TeamID: info.TeamID,
+			TargetResource: item.ID, ResourceType: "computer", Source: "openapi",
+			Success: err == nil, Details: map[string]any{"deleted": deleted, "skip_runtime": skipRuntime},
+		})
+		if err != nil {
+			serverError(c, err)
 			return
 		}
 	}

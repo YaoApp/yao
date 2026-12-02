@@ -90,20 +90,20 @@ type Filter struct {
 
 // Grant is one access_grants row.
 type Grant struct {
-	ID                string
-	ResourceType      string
-	ResourceID        string
-	SubjectType       string
-	SubjectID         string
-	Permissions       []string
-	Status            string
-	ActiveKey         string
-	ApprovalRequestID string
-	GrantedBy         string
-	ExpiresAt         *time.Time
-	Metadata          map[string]any
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	ID                string         `json:"id"`
+	ResourceType      string         `json:"resource_type"`
+	ResourceID        string         `json:"resource_id"`
+	SubjectType       string         `json:"subject_type"`
+	SubjectID         string         `json:"subject_id"`
+	Permissions       []string       `json:"permissions"`
+	Status            string         `json:"status"`
+	ActiveKey         string         `json:"active_key,omitempty"`
+	ApprovalRequestID string         `json:"approval_request_id,omitempty"`
+	GrantedBy         string         `json:"granted_by,omitempty"`
+	ExpiresAt         *time.Time     `json:"expires_at,omitempty"`
+	Metadata          map[string]any `json:"metadata,omitempty"`
+	CreatedAt         time.Time      `json:"created_at,omitempty"`
+	UpdatedAt         time.Time      `json:"updated_at,omitempty"`
 }
 
 // GrantInput is an idempotent EnsureActive request.

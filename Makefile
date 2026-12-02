@@ -99,10 +99,10 @@ unit-test-core-windows: deps
 # Agent functional test scope. Extend these variables when a new module is added.
 AGENT_TEST_PKGS ?= ./openapi ./openapi/oauth ./openapi/oauth/acl ./openapi/oauth/providers/client ./openapi/oauth/types ./openapi/user ./openapi/auth ./tai/auth
 AGENT_TEST_RUN ?= ^(TestIdentityClaimConstants|TestAuthorizationRequestServerResolvedIdentityNotSerialized|TestOIDCUserInfoIdentityClaimsJSON|TestNodeToken.*|TestProvider|TestTao.*|TestLocal.*|TestPublic.*|TestRegisterBuiltinTaoProvider|TestGetAvailableProvidersHandler|TestBuildLoginRedirectURL|TestBuildAuthorizeReturnTo|TestShouldRedirectToLogin|TestResolveAuthorizeSession|TestAuthorizeLoginFlow|TestAuthorizationCodeIdentityClaims|TestValidateAuthorizationRequest|TestBootstrapClients|TestDiscoveryAdvertisesRPInitiatedLogout|TestConsentToken|TestParsePromptValues|TestTeamSelectionBypassHelpers|TestRedirectURIsMatchLoopback|TestRecordDynamicClientRegistrationAudit|TestBuildUserInfo)$$
-AGENT_COMPUTER_PKGS ?= ./modules/computer ./modules/tao/computer ./tai
+AGENT_COMPUTER_PKGS ?= ./modules/computer ./modules/tao/computer ./modules/workspace ./tai
 AGENT_COMPUTER_RUN ?= ^Test
 TAO_MOCK_PKGS ?= ./e2e/taocloud
-AGENT_E2E_PKGS ?= ./modules/... ./openapi/auth/... ./openapi/computers/... ./openapi/tao/computers/... ./openapi/approvals/... ./openapi/user ./tai
+AGENT_E2E_PKGS ?= ./modules/... ./openapi/auth/... ./openapi/computers/... ./openapi/workspaces/... ./openapi/tao/computers/... ./openapi/approvals/... ./openapi/user ./tai
 AGENT_PRODUCT_PKGS ?= ./modules/product ./openapi/products ./openapi/tao
 AGENT_APPROVAL_PKGS ?= ./modules/types ./modules/grant ./modules/approval ./openapi/approvals
 AGENT_APPROVAL_RUN ?= ^Test
