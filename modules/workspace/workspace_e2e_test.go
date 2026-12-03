@@ -183,6 +183,23 @@ func TestE2EWorkspaceLifecycleFSAndBranches(t *testing.T) {
 	if _, err := fs.Stat(systemHandle, "src/hello.txt"); err != nil {
 		t.Fatalf("system stat: %v", err)
 	}
+	rootEntries, err := fs.ReadDir(systemHandle, ".")
+	if err != nil {
+		t.Fatalf("system root readdir err=%v", err)
+	}
+	foundSrc := false
+	for _, entry := range rootEntries {
+		if entry.Name() == "src" && entry.IsDir() {
+			foundSrc = true
+		}
+	}
+	if !foundSrc {
+		t.Fatalf("system root readdir entries=%v", rootEntries)
+	}
+	entries, err := fs.ReadDir(systemHandle, "src")
+	if err != nil || len(entries) != 1 || entries[0].Name() != "hello.txt" {
+		t.Fatalf("system readdir entries=%v err=%v", entries, err)
+	}
 	_ = systemHandle.Close()
 	data, err := fs.ReadFile(handle, "src/hello.txt")
 	if err != nil || string(data) != "hello workspace" {
