@@ -168,6 +168,8 @@ user:free:
   - tao:all:own
   - workspace:all:own
   - workspace:workspaces:read:all
+  - workspace:workspaces:write:all
+  - workspace:workspaces:delete:all
   - workspace:workspaces:files:all
   - share:shares:write:all
   - nodes:all:own
@@ -270,6 +272,11 @@ team:owner:
   - sandbox:all:team
   - computer:all:team
   - workspace:all:team
+  - workspace:workspaces:read:all
+  - workspace:workspaces:write:all
+  - workspace:workspaces:delete:all
+  - workspace:workspaces:files:all
+  - share:shares:write:all
   - nodes:all:team
   - tai:all:team
   - __yao:all:team
@@ -302,6 +309,11 @@ team:admin:
   - sandbox:all:team
   - computer:all:team
   - workspace:manage:team
+  - workspace:workspaces:read:all
+  - workspace:workspaces:write:all
+  - workspace:workspaces:delete:all
+  - workspace:workspaces:files:all
+  - share:shares:write:all
   - nodes:all:team
   - tai:all:team
   - __yao:all:team
@@ -336,6 +348,8 @@ team:member:
   - dsl:write:own
   - llm:read:team
   - llm:write:own
+  - workspace:workspaces:read:all
+  - workspace:workspaces:files:all
   - mcp:read:team
   - mcp:write:own
   - messenger:read:team
