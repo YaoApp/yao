@@ -18,6 +18,9 @@ func (s *Service) Login(code string, locale string) (*LoginResult, error) {
 	if err != nil {
 		return nil, err
 	}
+	if payload.Purpose == PurposeShare {
+		return nil, fmt.Errorf("share tokens cannot be used for login")
+	}
 
 	userID, teamID, err := s.resolveIdentity(payload)
 	if err != nil {

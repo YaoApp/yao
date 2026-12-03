@@ -36,6 +36,8 @@ const (
 
 	// PermissionUse is the computer share permission used by R-25.
 	PermissionUse = "use"
+	// PermissionShare allows creating anonymous share links for a resource.
+	PermissionShare = "share"
 )
 
 // Errors returned by the grant service.

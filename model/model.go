@@ -52,6 +52,7 @@ var systemModels = map[string]string{
 	"__yao.notifications":              "yao/models/notifications.mod.yao",
 	"__yao.notification_deliveries":    "yao/models/notification_deliveries.mod.yao",
 	"__yao.workspaces":                 "yao/models/workspaces.mod.yao",
+	"__yao.shares":                     "yao/models/shares.mod.yao",
 	"__yao.products":                   "yao/models/products.mod.yao",
 	"__yao.computers":                  "yao/models/computers.mod.yao",
 	"__yao.cloud_tasks":                "yao/models/cloud_tasks.mod.yao",

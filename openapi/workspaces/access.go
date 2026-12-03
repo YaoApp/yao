@@ -56,13 +56,20 @@ func (a *Access) AuthorizeWorkspace(ctx context.Context, p workspace.Principal, 
 	}
 	subject := grant.Subject{UserID: p.UserID, TeamID: p.TeamID}
 	for _, permission := range permissions {
-		decision, err := a.Grants.Authorize(ctx, grant.AccessRequest{
-			Subject:     subject,
-			Resource:    grant.Resource{Type: grant.ResourceWorkspace, ID: item.ID},
-			Permissions: []string{permission},
-		})
-		if err == nil && decision.Allowed {
-			return nil
+		candidates := []string{permission}
+		if permission == grant.PermissionShare {
+			// Workspace policy: admin/editor can create share links.
+			candidates = []string{grant.PermissionShare, "manage", "write"}
+		}
+		for _, candidate := range candidates {
+			decision, err := a.Grants.Authorize(ctx, grant.AccessRequest{
+				Subject:     subject,
+				Resource:    grant.Resource{Type: grant.ResourceWorkspace, ID: item.ID},
+				Permissions: []string{candidate},
+			})
+			if err == nil && decision.Allowed {
+				return nil
+			}
 		}
 	}
 	return workspace.ErrForbidden

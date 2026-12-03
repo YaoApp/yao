@@ -18,22 +18,23 @@ const (
 
 // Workspace is one Yao workspace metadata row.
 type Workspace struct {
-	ID          string         `json:"id"`
-	Name        string         `json:"name"`
-	Description string         `json:"description,omitempty"`
-	Scope       string         `json:"scope"`
-	Visibility  string         `json:"visibility"`
-	ComputerID  string         `json:"computer_id"`
-	RemoteID    string         `json:"-"`
-	Status      string         `json:"status"`
-	Position    int            `json:"position"`
-	Pinned      bool           `json:"pinned"`
-	Listed      bool           `json:"listed"`
-	Metadata    map[string]any `json:"metadata,omitempty"`
-	UserID      string         `json:"-"`
-	TeamID      string         `json:"-"`
-	CreatedAt   time.Time      `json:"created_at,omitempty"`
-	UpdatedAt   time.Time      `json:"updated_at,omitempty"`
+	ID          string                        `json:"id"`
+	Name        string                        `json:"name"`
+	Description string                        `json:"description,omitempty"`
+	Scope       string                        `json:"scope"`
+	Visibility  string                        `json:"visibility"`
+	ComputerID  string                        `json:"computer_id"`
+	RemoteID    string                        `json:"-"`
+	Status      string                        `json:"status"`
+	Position    int                           `json:"position"`
+	Pinned      bool                          `json:"pinned"`
+	Listed      bool                          `json:"listed"`
+	Metadata    map[string]any                `json:"metadata,omitempty"`
+	I18n        map[string]LocalizedWorkspace `json:"__i18n,omitempty"`
+	UserID      string                        `json:"-"`
+	TeamID      string                        `json:"-"`
+	CreatedAt   time.Time                     `json:"created_at,omitempty"`
+	UpdatedAt   time.Time                     `json:"updated_at,omitempty"`
 }
 
 // Filter filters Workspace listings.
@@ -117,4 +118,10 @@ func (p Page) Public() Page {
 		out.Data = append(out.Data, item.Public())
 	}
 	return out
+}
+
+// LocalizedWorkspace is one locale entry in Workspace __i18n.
+type LocalizedWorkspace struct {
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
 }

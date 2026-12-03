@@ -61,6 +61,7 @@ workspace:workspaces:read:all
 workspace:workspaces:write:all
 workspace:workspaces:delete:all
 workspace:workspaces:files:all
+share:shares:write:all
 ```
 
 Computer calls continue to use the Computer scopes, including:
@@ -512,3 +513,98 @@ POST /v1/workspaces/{id}/branches/{name}/commit
 POST /v1/workspaces/{id}/merge
 DELETE /v1/workspaces/{id}
 ```
+
+
+---
+
+## 12. Identity, members, and share links (R-41)
+
+Workspace list/get/create/update responses now include caller-specific fields:
+
+```json
+{
+  "owner": "user_...",
+  "current_user_role": "owner",
+  "permissions": ["read", "use", "write", "delete", "manage", "share"],
+  "__i18n": {
+    "zh-CN": {"name": "研究笔记", "description": "..."},
+    "en-US": {"name": "Research Notes", "description": "..."}
+  }
+}
+```
+
+- `owner` is the Workspace creator user ID;
+- `current_user_role` is `owner | admin | editor | viewer`;
+- `permissions` is the effective permission set;
+- Admin/Editor receive `share` by default; Viewer does not;
+- `__i18n` is omitted when unset or empty;
+- `remote_id` and `_`-prefixed metadata remain private.
+
+### 12.1 Members
+
+```http
+GET /v1/workspaces/{id}/members
+```
+
+Requires Workspace `read/use` and Computer access. Returns `{"data":[...]}` with owner and active grants, including `subject_type=user` and `subject_type=team` rows. The owner row has `source=owner`.
+
+### 12.2 Workspace file share
+
+```http
+POST /v1/workspaces/{id}/files/share?branch=main
+Content-Type: application/json
+Idempotency-Key: optional
+
+{"path": "reports/smoke-test.md", "expires_in_days": 7}
+```
+
+```json
+{
+  "id": "shr_...",
+  "url": "https://<yao-host>/v1/shares/<token>/content",
+  "expires_at": "2026-12-10T00:00:00Z"
+}
+```
+
+- Only regular files; directories return `422`;
+- `expires_in_days` accepts `1 | 7 | 30`; default `7`;
+- requires Workspace `read/use` + `share` and Computer use;
+- the share is a copy; later source changes do not affect the link;
+- the link is public and does not require OAuth.
+
+### 12.3 Generic shares
+
+```http
+POST /v1/shares
+GET  /v1/shares/{token}
+GET  /v1/shares/{token}/content
+DELETE /v1/shares/{id}
+```
+
+Generic create body:
+
+```json
+{
+  "resource_type": "workspace_file",
+  "resource_id": "ws_...",
+  "resource_ref": "main:reports/smoke-test.md",
+  "expires_in_days": 7
+}
+```
+
+- `POST`/`DELETE` require `share:shares:write:all`;
+- the provider still enforces the resource permission;
+- `GET /v1/shares/{token}` returns metadata;
+- `GET /v1/shares/{token}/content` streams the file;
+- revoked or expired links return `404`;
+- `Idempotency-Key` replays the same share/URL;
+- same key with a different request returns `409 share_conflict`;
+- a retry while the share is still `creating` returns `409 share_pending`;
+- revoke returns `204` and is idempotent.
+
+### 12.4 CUI checklist
+
+- Use `permissions` to enable/disable share actions; do not infer from role alone.
+- Render `subject_type=team` member rows.
+- Persist `share.id` to offer revoke.
+- Treat `share_pending` as retryable, not as a successful link.

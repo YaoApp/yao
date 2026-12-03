@@ -2,7 +2,6 @@
 package workspaces
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -10,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	taiworkspace "github.com/yaoapp/tai-golang/workspace"
 	"github.com/yaoapp/yao/modules/grant"
-	commontypes "github.com/yaoapp/yao/modules/types"
+	share "github.com/yaoapp/yao/modules/share"
 	workspace "github.com/yaoapp/yao/modules/workspace"
 	wstypes "github.com/yaoapp/yao/modules/workspace/types"
 	"github.com/yaoapp/yao/openapi/oauth/authorized"
@@ -18,22 +17,17 @@ import (
 	"github.com/yaoapp/yao/openapi/response"
 )
 
-// GrantAdmin is the grant management subset used by the grants endpoints.
-type GrantAdmin interface {
-	List(ctx context.Context, filter grant.Filter) (commontypes.Page[grant.Grant], error)
-	Revoke(ctx context.Context, id, actorID, reason string) (*grant.Grant, error)
-}
-
 // Handler implements /v1/workspaces.
 type Handler struct {
-	Service *workspace.Service
-	Grants  GrantAdmin
-	Uploads *uploadManager
+	Service      *workspace.Service
+	Grants       grant.API
+	ShareService *share.Service
+	Uploads      *uploadManager
 }
 
 // Attach registers Workspace routes.
-func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *workspace.Service, grants GrantAdmin) {
-	h := &Handler{Service: service, Grants: grants, Uploads: newUploadManager(64)}
+func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *workspace.Service, grants grant.API, shareService *share.Service) {
+	h := &Handler{Service: service, Grants: grants, ShareService: shareService, Uploads: newUploadManager(64)}
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("", oauthSvc.Guard, h.Create)
 	group.POST("/reconcile", oauthSvc.Guard, h.Reconcile)
@@ -61,17 +55,12 @@ func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *workspac
 	group.POST("/:id/files/upload-init", oauthSvc.Guard, h.UploadInit)
 	group.PUT("/:id/files/upload-chunk", oauthSvc.Guard, h.UploadChunk)
 	group.POST("/:id/files/upload-complete", oauthSvc.Guard, h.UploadComplete)
+	group.POST("/:id/files/share", oauthSvc.Guard, h.CreateShare)
+	group.DELETE("/:id/files/shares/:share_id", oauthSvc.Guard, h.RevokeShare)
 
+	group.GET("/:id/members", oauthSvc.Guard, h.ListMembers)
 	group.GET("/:id/grants", oauthSvc.Guard, h.ListGrants)
 	group.DELETE("/:id/grants/:grant_id", oauthSvc.Guard, h.RevokeGrant)
-}
-
-func publicWorkspace(item *wstypes.Workspace) *wstypes.Workspace {
-	if item == nil {
-		return nil
-	}
-	copy := item.Public()
-	return &copy
 }
 
 func (h *Handler) List(c *gin.Context) {
@@ -96,7 +85,12 @@ func (h *Handler) List(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	response.RespondWithSuccess(c, http.StatusOK, page.Public())
+	public, err := h.publicPage(c.Request.Context(), p, page)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	response.RespondWithSuccess(c, http.StatusOK, public)
 }
 
 func (h *Handler) Create(c *gin.Context) {
@@ -123,11 +117,28 @@ func (h *Handler) Create(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
+	if h.Grants != nil {
+		_, err = h.Grants.EnsureActive(c.Request.Context(), grant.GrantInput{
+			ResourceType: grant.ResourceWorkspace, ResourceID: result.Workspace.ID,
+			SubjectType: grant.SubjectUser, SubjectID: p.UserID,
+			Permissions: []string{"read", "use", "write", "delete", "manage", grant.PermissionShare},
+			GrantedBy:   p.UserID,
+		})
+		if err != nil {
+			writeError(c, err)
+			return
+		}
+	}
 	status := http.StatusOK
 	if result.Created {
 		status = http.StatusCreated
 	}
-	response.RespondWithSuccess(c, status, publicWorkspace(result.Workspace))
+	public, err := h.publicWorkspace(c.Request.Context(), p, result.Workspace)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	response.RespondWithSuccess(c, status, public)
 }
 
 func (h *Handler) Get(c *gin.Context) {
@@ -140,7 +151,12 @@ func (h *Handler) Get(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	response.RespondWithSuccess(c, http.StatusOK, publicWorkspace(item))
+	public, err := h.publicWorkspace(c.Request.Context(), p, item)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	response.RespondWithSuccess(c, http.StatusOK, public)
 }
 
 func (h *Handler) Update(c *gin.Context) {
@@ -158,7 +174,12 @@ func (h *Handler) Update(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	response.RespondWithSuccess(c, http.StatusOK, publicWorkspace(item))
+	public, err := h.publicWorkspace(c.Request.Context(), p, item)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	response.RespondWithSuccess(c, http.StatusOK, public)
 }
 
 func (h *Handler) Delete(c *gin.Context) {

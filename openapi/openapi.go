@@ -11,6 +11,7 @@ import (
 	"github.com/yaoapp/yao/modules/computer"
 	"github.com/yaoapp/yao/modules/grant"
 	"github.com/yaoapp/yao/modules/product"
+	sharemodule "github.com/yaoapp/yao/modules/share"
 	workspace "github.com/yaoapp/yao/modules/workspace"
 	"github.com/yaoapp/yao/openapi/app"
 	"github.com/yaoapp/yao/openapi/captcha"
@@ -29,6 +30,7 @@ import (
 	"github.com/yaoapp/yao/openapi/otp"
 	openapiproducts "github.com/yaoapp/yao/openapi/products"
 	"github.com/yaoapp/yao/openapi/response"
+	openapishare "github.com/yaoapp/yao/openapi/share"
 	openapitao "github.com/yaoapp/yao/openapi/tao"
 	"github.com/yaoapp/yao/openapi/team"
 	"github.com/yaoapp/yao/openapi/testmode"
@@ -153,9 +155,17 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 		WithAccess(openapiworkspaces.NewAccess(grantService, computerService)).
 		WithComputers(computerService).
 		WithRuntime(taipkg.NewWorkspaceRuntime())
-	openapiworkspaces.Attach(group.Group("/workspaces"), openapi.OAuth, workspaceService, grantService)
+	shareService := sharemodule.NewService().
+		WithTokens(openapishare.NewOTPTokenStore()).
+		WithAdmin(func(ctx context.Context, p sharemodule.Principal) bool {
+			return workspaceService.IsAdmin(ctx, workspace.Principal{UserID: p.UserID, TeamID: p.TeamID})
+		})
+	shareService.Register(openapiworkspaces.NewWorkspaceShareProvider(workspaceService, openapiworkspaces.NewLocalShareFileStore("")))
+	openapiworkspaces.Attach(group.Group("/workspaces"), openapi.OAuth, workspaceService, grantService, shareService)
+	openapishare.Attach(group.Group("/shares"), openapi.OAuth, shareService)
 	computerHandler.WorkspaceCascade = openapiworkspaces.NewCascade(workspaceService)
 	go workspaceService.RunHealthWorker(context.Background(), 5*time.Minute)
+	go shareService.RunCleanup(context.Background(), 10*time.Minute)
 
 	// Product catalog is source-neutral; Tao registers itself as one provider.
 	products := product.NewService()

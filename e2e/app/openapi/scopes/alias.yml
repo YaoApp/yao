@@ -16,6 +16,7 @@ system:root:
   - "*:*:*:*:*"
   - "*:*:*:*:*:*"
   - product:products:read
+  - share:shares:write:all
 
 system:admin:
   - "*:*:*"
@@ -27,6 +28,7 @@ system:admin:
   - tao:computers:write:own
   - tao:computers:write:all
   - product:products:read
+  - share:shares:write:all
 
 # ================================================
 # Roles Aliases
@@ -165,6 +167,9 @@ user:free:
   - computer:all:own
   - tao:all:own
   - workspace:all:own
+  - workspace:workspaces:read:all
+  - workspace:workspaces:files:all
+  - share:shares:write:all
   - nodes:all:own
   - tai:all:own
   - __yao:all:own
@@ -1146,6 +1151,7 @@ workspace:all:
   - workspace:workspaces:delete:all
   - workspace:workspaces:files:all
   - workspace:workspaces:git:all
+  - share:shares:write:all
 
 workspace:all:own:
   - workspace:workspaces:read:own

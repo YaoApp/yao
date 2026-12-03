@@ -17,6 +17,9 @@ func (s *Service) Create(params *GenerateParams) (string, error) {
 		"redirect": params.Redirect,
 		"consume":  params.Consume,
 	}
+	if params.Purpose != "" {
+		data["purpose"] = params.Purpose
+	}
 	if params.TeamID != "" {
 		data["team_id"] = params.TeamID
 	}
@@ -65,6 +68,9 @@ func validateCreateParams(p *GenerateParams) error {
 	}
 	if p.Redirect == "" {
 		return fmt.Errorf("redirect is required")
+	}
+	if p.Purpose != "" && p.Purpose != PurposeLogin && p.Purpose != PurposeShare {
+		return fmt.Errorf("purpose must be login or share")
 	}
 	return nil
 }

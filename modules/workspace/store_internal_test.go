@@ -224,3 +224,19 @@ func TestWorkspacePublicSanitizesMetadata(t *testing.T) {
 		t.Fatalf("page=%+v", page)
 	}
 }
+
+func TestWorkspaceFromRowI18n(t *testing.T) {
+	item := workspaceFromRow(map[string]interface{}{
+		"id": "ws_i18n", "name": "fallback", "status": wstypes.StatusActive,
+		"__i18n": map[string]interface{}{
+			"zh-CN": map[string]interface{}{"name": "中文", "description": "描述", "ignored": "x"},
+			"empty": map[string]interface{}{"name": ""},
+		},
+	})
+	if item.ID != "ws_i18n" || item.I18n["zh-CN"].Name != "中文" || item.I18n["zh-CN"].Description != "描述" {
+		t.Fatalf("workspace=%+v", item)
+	}
+	if _, ok := item.I18n["empty"]; ok {
+		t.Fatalf("empty locale should be dropped: %+v", item.I18n)
+	}
+}

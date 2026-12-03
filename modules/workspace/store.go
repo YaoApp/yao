@@ -166,9 +166,44 @@ func workspaceFromRow(row map[string]interface{}) types.Workspace {
 			}
 		}
 	}
+	switch value := row["__i18n"].(type) {
+	case map[string]interface{}:
+		item.I18n = decodeI18n(value)
+	case string:
+		if value != "" {
+			var decoded map[string]interface{}
+			if err := json.Unmarshal([]byte(value), &decoded); err == nil {
+				item.I18n = decodeI18n(decoded)
+			}
+		}
+	}
 	item.CreatedAt = timeValue(row["created_at"])
 	item.UpdatedAt = timeValue(row["updated_at"])
 	return item
+}
+
+func decodeI18n(raw map[string]interface{}) map[string]types.LocalizedWorkspace {
+	out := map[string]types.LocalizedWorkspace{}
+	for locale, value := range raw {
+		entry, ok := value.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		item := types.LocalizedWorkspace{}
+		if name, ok := entry["name"].(string); ok {
+			item.Name = name
+		}
+		if description, ok := entry["description"].(string); ok {
+			item.Description = description
+		}
+		if item.Name != "" || item.Description != "" {
+			out[locale] = item
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 func stringValue(row map[string]interface{}, key string) string {

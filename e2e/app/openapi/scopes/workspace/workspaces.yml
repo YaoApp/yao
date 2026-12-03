@@ -21,6 +21,7 @@ workspace:workspaces:read:all:
     - GET /workspaces/:id/files
     - GET /workspaces/:id/files/content
     - GET /workspaces/:id/files/preview
+    - GET /workspaces/:id/members
 
 workspace:workspaces:read:own:
   owner: true
@@ -59,6 +60,7 @@ workspace:workspaces:write:all:
     - POST /workspaces/:id/files/upload-init
     - PUT /workspaces/:id/files/upload-chunk
     - POST /workspaces/:id/files/upload-complete
+    - POST /workspaces/:id/files/share
 
 workspace:workspaces:write:own:
   owner: true
@@ -84,6 +86,7 @@ workspace:workspaces:delete:all:
     - DELETE /workspaces/:id/branches/:name
     - GET /workspaces/:id/grants
     - DELETE /workspaces/:id/grants/:grant_id
+    - DELETE /workspaces/:id/files/shares/:share_id
 
 workspace:workspaces:delete:own:
   owner: true
