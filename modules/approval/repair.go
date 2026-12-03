@@ -69,6 +69,11 @@ func (s *Service) AuditApprovedFinalizations(ctx context.Context, limit int) ([]
 		if len(issues) >= limit {
 			break
 		}
+		if task.TargetType != TargetTypeComputer {
+			// Workspace and future target adapters own their reconciliation;
+			// computer is the only target with legacy repair support.
+			continue
+		}
 		if !hasFinalApprove(task.History) {
 			issues = append(issues, FinalizationIssue{ApprovalID: task.ID, Reason: "missing final approve history"})
 			continue

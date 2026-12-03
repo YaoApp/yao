@@ -412,7 +412,7 @@ Grant fields:
 }
 ```
 
-Creating grants is handled by the generic approval/grant flow; this API lists and revokes existing grants.
+Creating grants is handled by the generic approval/grant flow; this API lists and revokes existing grants. Team / Specified sharing must use `POST /v1/approvals` with `target_type=workspace`; see [Workspace sharing approvals](#13-team-and-specified-sharing-via-approval-r-43).
 
 ---
 
@@ -608,3 +608,101 @@ Generic create body:
 - Render `subject_type=team` member rows.
 - Persist `share.id` to offer revoke.
 - Treat `share_pending` as retryable, not as a successful link.
+- Team / Specified sharing is approval-based; see §13.
+
+
+## 13. Team and Specified sharing via approval (R-43)
+
+R-41 covers public file links. R-43 covers Workspace membership sharing:
+Team and Specified sharing are approval requests, not direct grant writes.
+
+```http
+POST /v1/approvals
+```
+
+```json
+{
+  "target_type": "workspace",
+  "target_id": "ws_...",
+  "request_type": "share",
+  "action": "grant",
+  "payload": {
+    "visibility": "members",
+    "members": [
+      {"subject_type": "user", "subject_id": "user_...", "role": "editor"},
+      {"subject_type": "user", "subject_id": "user_...", "role": "viewer"}
+    ],
+    "reason": "project collaboration"
+  }
+}
+```
+
+Team sharing uses:
+
+```json
+{"visibility": "team"}
+```
+
+### 13.1 Payload rules
+
+- `visibility` is `team` or `members`;
+- `members[]` requires `subject_type=user`, `subject_id`, and one of
+  `viewer | editor | admin`;
+- members must be active members of the Workspace team;
+- the requester cannot be listed as a member;
+- `visibility=team` requires a Workspace `team_id`; a user-scoped Workspace
+  with a `team_id` is allowed;
+- role mapping:
+
+| Role | Permissions |
+|---|---|
+| `viewer` | `read`, `use` |
+| `editor` | `read`, `use`, `write` |
+| `admin` | `read`, `use`, `write`, `manage` |
+
+### 13.2 Who can create and decide
+
+| Actor | Behavior |
+|---|---|
+| Workspace owner | Creates a `pending` request; team owner approves |
+| Workspace admin / platform administrator | Creates and is silently approved |
+| Team owner | Approver for the default `workspace.share` flow |
+| Non-`manage` user | `403 approval_forbidden` |
+
+The requester never supplies a flow or approver list. The default flow has one
+`team_owner` step. If the requester is that owner, the normal self-approval
+rule returns the request as `approved`.
+
+### 13.3 Result
+
+After approval:
+
+- Workspace `visibility` becomes `shared`;
+- active Workspace grants other than the owner's grant are replaced by the
+  request grants;
+- `GET /v1/workspaces/{id}/members` contains the new user / team rows;
+- granted users can see the Workspace in `GET /v1/workspaces`.
+
+Rejected, cancelled, and expired requests do not change visibility or grants.
+
+### 13.4 Errors
+
+| Status | Code | Cause |
+|---|---|---|
+| `403` | `approval_forbidden` | caller lacks Workspace `manage` |
+| `404` | `workspace_not_found` | target Workspace missing |
+| `409` | `approval_already_pending` | another request is pending |
+| `422` | `approval_payload_invalid` | invalid role, subject, or member |
+| `422` | `approval_team_required` | team sharing without a team |
+| `422` | `approval_target_unsupported` | unsupported target type |
+
+### 13.5 CUI checklist
+
+- Use `POST /v1/approvals` for Team / Specified sharing; do not call
+  `POST /v1/workspaces/{id}/grants` (does not exist).
+- Show a pending approval card while `status=pending`.
+- For Workspace admins, consume the returned `approved` DTO and refresh
+  members immediately.
+- On `approval.approved` / `approval.rejected` / `approval.cancelled` /
+  `approval.expired`, invalidate the Workspace list and members queries.
+- Keep `approval.id` for cancel.

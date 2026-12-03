@@ -187,6 +187,10 @@ func writeError(c *gin.Context, err error) {
 		respond(c, http.StatusNotFound, "approval_not_found", "approval not found")
 	case errors.Is(err, approval.ErrComputerNotFound):
 		respond(c, http.StatusNotFound, "computer_not_found", "computer not found")
+	case errors.Is(err, approval.ErrWorkspaceNotFound):
+		respond(c, http.StatusNotFound, "workspace_not_found", "workspace not found")
+	case errors.Is(err, approval.ErrUnsupportedTarget):
+		respond(c, http.StatusUnprocessableEntity, "approval_target_unsupported", "approval target type is not supported")
 	case errors.Is(err, approval.ErrForbidden):
 		respond(c, http.StatusForbidden, "approval_forbidden", "access denied")
 	case errors.Is(err, approval.ErrAlreadyPending):

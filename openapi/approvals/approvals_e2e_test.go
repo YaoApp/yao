@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yaoapp/gou/model"
 	"github.com/yaoapp/kun/maps"
 	"github.com/yaoapp/yao/e2e/client"
 	"github.com/yaoapp/yao/e2e/env"
@@ -616,4 +617,70 @@ func newRequest(method, url, body string) *http.Request {
 	req, _ := http.NewRequest(method, url, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	return req
+}
+
+func TestE2EApprovalHTTPWorkspace(t *testing.T) {
+	environment := testEnvironment(t)
+	provider, err := oauthService().GetUserProvider()
+	if err != nil {
+		t.Fatal(err)
+	}
+	teamOwner := createUser(t, provider)
+	workspaceOwner := createUser(t, provider)
+	editorID := createUser(t, provider)
+	teamID := createTeam(t, provider, teamOwner)
+	addMember(t, provider, teamID, teamOwner, "team:owner")
+	addMember(t, provider, teamID, workspaceOwner, "team:member")
+	addMember(t, provider, teamID, editorID, "team:member")
+	computerService := computer.New().WithTokens(oauth.OAuth)
+	computer := createComputer(t, computerService, workspaceOwner, teamID)
+	workspaceID := "ws_r43_http_" + fmt.Sprintf("%d", time.Now().UnixNano())
+	mod := model.Select("__yao.workspaces")
+	if mod == nil {
+		t.Fatal("workspaces model unavailable")
+	}
+	if err := mod.Insert(
+		[]string{"id", "name", "description", "scope", "visibility", "computer_id", "remote_id", "status", "position", "pinned", "listed", "metadata", "__yao_created_by", "__yao_team_id"},
+		[][]interface{}{{workspaceID, "R43 HTTP Workspace", "", "team", "private", computer.ID, "", "active", 0, false, true, map[string]any{}, workspaceOwner, teamID}},
+	); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = mod.Delete(workspaceID) })
+
+	ownerToken := loginToken(t, workspaceOwner, teamID)
+	teamOwnerToken := loginToken(t, teamOwner, teamID)
+	ownerClient := client.New(environment.BaseURL)
+	ownerClient.Token = ownerToken
+	teamOwnerClient := client.New(environment.BaseURL)
+	teamOwnerClient.Token = teamOwnerToken
+
+	resp, body, err := ownerClient.PostJSON("/v1/approvals", map[string]any{
+		"target_type": "workspace", "target_id": workspaceID, "request_type": "share", "action": "grant",
+		"payload": map[string]any{
+			"visibility": "members",
+			"members":    []map[string]any{{"subject_type": "user", "subject_id": editorID, "role": "editor"}},
+		},
+	})
+	if err != nil || resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create workspace approval status=%v err=%v body=%s", resp, err, body)
+	}
+	var created approval.ApprovalDTO
+	if err := json.Unmarshal(body, &created); err != nil || created.TargetName != "R43 HTTP Workspace" || created.FlowSlug != "workspace.share" {
+		t.Fatalf("created=%+v err=%v body=%s", created, err, body)
+	}
+	resp, body, err = teamOwnerClient.PostJSON("/v1/approvals/"+created.ID+"/approve", map[string]any{"reason": "ok"})
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("approve status=%v err=%v body=%s", resp, err, body)
+	}
+	row, err := mod.Find(workspaceID, model.QueryParam{})
+	if err != nil || fmt.Sprint(row["visibility"]) != "shared" {
+		t.Fatalf("workspace visibility row=%v err=%v", row, err)
+	}
+	decision, err := grant.New().Authorize(context.Background(), grant.AccessRequest{
+		Subject: grant.Subject{UserID: editorID, TeamID: teamID}, Resource: grant.Resource{Type: grant.ResourceWorkspace, ID: workspaceID},
+		Permissions: []string{"read", "write"},
+	})
+	if err != nil || !decision.Allowed {
+		t.Fatalf("workspace grant=%+v err=%v", decision, err)
+	}
 }

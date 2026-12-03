@@ -24,6 +24,7 @@ type Options struct {
 	Flows     FlowStore
 	Requests  RequestStore
 	Computers ComputerReader
+	Targets   []TargetAdapter
 	Teams     TeamDirectory
 	Grants    GrantWriter
 	Events    EventPublisher
@@ -35,7 +36,8 @@ type Options struct {
 type Service struct {
 	flows     FlowStore
 	requests  RequestStore
-	computers ComputerReader
+	targets   map[string]TargetAdapter
+	computers ComputerReader // legacy repair access
 	teams     TeamDirectory
 	grants    GrantWriter
 	events    EventPublisher
@@ -66,10 +68,21 @@ func NewService(opts Options) *Service {
 	if opts.IDs == nil {
 		opts.IDs = defaultIDs{}
 	}
-	return &Service{
-		flows: opts.Flows, requests: opts.Requests, computers: opts.Computers, teams: opts.Teams,
+	service := &Service{
+		flows: opts.Flows, requests: opts.Requests, targets: map[string]TargetAdapter{}, computers: opts.Computers, teams: opts.Teams,
 		grants: opts.Grants, events: opts.Events, now: opts.Now, ids: opts.IDs,
 	}
+	for _, adapter := range opts.Targets {
+		if adapter != nil && adapter.Type() != "" {
+			service.targets[adapter.Type()] = adapter
+		}
+	}
+	if opts.Computers != nil {
+		if _, exists := service.targets[TargetTypeComputer]; !exists {
+			service.targets[TargetTypeComputer] = NewComputerTargetAdapter(opts.Computers, opts.Teams, opts.Grants)
+		}
+	}
+	return service
 }
 
 // New creates a production service using loaded models.
@@ -100,7 +113,7 @@ func (s *Service) lock(id string) func() {
 	return mutex.Unlock
 }
 
-// Create creates a pending or auto-approved computer.share request.
+// Create creates a pending or auto-approved share request for a target.
 func (s *Service) Create(ctx context.Context, actor Actor, req CreateRequest) (*ApprovalDTO, error) {
 	if err := s.ready(); err != nil {
 		return nil, err
@@ -111,20 +124,24 @@ func (s *Service) Create(ctx context.Context, actor Actor, req CreateRequest) (*
 	if err := validateCreateShape(req); err != nil {
 		return nil, err
 	}
-	computer, err := s.computers.Get(ctx, req.TargetID)
-	if err != nil || computer == nil {
-		return nil, fmt.Errorf("%w: %v", ErrComputerNotFound, err)
+	adapter, err := s.targetAdapter(req.TargetType)
+	if err != nil {
+		return nil, err
 	}
-	if computer.UserID != actor.UserID {
-		return nil, ErrForbidden
+	target, err := adapter.Get(ctx, req.TargetID)
+	if err != nil {
+		return nil, err
 	}
-	if strings.TrimSpace(computer.TeamID) == "" {
+	if target.TeamID() == "" {
 		return nil, ErrTeamRequired
 	}
-	if req.TeamID != "" && req.TeamID != computer.TeamID {
-		return nil, fmt.Errorf("%w: team_id does not match computer", ErrInvalid)
+	if err := adapter.AuthorizeCreate(ctx, actor, target); err != nil {
+		return nil, err
 	}
-	payload, err := validateSharePayload(ctx, s.teams, computer.TeamID, actor.UserID, req.Payload)
+	if req.TeamID != "" && req.TeamID != target.TeamID() {
+		return nil, fmt.Errorf("%w: team_id does not match target", ErrInvalid)
+	}
+	payload, err := adapter.ValidateSharePayload(ctx, actor, target, req.Payload)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +153,7 @@ func (s *Service) Create(ctx context.Context, actor Actor, req CreateRequest) (*
 	if len(existing) > 0 {
 		return nil, ErrAlreadyPending
 	}
-	flow, err := s.flows.ResolveActive(ctx, FlowKey{TargetType: req.TargetType, RequestType: req.RequestType, Action: req.Action}, computer.TeamID)
+	flow, err := s.flows.ResolveActive(ctx, FlowKey{TargetType: req.TargetType, RequestType: req.RequestType, Action: req.Action}, target.TeamID())
 	if err != nil {
 		if errors.Is(err, ErrFlowNotFound) {
 			return nil, ErrFlowNotFound
@@ -151,36 +168,29 @@ func (s *Service) Create(ctx context.Context, actor Actor, req CreateRequest) (*
 		return nil, fmt.Errorf("%w: only single-step flows are supported", ErrApproverUnsupported)
 	}
 	step := flow.Steps[0]
-	resolved, err := resolveStepApprovers(ctx, s.teams, computer.TeamID, step, actor.UserID)
+	resolved, err := resolveStepApprovers(ctx, s.teams, target.TeamID(), step, actor.UserID)
 	if err != nil {
 		return nil, err
 	}
 	if err := validateStepCapacity(step, resolved.Approvers); err != nil {
 		return nil, err
 	}
+	if auto, err := adapter.AutoApprove(ctx, actor, target); err != nil {
+		return nil, err
+	} else if auto {
+		resolved.Auto = true
+	}
 	snapshot := SnapshotFlow(flow)
 	now := s.nowTime()
 	task := &ApprovalRequest{
-		ID:               s.ids.ApprovalID(),
-		TargetType:       req.TargetType,
-		TargetID:         req.TargetID,
-		RequestType:      req.RequestType,
-		Action:           req.Action,
-		Status:           StatusPending,
-		RequestedBy:      actor.UserID,
-		TeamID:           computer.TeamID,
-		CurrentStep:      1,
-		CurrentApprovers: append([]string{}, resolved.Approvers...),
-		Flow:             snapshot,
-		History:          []HistoryEntry{},
-		Payload:          payload,
-		FlowID:           flow.ID,
-		FlowSlug:         flow.Slug,
-		FlowVersion:      flow.Version,
-		Revision:         0,
-		PendingKey:       pendingKey(req.TargetType, req.TargetID, req.RequestType, req.Action),
-		Metadata:         map[string]any{},
-		I18n:             map[string]any{},
+		ID: s.ids.ApprovalID(), TargetType: req.TargetType, TargetID: req.TargetID,
+		RequestType: req.RequestType, Action: req.Action, Status: StatusPending,
+		RequestedBy: actor.UserID, TeamID: target.TeamID(), CurrentStep: 1,
+		CurrentApprovers: append([]string{}, resolved.Approvers...), Flow: snapshot,
+		History: []HistoryEntry{}, Payload: payload, FlowID: flow.ID, FlowSlug: flow.Slug,
+		FlowVersion: flow.Version, Revision: 0,
+		PendingKey: pendingKey(req.TargetType, req.TargetID, req.RequestType, req.Action),
+		Metadata:   map[string]any{}, I18n: map[string]any{},
 	}
 	if flow.ExpiresIn != nil && *flow.ExpiresIn > 0 {
 		expires := now.Add(time.Duration(*flow.ExpiresIn) * time.Second)
@@ -192,6 +202,7 @@ func (s *Service) Create(ctx context.Context, actor Actor, req CreateRequest) (*
 		}
 		return nil, err
 	}
+	name, _ := adapter.Name(ctx, target)
 	if resolved.Auto {
 		if _, err := s.finalize(ctx, task, actor.UserID, true); err != nil {
 			deleteErr := s.requests.Delete(ctx, task.ID)
@@ -206,14 +217,14 @@ func (s *Service) Create(ctx context.Context, actor Actor, req CreateRequest) (*
 		}
 		s.publish(ctx, EventTypeRequested, approved, "")
 		s.publish(ctx, EventTypeApproved, approved, "")
-		return buildDTO(approved, computer.Name), nil
+		return buildDTO(approved, name), nil
 	}
 	created, err := s.requests.Get(ctx, task.ID)
 	if err != nil {
 		return nil, err
 	}
 	s.publish(ctx, EventTypeRequested, created, "")
-	return buildDTO(created, computer.Name), nil
+	return buildDTO(created, name), nil
 }
 
 // Get returns one visible request.
@@ -270,14 +281,9 @@ func (s *Service) List(ctx context.Context, actor Actor, filter RequestFilter) (
 		end = total
 	}
 	pageTasks := visible[start:end]
-	names := s.targetNames(ctx, pageTasks)
 	items := make([]ApprovalDTO, 0, len(pageTasks))
 	for _, task := range pageTasks {
-		targetName := ""
-		if task.TargetType == TargetTypeComputer {
-			targetName = names[task.TargetID]
-		}
-		items = append(items, *buildDTO(task, targetName))
+		items = append(items, *buildDTO(task, s.targetName(ctx, task)))
 	}
 	return commontypes.NewPage(items, total, page.Page, page.PageSize), nil
 }
@@ -482,7 +488,7 @@ func (s *Service) RunSweeper(ctx context.Context, interval time.Duration) {
 }
 
 func (s *Service) ready() error {
-	if s == nil || s.requests == nil || s.flows == nil || s.computers == nil || s.grants == nil {
+	if s == nil || s.requests == nil || s.flows == nil || len(s.targets) == 0 || s.grants == nil {
 		return fmt.Errorf("%w: service is not fully configured", ErrInvalid)
 	}
 	return nil
@@ -510,11 +516,9 @@ func (s *Service) cas(ctx context.Context, task *ApprovalRequest, where RequestW
 
 func (s *Service) finalize(ctx context.Context, task *ApprovalRequest, actorID string, auto bool) (*ApprovalRequest, error) {
 	now := s.nowTime()
-	// 1. Claim finalization without changing status.
 	claimRev := task.Revision + 1
 	affected, err := s.requests.UpdateWhere(ctx, RequestWhere{ID: task.ID, Status: StatusPending, Revision: intPtr(task.Revision), FinalizingAtIsNull: true}, maps.MapStrAny{
-		"finalizing_at": now,
-		"revision":      claimRev,
+		"finalizing_at": now, "revision": claimRev,
 	})
 	if err != nil {
 		return nil, err
@@ -532,62 +536,35 @@ func (s *Service) finalize(ctx context.Context, task *ApprovalRequest, actorID s
 		return nil, ErrConflict
 	}
 	task.Revision = claimRev
-	changes := []grant.Change{}
-	visibilityChanged := false
-	var previousVisibility string
-	computer, err := s.computers.Get(ctx, task.TargetID)
-	if err != nil || computer == nil {
-		s.clearClaimBestEffort(ctx, task, claimRev)
-		return nil, fmt.Errorf("%w: %v", ErrComputerNotFound, err)
-	}
-	if err := s.ensureGrants(ctx, task, computer, &changes); err != nil {
-		rbErr := s.rollbackChanges(ctx, changes, computer, false, "")
-		s.clearClaimBestEffort(ctx, task, claimRev)
-		if rbErr != nil {
-			return nil, rbErr
-		}
-		return nil, err
-	}
-	visibility, err := shareVisibility(task.Payload)
+	adapter, err := s.targetAdapter(task.TargetType)
 	if err != nil {
-		rbErr := s.rollbackChanges(ctx, changes, computer, false, "")
 		s.clearClaimBestEffort(ctx, task, claimRev)
-		if rbErr != nil {
-			return nil, rbErr
-		}
 		return nil, err
 	}
-	previousVisibility = computer.Visibility
-	if visibility != "" && visibility != computer.Visibility {
-		if _, err := s.computers.SetVisibility(ctx, computer.ID, visibility); err != nil {
-			rbErr := s.rollbackChanges(ctx, changes, computer, false, "")
-			s.clearClaimBestEffort(ctx, task, claimRev)
-			if rbErr != nil {
-				return nil, rbErr
-			}
-			return nil, err
-		}
-		visibilityChanged = true
+	target, err := adapter.Get(ctx, task.TargetID)
+	if err != nil {
+		s.clearClaimBestEffort(ctx, task, claimRev)
+		return nil, err
+	}
+	result, err := adapter.FinalizeShare(ctx, task, target, s.grants)
+	if err != nil {
+		s.clearClaimBestEffort(ctx, task, claimRev)
+		return nil, err
 	}
 	step := currentStep(task)
 	entry := HistoryEntry{
 		StepNo: task.CurrentStep, StepName: step.Name, Decision: DecisionApprove,
 		ActorType: ActorTypeUser, ActorID: actorID, At: now, Revision: claimRev + 1, Auto: auto,
+		ActorRole: ActorRoleTeamOwner,
 	}
-	entry.ActorRole = ActorRoleTeamOwner
 	finalRow := maps.MapStrAny{
-		"status":            StatusApproved,
-		"current_approvers": []string{},
-		"history":           append(task.History, entry),
-		"decided_at":        now,
-		"decided_by":        actorID,
-		"finalizing_at":     nil,
-		"pending_key":       nil,
-		"revision":          claimRev + 1,
+		"status": StatusApproved, "current_approvers": []string{},
+		"history": append(task.History, entry), "decided_at": now,
+		"decided_by": actorID, "finalizing_at": nil, "pending_key": nil, "revision": claimRev + 1,
 	}
 	affected, err = s.requests.UpdateWhere(ctx, RequestWhere{ID: task.ID, Status: StatusPending, Revision: intPtr(claimRev), FinalizingAtNotNull: true}, finalRow)
 	if err != nil || affected == 0 {
-		rbErr := s.rollbackChanges(ctx, changes, computer, visibilityChanged, previousVisibility)
+		rbErr := adapter.RollbackShare(ctx, task, target, result)
 		s.clearClaimBestEffort(ctx, task, claimRev)
 		if rbErr != nil {
 			return nil, rbErr
@@ -597,53 +574,7 @@ func (s *Service) finalize(ctx context.Context, task *ApprovalRequest, actorID s
 		}
 		return nil, ErrConflict
 	}
-	// Reload history/decided fields from the database.
-	approved, err := s.requests.Get(ctx, task.ID)
-	if err != nil {
-		return nil, err
-	}
-	return approved, nil
-}
-
-func (s *Service) ensureGrants(ctx context.Context, task *ApprovalRequest, computer *computertypes.Computer, changes *[]grant.Change) error {
-	targets, err := grantTargets(task.Payload, computer)
-	if err != nil {
-		return err
-	}
-	for _, target := range targets {
-		change, err := s.grants.EnsureActive(ctx, grant.GrantInput{
-			ResourceType:      grant.ResourceComputer,
-			ResourceID:        computer.ID,
-			SubjectType:       target.SubjectType,
-			SubjectID:         target.SubjectID,
-			Permissions:       []string{grant.PermissionUse},
-			ApprovalRequestID: task.ID,
-			GrantedBy:         task.RequestedBy,
-			Metadata:          map[string]any{"approval_id": task.ID},
-		})
-		if err != nil {
-			return err
-		}
-		*changes = append(*changes, change)
-	}
-	return nil
-}
-
-func (s *Service) rollbackChanges(ctx context.Context, changes []grant.Change, computer *computertypes.Computer, visibilityChanged bool, previousVisibility string) error {
-	for index := len(changes) - 1; index >= 0; index-- {
-		if err := s.grants.Rollback(ctx, changes[index]); err != nil {
-			return fmt.Errorf("%w: %v", ErrRollbackFailed, err)
-		}
-	}
-	if visibilityChanged && computer != nil {
-		current, err := s.computers.Get(ctx, computer.ID)
-		if err == nil && current != nil && current.Visibility != previousVisibility {
-			if _, err := s.computers.SetVisibility(ctx, computer.ID, previousVisibility); err != nil {
-				return fmt.Errorf("%w: %v", ErrRollbackFailed, err)
-			}
-		}
-	}
-	return nil
+	return s.requests.Get(ctx, task.ID)
 }
 
 func (s *Service) clearClaimBestEffort(ctx context.Context, task *ApprovalRequest, claimRev int) {
@@ -667,24 +598,43 @@ func (s *Service) publish(ctx context.Context, eventType string, task *ApprovalR
 	s.events.Publish(ctx, eventType, eventPayload(task, reason))
 }
 
+func (s *Service) targetAdapter(targetType string) (TargetAdapter, error) {
+	if s == nil {
+		return nil, ErrUnsupportedTarget
+	}
+	adapter := s.targets[targetType]
+	if adapter == nil && targetType == TargetTypeComputer && s.computers != nil {
+		adapter = NewComputerTargetAdapter(s.computers, s.teams, s.grants)
+	}
+	if adapter == nil {
+		return nil, ErrUnsupportedTarget
+	}
+	return adapter, nil
+}
+
 func (s *Service) targetName(ctx context.Context, task *ApprovalRequest) string {
-	if task == nil || task.TargetType != TargetTypeComputer || task.TargetID == "" || s == nil || s.computers == nil {
+	if task == nil {
 		return ""
 	}
-	computer, err := s.computers.Get(ctx, task.TargetID)
-	if err != nil || computer == nil {
+	adapter, err := s.targetAdapter(task.TargetType)
+	if err != nil {
 		return ""
 	}
-	return computer.Name
+	target, err := adapter.Get(ctx, task.TargetID)
+	if err != nil {
+		return ""
+	}
+	name, _ := adapter.Name(ctx, target)
+	return name
 }
 
 func (s *Service) targetNames(ctx context.Context, tasks []*ApprovalRequest) map[string]string {
-	names := make(map[string]string)
+	names := map[string]string{}
 	for _, task := range tasks {
-		if task == nil || task.TargetType != TargetTypeComputer || task.TargetID == "" {
+		if task == nil || task.TargetID == "" {
 			continue
 		}
-		if _, ok := names[task.TargetID]; ok {
+		if _, exists := names[task.TargetID]; exists {
 			continue
 		}
 		names[task.TargetID] = s.targetName(ctx, task)
@@ -747,7 +697,7 @@ func canView(task *ApprovalRequest, actor Actor) bool {
 }
 
 func validateCreateShape(req CreateRequest) error {
-	if req.TargetType != TargetTypeComputer || req.RequestType != RequestTypeShare || req.Action != ActionGrant {
+	if strings.TrimSpace(req.TargetType) == "" || req.RequestType != RequestTypeShare || req.Action != ActionGrant {
 		return fmt.Errorf("%w: unsupported target/request/action", ErrInvalid)
 	}
 	if strings.TrimSpace(req.TargetID) == "" {

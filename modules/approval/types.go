@@ -73,6 +73,7 @@ var (
 	ErrTeamRequired        = errors.New("approval team is required")
 	ErrApproverUnsupported = errors.New("approver type is not supported")
 	ErrComputerNotFound    = errors.New("approval target computer not found")
+	ErrWorkspaceNotFound   = errors.New("approval target workspace not found")
 	ErrPayloadInvalid      = errors.New("approval payload invalid")
 	ErrRollbackFailed      = errors.New("approval finalization rollback failed")
 )

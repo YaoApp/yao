@@ -12,6 +12,9 @@ import (
 // DefaultFlowSlug is the first-phase computer share flow.
 const DefaultFlowSlug = "computer.share"
 
+// DefaultWorkspaceFlowSlug is the workspace share flow.
+const DefaultWorkspaceFlowSlug = "workspace.share"
+
 // DefaultFlowExpiresIn is 24 hours in seconds.
 const DefaultFlowExpiresIn = 86400
 
@@ -20,38 +23,41 @@ func EnsureDefaultFlows(ctx context.Context, store FlowStore) error {
 	if store == nil {
 		return fmt.Errorf("%w: flow store is nil", ErrFlowInvalid)
 	}
-	_, err := store.ResolveActive(ctx, FlowKey{TargetType: TargetTypeComputer, RequestType: RequestTypeShare, Action: ActionGrant}, "")
-	if err == nil {
-		return nil
+	flows := []*Flow{
+		defaultFlow(DefaultFlowSlug, "Computer share", TargetTypeComputer),
+		defaultFlow(DefaultWorkspaceFlowSlug, "Workspace share", TargetTypeWorkspace),
 	}
-	if err != ErrFlowNotFound {
-		return err
+	for _, flow := range flows {
+		_, err := store.ResolveActive(ctx, FlowKey{TargetType: flow.TargetType, RequestType: flow.RequestType, Action: flow.Action}, "")
+		if err == nil {
+			continue
+		}
+		if err != ErrFlowNotFound {
+			return err
+		}
+		expires := DefaultFlowExpiresIn
+		flow.ExpiresIn = &expires
+		flow.ID = NewFlowID()
+		if err := ValidateFlow(flow); err != nil {
+			return err
+		}
+		if err := store.Activate(ctx, flow); err != nil {
+			return err
+		}
 	}
-	expires := DefaultFlowExpiresIn
-	flow := &Flow{
-		ID:          NewFlowID(),
-		Slug:        DefaultFlowSlug,
-		Name:        "Computer share",
-		Version:     1,
-		Status:      FlowStatusActive,
-		TargetType:  TargetTypeComputer,
-		RequestType: RequestTypeShare,
-		Action:      ActionGrant,
-		Scope:       ScopeSystem,
-		TeamID:      "",
+	return nil
+}
+
+func defaultFlow(slug, name, targetType string) *Flow {
+	return &Flow{
+		Slug: slug, Name: name, Version: 1, Status: FlowStatusActive,
+		TargetType: targetType, RequestType: RequestTypeShare, Action: ActionGrant,
+		Scope: ScopeSystem,
 		Steps: []FlowStep{{
-			StepNo:        1,
-			Name:          "Team owner approval",
-			ApproverType:  ApproverTeamOwner,
-			Mode:          ModeAny,
-			RequiredCount: 1,
+			StepNo: 1, Name: "Team owner approval", ApproverType: ApproverTeamOwner,
+			Mode: ModeAny, RequiredCount: 1,
 		}},
-		ExpiresIn: &expires,
 	}
-	if err := ValidateFlow(flow); err != nil {
-		return err
-	}
-	return store.Activate(ctx, flow)
 }
 
 // ValidateFlow validates a flow and its steps.
@@ -81,7 +87,7 @@ func ValidateFlow(flow *Flow) error {
 	default:
 		return fmt.Errorf("%w: invalid scope", ErrFlowInvalid)
 	}
-	if flow.TargetType != TargetTypeComputer || flow.RequestType != RequestTypeShare || flow.Action != ActionGrant {
+	if strings.TrimSpace(flow.TargetType) == "" || flow.RequestType != RequestTypeShare || flow.Action != ActionGrant {
 		return fmt.Errorf("%w: unsupported business key", ErrFlowInvalid)
 	}
 	if flow.ExpiresIn != nil && *flow.ExpiresIn < 0 {

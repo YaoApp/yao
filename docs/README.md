@@ -12,4 +12,4 @@ English: [https://yaoapps.com/en-US/doc](https://yaoapps.com/en-US/doc)
 - [Team invitations](team/invitations.md) — invitation preview, login return, accept, and owner/admin invitation management.
 - [Computer connections](frontend-integration/features/computer-connections.md) — Computer API, Tai transport, node-token handshake, status and lifecycle.
 - [Computer API inventory](frontend-integration/features/computer-api.md) — every Computer and node-token endpoint used by the feature.
-- [Approval API](frontend-integration/features/approval-api.md) — computer-share approval requests, flow resolution, decisions, scopes and errors.
+- [Approval API](frontend-integration/features/approval-api.md) — Computer / Workspace share approval requests, flow resolution, decisions, scopes and errors.

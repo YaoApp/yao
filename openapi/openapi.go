@@ -149,12 +149,12 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 		Reconnector:  cloudReconnector,
 		StatusReader: cloudStatus,
 	})
-	openapi.attachApprovals(group.Group("/approvals"), computerService, grantService)
-
 	workspaceService := workspace.New().
 		WithAccess(openapiworkspaces.NewAccess(grantService, computerService)).
 		WithComputers(computerService).
 		WithRuntime(taipkg.NewWorkspaceRuntime())
+	openapi.attachApprovals(group.Group("/approvals"), computerService, workspaceService, grantService)
+
 	shareService := sharemodule.NewService().
 		WithTokens(openapishare.NewOTPTokenStore()).
 		WithAdmin(func(ctx context.Context, p sharemodule.Principal) bool {

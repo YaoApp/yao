@@ -10,6 +10,7 @@ import (
 	"github.com/yaoapp/yao/modules/approval"
 	"github.com/yaoapp/yao/modules/computer"
 	"github.com/yaoapp/yao/modules/grant"
+	"github.com/yaoapp/yao/modules/workspace"
 	openapiApprovals "github.com/yaoapp/yao/openapi/approvals"
 	"github.com/yaoapp/yao/openapi/oauth"
 	oauthtypes "github.com/yaoapp/yao/openapi/oauth/types"
@@ -47,7 +48,7 @@ func (d *approvalTeamDirectory) IsTeamMember(ctx context.Context, teamID, userID
 	return d.provider.IsTeamMember(ctx, teamID, userID)
 }
 
-func (openapi *OpenAPI) attachApprovals(group *gin.RouterGroup, computerService *computer.Service, grantService *grant.Service) {
+func (openapi *OpenAPI) attachApprovals(group *gin.RouterGroup, computerService *computer.Service, workspaceService *workspace.Service, grantService *grant.Service) {
 	if oauth.OAuth == nil {
 		log.Warn("approval: OAuth service is not initialized")
 		return
@@ -65,6 +66,9 @@ func (openapi *OpenAPI) attachApprovals(group *gin.RouterGroup, computerService 
 		Computers: computerService,
 		Teams:     &approvalTeamDirectory{provider: provider},
 		Grants:    grantService,
+		Targets: []approval.TargetAdapter{
+			approval.NewWorkspaceTargetAdapter(workspaceService, &approvalTeamDirectory{provider: provider}, grantService),
+		},
 	})
 	if err := service.Bootstrap(context.Background()); err != nil {
 		log.Warn("approval: default flow bootstrap failed: %v", err)

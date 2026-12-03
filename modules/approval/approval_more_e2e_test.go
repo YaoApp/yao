@@ -196,7 +196,7 @@ func TestE2ECreateValidationBranches(t *testing.T) {
 	if _, err := service.Create(context.Background(), approval.Actor{UserID: memberID, TeamID: teamID}, approval.CreateRequest{TargetType: "computer", TargetID: "missing", RequestType: "share", Action: "grant", Payload: map[string]any{"visibility": "team"}}); !errors.Is(err, approval.ErrComputerNotFound) {
 		t.Fatalf("missing computer err=%v", err)
 	}
-	if _, err := service.Create(context.Background(), approval.Actor{UserID: memberID, TeamID: teamID}, approval.CreateRequest{TargetType: "vault", TargetID: computer.ID, RequestType: "share", Action: "grant"}); !errors.Is(err, approval.ErrInvalid) {
+	if _, err := service.Create(context.Background(), approval.Actor{UserID: memberID, TeamID: teamID}, approval.CreateRequest{TargetType: "vault", TargetID: computer.ID, RequestType: "share", Action: "grant"}); !errors.Is(err, approval.ErrUnsupportedTarget) {
 		t.Fatalf("bad shape err=%v", err)
 	}
 	if _, err := service.Create(context.Background(), approval.Actor{UserID: memberID, TeamID: teamID}, approval.CreateRequest{TargetType: "computer", TargetID: computer.ID, RequestType: "share", Action: "grant", TeamID: "other", Payload: map[string]any{"visibility": "team"}}); !errors.Is(err, approval.ErrInvalid) {

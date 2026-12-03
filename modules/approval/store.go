@@ -17,12 +17,21 @@ const (
 	requestModelName = "__yao.approval_requests"
 )
 
+type storeModel interface {
+	Get(model.QueryParam) ([]maps.MapStr, error)
+	Find(interface{}, model.QueryParam) (maps.MapStr, error)
+	Insert([]string, [][]interface{}) error
+	Update(interface{}, maps.MapStrAny) error
+	UpdateWhere(model.QueryParam, maps.MapStrAny) (int, error)
+	Delete(interface{}) error
+}
+
 type flowModelStore struct {
-	model *model.Model
+	model storeModel
 	locks sync.Map
 }
 
-type requestModelStore struct{ model *model.Model }
+type requestModelStore struct{ model storeModel }
 
 // NewModelFlowStore returns the production flow store.
 func NewModelFlowStore() FlowStore {

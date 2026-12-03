@@ -29,7 +29,7 @@ func TestValidateFlowCases(t *testing.T) {
 		{"team-empty", func(f *Flow) { f.Scope = "team" }},
 		{"user-scope", func(f *Flow) { f.Scope = "user" }},
 		{"bad-scope", func(f *Flow) { f.Scope = "bad" }},
-		{"bad-target", func(f *Flow) { f.TargetType = "vault" }},
+		{"bad-target", func(f *Flow) { f.TargetType = "" }},
 		{"negative-ttl", func(f *Flow) { v := -1; f.ExpiresIn = &v }},
 		{"empty-steps", func(f *Flow) { f.Steps = nil }},
 		{"step-number", func(f *Flow) { f.Steps[0].StepNo = 2 }},
