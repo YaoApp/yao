@@ -29,9 +29,7 @@ func init() {
 				"DELETE /workspaces/:id/files",
 				"POST /workspaces/:id/files/mkdir",
 				"POST /workspaces/:id/files/rename",
-				"POST /workspaces/:id/files/upload-init",
-				"PUT /workspaces/:id/files/upload-chunk",
-				"POST /workspaces/:id/files/upload-complete",
+				"POST /workspaces/:id/files/upload",
 			},
 		},
 		&acl.ScopeDefinition{
@@ -51,8 +49,7 @@ func init() {
 				"GET /workspaces/:id/files", "GET /workspaces/:id/files/content",
 				"PUT /workspaces/:id/files/content", "DELETE /workspaces/:id/files",
 				"GET /workspaces/:id/files/preview", "POST /workspaces/:id/files/mkdir",
-				"POST /workspaces/:id/files/rename", "POST /workspaces/:id/files/upload-init",
-				"PUT /workspaces/:id/files/upload-chunk", "POST /workspaces/:id/files/upload-complete",
+				"POST /workspaces/:id/files/rename", "POST /workspaces/:id/files/upload",
 			},
 		},
 	)

@@ -27,7 +27,8 @@ type Handler struct {
 
 // Attach registers Workspace routes.
 func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *workspace.Service, grants grant.API, shareService *share.Service) {
-	h := &Handler{Service: service, Grants: grants, ShareService: shareService, Uploads: newUploadManager(64)}
+	h := &Handler{Service: service, Grants: grants, ShareService: shareService, Uploads: newUploadManager()}
+	h.Uploads.abort = h.abortUploadSession
 	group.GET("", oauthSvc.Guard, h.List)
 	group.POST("", oauthSvc.Guard, h.Create)
 	group.POST("/reconcile", oauthSvc.Guard, h.Reconcile)
@@ -52,9 +53,7 @@ func Attach(group *gin.RouterGroup, oauthSvc oauthtypes.OAuth, service *workspac
 	group.POST("/:id/files/mkdir", oauthSvc.Guard, h.Mkdir)
 	group.POST("/:id/files/rename", oauthSvc.Guard, h.Rename)
 	group.GET("/:id/files/preview", oauthSvc.Guard, h.ReadFile)
-	group.POST("/:id/files/upload-init", oauthSvc.Guard, h.UploadInit)
-	group.PUT("/:id/files/upload-chunk", oauthSvc.Guard, h.UploadChunk)
-	group.POST("/:id/files/upload-complete", oauthSvc.Guard, h.UploadComplete)
+	group.POST("/:id/files/upload", oauthSvc.Guard, h.UploadChunk)
 	group.POST("/:id/files/share", oauthSvc.Guard, h.CreateShare)
 	group.DELETE("/:id/files/shares/:share_id", oauthSvc.Guard, h.RevokeShare)
 

@@ -3,10 +3,14 @@
 package workspaces_test
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/url"
@@ -394,31 +398,53 @@ func TestE2EWorkspaceHTTPLifecycle(t *testing.T) {
 		t.Fatalf("generic revoke status=%v err=%v", resp, err)
 	}
 
-	uploadPath := url.QueryEscape("uploaded.txt")
-	resp, body, err = httpClient.PostJSON("/v1/workspaces/"+created.ID+"/files/upload-init?branch=main&path="+uploadPath, nil)
-	if err != nil || resp.StatusCode != http.StatusOK {
-		t.Fatalf("upload init status=%v err=%v body=%s", resp, err, body)
+	uploadPath := "uploaded.txt"
+	oldReq, _ := http.NewRequest(http.MethodPut, environment.BaseURL+"/v1/workspaces/"+created.ID+"/files/content?branch=main&path="+url.QueryEscape(uploadPath), strings.NewReader("old"))
+	oldReq.Header.Set("Authorization", "Bearer "+login.AccessToken)
+	resp, err = http.DefaultClient.Do(oldReq)
+	if err != nil || resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("seed upload target status=%v err=%v", resp, err)
 	}
-	var upload struct {
-		ID string `json:"upload_id"`
+	_ = resp.Body.Close()
+	uploadPayload := []byte("abcdef")
+	sum := sha256.Sum256(uploadPayload)
+	uploadHash := hex.EncodeToString(sum[:])
+	uploadChunk := func(index int, data string, startByte, endByte, total, chunkSize int) {
+		var form bytes.Buffer
+		writer := multipart.NewWriter(&form)
+		_ = writer.WriteField("dzuuid", "dropzone-e2e")
+		_ = writer.WriteField("dzchunkindex", fmt.Sprintf("%d", index))
+		_ = writer.WriteField("dztotalfilesize", fmt.Sprintf("%d", total))
+		_ = writer.WriteField("dzchunksize", fmt.Sprintf("%d", chunkSize))
+		_ = writer.WriteField("dztotalchunkcount", "2")
+		_ = writer.WriteField("dzchunkbyteoffset", fmt.Sprintf("%d", startByte))
+		_ = writer.WriteField("sha256", uploadHash)
+		filePart, _ := writer.CreateFormFile("file", "uploaded.txt")
+		_, _ = filePart.Write([]byte(data))
+		_ = writer.Close()
+		req, _ := http.NewRequest(http.MethodPost, environment.BaseURL+"/v1/workspaces/"+created.ID+"/files/upload?branch=main&path="+url.QueryEscape(uploadPath), &form)
+		req.Header.Set("Authorization", "Bearer "+login.AccessToken)
+		req.Header.Set("Content-Type", writer.FormDataContentType())
+		req.Header.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", startByte, endByte, total))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil || resp.StatusCode != http.StatusOK {
+			body := []byte{}
+			if resp != nil && resp.Body != nil {
+				body, _ = io.ReadAll(resp.Body)
+				_ = resp.Body.Close()
+			}
+			t.Fatalf("dropzone upload chunk %d status=%v err=%v body=%s", index, resp, err, body)
+		}
+		_ = resp.Body.Close()
 	}
-	if err := json.Unmarshal(body, &upload); err != nil || upload.ID == "" {
-		t.Fatalf("upload init body=%s err=%v", body, err)
+	uploadChunk(1, "def", 3, 5, 6, 3)
+	resp, body, err = httpClient.Get("/v1/workspaces/" + created.ID + "/files/content?branch=main&path=" + url.QueryEscape(uploadPath))
+	if err != nil || resp.StatusCode != http.StatusOK || string(body) != "old" {
+		t.Fatalf("old target changed before completion status=%v err=%v body=%s", resp, err, body)
 	}
-	chunkReq, _ := http.NewRequest(http.MethodPut, environment.BaseURL+"/v1/workspaces/"+created.ID+"/files/upload-chunk?upload_id="+url.QueryEscape(upload.ID), strings.NewReader("chunk-data"))
-	chunkReq.Header.Set("Authorization", "Bearer "+login.AccessToken)
-	resp, err = http.DefaultClient.Do(chunkReq)
-	if err != nil || resp.StatusCode != http.StatusOK {
-		t.Fatalf("upload chunk status=%v err=%v", resp, err)
-	}
-	completeReq, _ := http.NewRequest(http.MethodPost, environment.BaseURL+"/v1/workspaces/"+created.ID+"/files/upload-complete?upload_id="+url.QueryEscape(upload.ID), nil)
-	completeReq.Header.Set("Authorization", "Bearer "+login.AccessToken)
-	resp, err = http.DefaultClient.Do(completeReq)
-	if err != nil || resp.StatusCode != http.StatusOK {
-		t.Fatalf("upload complete status=%v err=%v", resp, err)
-	}
-	resp, body, err = httpClient.Get("/v1/workspaces/" + created.ID + "/files/content?branch=main&path=" + uploadPath)
-	if err != nil || resp.StatusCode != http.StatusOK || string(body) != "chunk-data" {
+	uploadChunk(0, "abc", 0, 2, 6, 3)
+	resp, body, err = httpClient.Get("/v1/workspaces/" + created.ID + "/files/content?branch=main&path=" + url.QueryEscape(uploadPath))
+	if err != nil || resp.StatusCode != http.StatusOK || string(body) != "abcdef" {
 		t.Fatalf("uploaded read status=%v err=%v body=%s", resp, err, body)
 	}
 

@@ -342,43 +342,80 @@ DELETE ...?path=src&recursive=true
 
 ---
 
-## 6. Chunked upload
+## 6. Dropzone chunked upload
 
-Use chunked upload when the frontend cannot hold/stream a large file reliably.
+Large files use a Dropzone-compatible multipart chunk protocol. Chunks may
+arrive out of order and are streamed directly to Tai; Yao does not buffer the
+complete file.
 
-| Method | Path | Body |
-|---|---|---|
-| `POST` | `/v1/workspaces/{id}/files/upload-init?branch=main&path=big.bin` | none |
-| `PUT` | `/v1/workspaces/{id}/files/upload-chunk?upload_id=...` | raw binary chunk |
-| `POST` | `/v1/workspaces/{id}/files/upload-complete?upload_id=...` | none |
-
-Send chunks with `Content-Type: application/octet-stream` and do not wrap them in multipart.
-
-`upload-init` response:
-
-```json
-{"upload_id": "up_..."}
+```http
+POST /v1/workspaces/{id}/files/upload?branch=main&path=big.zip
+Content-Type: multipart/form-data; boundary=...
+Content-Range: bytes 0-8388607/104857600
 ```
 
-`upload-chunk` response:
+Multipart fields:
+
+| Field | Meaning |
+|---|---|
+| `file` | chunk bytes |
+| `dzuuid` | client-generated upload UUID |
+| `dzchunkindex` | zero-based chunk index |
+| `dztotalfilesize` | complete file size in bytes |
+| `dzchunksize` | chunk size |
+| `dztotalchunkcount` | total number of chunks |
+| `dzchunkbyteoffset` | byte offset of this chunk |
+| `sha256` | lowercase SHA-256 of the complete file; required on the final chunk |
+
+Response while uploading:
 
 ```json
-{"status": "chunk_received"}
+{
+  "dzuuid": "8b1c...",
+  "dzchunkindex": 2,
+  "received": 25165824,
+  "total": 104857600,
+  "status": "uploading"
+}
 ```
 
-`upload-complete` response:
+Response after the final chunk is committed:
 
 ```json
-{"status": "completed"}
+{
+  "dzuuid": "8b1c...",
+  "status": "completed",
+  "path": "big.zip",
+  "size": 104857600
+}
 ```
 
-Operational limits:
+Rules:
 
-- upload state is process-local LRU;
-- idle uploads expire after 60 seconds;
-- maximum upload size is 2 GiB;
-- a multi-instance deployment needs sticky sessions or a shared upload store (not provided in the first version);
-- `upload_id` is opaque and bound to the current user; do not log or share it.
+- `dzchunksize` and the actual `file` size must each be at most 16 MiB;
+- total file size must be at most 4 GiB;
+- `Content-Range` must match `dzchunkbyteoffset` and the chunk bytes;
+- the same `dzuuid + dzchunkindex` is idempotent while the upload is active;
+- conflicting metadata or chunk content returns `409`;
+- chunk state expires after 15 minutes of inactivity;
+- incomplete uploads are never visible in Files;
+- the target file is replaced only after all chunks and the SHA-256 validate;
+- use `multipart/form-data`; `file` is the default Dropzone file field name.
+
+CUI computes progress locally from completed chunks plus the current XHR
+`upload.onprogress`; no server progress endpoint is required. Cancel only
+stops sending remaining chunks; the server aborts/cleans unfinished state.
+
+Error statuses:
+
+| HTTP | Code |
+|---|---|
+| `400` | `invalid_request` — malformed Dropzone fields / Content-Range / chunk >16 MiB |
+| `403` | `workspace_forbidden` |
+| `404` | `upload_not_found` |
+| `409` | `upload_conflict` / `upload_completed` |
+| `413` | `upload_too_large` |
+| `422` | `upload_incomplete` / `upload_invalid` |
 
 ---
 
@@ -491,7 +528,7 @@ GET /v1/workspaces?computer_id=cmp_...&page=1&page_size=1
 ```
 
 6. **File APIs use `branch` query**, not `branch` path segments.
-7. **Large files:** use chunked upload; set a unique upload_id per file and do not parallelize chunks for one upload.
+7. **Large files:** use Dropzone multipart chunks with one `dzuuid` per file; chunks may arrive out of order and the final chunk must include `sha256`.
 8. **CUI display:** `main` should normally be the default branch; session branches should be grouped/labeled by the session ID. Branch display policy is a frontend concern; deletion protection is backend-enforced.
 
 ---
@@ -505,9 +542,7 @@ GET  /v1/workspaces/{id}
 GET  /v1/workspaces/{id}/branches
 GET  /v1/workspaces/{id}/files?branch=main&path=
 PUT  /v1/workspaces/{id}/files/content?branch=main&path=...
-POST /v1/workspaces/{id}/files/upload-init
-PUT  /v1/workspaces/{id}/files/upload-chunk
-POST /v1/workspaces/{id}/files/upload-complete
+POST /v1/workspaces/{id}/files/upload
 POST /v1/workspaces/{id}/branches
 POST /v1/workspaces/{id}/branches/{name}/commit
 POST /v1/workspaces/{id}/merge
