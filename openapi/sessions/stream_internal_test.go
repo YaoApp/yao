@@ -3,6 +3,7 @@ package sessions
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -24,6 +25,7 @@ type fullLive struct {
 	motion  chan *taiwstypes.MotionFrame
 	calls   map[string]int
 	done    chan struct{}
+	started *taiwstypes.RealtimeStartedData
 }
 
 func newFullLive() *fullLive {
@@ -55,6 +57,21 @@ func (f *fullLive) RecvEvent() (*taiwstypes.SessionMsg, error) {
 		return nil, fmt.Errorf("closed")
 	}
 	return msg, nil
+}
+func (f *fullLive) LastRealtimeStarted() (*taiwstypes.RealtimeStartedData, bool) {
+	if f.started == nil {
+		return nil, false
+	}
+	copy := *f.started
+	return &copy, true
+}
+func (f *fullLive) UpdateSession(context.Context, *taiwstypes.SessionUpdateOptions) error {
+	f.calls["update_session"]++
+	return nil
+}
+func (f *fullLive) SetConfigOption(string, *taiwstypes.ConfigOptionValue) error {
+	f.calls["set_config_option"]++
+	return nil
 }
 func (f *fullLive) StartRealtime(*taiwstypes.RealtimeRequest) error {
 	f.calls["start_realtime"]++
@@ -121,6 +138,9 @@ func newStreamFixture(t *testing.T) *streamFixture {
 		IDs:         func() string { seq++; return fmt.Sprintf("sess_%d", seq) },
 		Now:         func() time.Time { return time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC) },
 		ResolveNode: func(context.Context, session.Principal, string) (string, error) { return "node", nil },
+		ResolveLLM: func(context.Context, session.Principal, string, string) ([]byte, error) {
+			return []byte(`{"primary":{"model":"m"}}`), nil
+		},
 	})
 	item, err := service.Create(context.Background(), session.Principal{UserID: "u1", TeamID: "t1"}, session.CreateRequest{ComputerID: "c", WorkspaceID: "w"})
 	if err != nil {
@@ -131,6 +151,7 @@ func newStreamFixture(t *testing.T) *streamFixture {
 	guard := func(c *gin.Context) { c.Set("__user_id", "u1"); c.Set("__team_id", "t1"); c.Next() }
 	AttachStreams(group, guard, service)
 	AttachBranches(group, guard, service, fakeBranches{})
+	Attach(group, guard, service)
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)
 	return &streamFixture{service: service, store: store, live: live, server: server, id: item.SessionID}
@@ -169,6 +190,10 @@ type fakeBranches struct{}
 func (fakeBranches) List(context.Context, session.Principal, string) ([]BranchDTO, error) {
 	return []BranchDTO{{Name: "main", Head: "x"}}, nil
 }
+func (fakeBranches) Get(context.Context, session.Principal, string, string) (*BranchDTO, error) {
+	return &BranchDTO{Name: "feature", Head: "x"}, nil
+}
+func (fakeBranches) Delete(context.Context, session.Principal, string, string) error { return nil }
 func (fakeBranches) Create(context.Context, session.Principal, string, string, string) error {
 	return nil
 }
@@ -194,6 +219,9 @@ func TestControlFrames(t *testing.T) {
 	writeFrame(t, conn, "audio_clear", nil)
 	writeFrame(t, conn, "audio_interrupt", nil)
 	writeFrame(t, conn, "response_create", nil)
+	f.live.started = &taiwstypes.RealtimeStartedData{Capabilities: []byte(`{"audio":true}`), AudioChannelID: 1, MotionChannelID: 2}
+	writeFrame(t, conn, "update_session", map[string]any{"model": "m"})
+	writeFrame(t, conn, "set_config_option", map[string]any{"configId": "model", "value": map[string]any{"type": "id", "value": "m"}})
 	writeFrame(t, conn, "start_realtime", map[string]any{"model": "x"})
 	writeFrame(t, conn, "stop_realtime", nil)
 	writeFrame(t, conn, "cancel", nil)
@@ -205,7 +233,7 @@ func TestControlFrames(t *testing.T) {
 	writeFrame(t, conn, "resolve_elicitation", map[string]any{})
 	writeFrame(t, conn, "update_queue", map[string]any{"action": "clear"})
 	time.Sleep(100 * time.Millisecond)
-	for _, key := range []string{"prompt", "followup", "steer", "permission", "elicitation", "queue", "update_realtime", "audio_commit", "audio_clear", "audio_interrupt", "response_create", "start_realtime", "stop_realtime", "cancel"} {
+	for _, key := range []string{"prompt", "followup", "steer", "permission", "elicitation", "queue", "update_realtime", "audio_commit", "audio_clear", "audio_interrupt", "response_create", "start_realtime", "stop_realtime", "cancel", "update_session", "set_config_option"} {
 		if f.live.calls[key] == 0 {
 			t.Fatalf("missing call %s: %+v", key, f.live.calls)
 		}
@@ -326,6 +354,16 @@ func TestBranchRoutes(t *testing.T) {
 		t.Fatalf("branch create status=%v err=%v", resp, err)
 	}
 	_ = resp.Body.Close()
+	resp, err = http.Get(f.server.URL + "/v1/sessions/" + f.id + "/branches/feature")
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("branch get status=%v err=%v", resp, err)
+	}
+	_ = resp.Body.Close()
+	req, _ = http.NewRequest(http.MethodDelete, f.server.URL+"/v1/sessions/"+f.id+"/branches/feature", nil)
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil || resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("branch delete status=%v err=%v", resp, err)
+	}
 }
 
 func TestStreamHelperBranches(t *testing.T) {
@@ -425,6 +463,12 @@ type errBranches struct{}
 func (errBranches) List(context.Context, session.Principal, string) ([]BranchDTO, error) {
 	return nil, fmt.Errorf("list")
 }
+func (errBranches) Get(context.Context, session.Principal, string, string) (*BranchDTO, error) {
+	return nil, fmt.Errorf("get")
+}
+func (errBranches) Delete(context.Context, session.Principal, string, string) error {
+	return fmt.Errorf("delete")
+}
 func (errBranches) Create(context.Context, session.Principal, string, string, string) error {
 	return fmt.Errorf("create")
 }
@@ -518,5 +562,179 @@ func TestRealtimeStoppedRelay(t *testing.T) {
 	f.live.actions <- &taiwstypes.SessionMsg{Kind: "realtime.stopped", Data: []byte(`{}`)}
 	if frame := readFrame(t, conn); frame["kind"] != "realtime.stopped" {
 		t.Fatalf("stopped frame=%+v", frame)
+	}
+}
+
+func TestRealtimeStartedCarriesSDKPayload(t *testing.T) {
+	f := newStreamFixture(t)
+	f.live.started = &taiwstypes.RealtimeStartedData{Capabilities: []byte(`{"audio":true,"motion":true}`), AudioChannelID: 7, MotionChannelID: 9}
+	conn := f.dial(t, "ctrl")
+	writeFrame(t, conn, "start_realtime", map[string]any{"providers": map[string]any{"primary": map[string]any{"provider_id": "openai", "model": "x"}}})
+	frame := readFrame(t, conn)
+	if frame["kind"] != "realtime.started" {
+		t.Fatalf("frame=%+v", frame)
+	}
+	data, _ := frame["data"].(map[string]any)
+	if data["audio_channel_id"] != float64(7) || data["motion_channel_id"] != float64(9) {
+		t.Fatalf("data=%+v", data)
+	}
+	if f.store.realtimeFields["capabilities"] == nil {
+		t.Fatalf("capabilities not persisted: %+v", f.store.realtimeFields)
+	}
+}
+
+func TestDataTitleUpdateAndRealtimeTasks(t *testing.T) {
+	f := newStreamFixture(t)
+	dataConn := f.dial(t, "data")
+	f.live.events <- &taiwstypes.SessionMsg{Seq: 1, Kind: "session_info_update", Data: []byte(`{"title":"Agent Title"}`)}
+	readFrame(t, dataConn)
+	time.Sleep(50 * time.Millisecond)
+	if f.store.sessions[f.id].Title != "Agent Title" {
+		t.Fatalf("title=%q", f.store.sessions[f.id].Title)
+	}
+	_ = dataConn.Close()
+
+	if err := f.service.UpsertRealtimeTask(context.Background(), session.Principal{UserID: "u1"}, f.id, session.RealtimeTask{TaskID: "task-1", Status: "running"}); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.Get(f.server.URL + "/v1/sessions/" + f.id + "/realtime/tasks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("tasks status=%d", resp.StatusCode)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	if !strings.Contains(string(body), "task-1") {
+		t.Fatalf("tasks body=%s", body)
+	}
+}
+
+func TestSessionSettingsHistoryRoutes(t *testing.T) {
+	f := newStreamFixture(t)
+	// PATCH model on a running Session reaches the live updater.
+	req, _ := http.NewRequest(http.MethodPatch, f.server.URL+"/v1/sessions/"+f.id, strings.NewReader(`{"model":"gpt-4o-mini"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("patch=%d", resp.StatusCode)
+	}
+	_ = resp.Body.Close()
+	if f.live.calls["update_session"] == 0 {
+		t.Fatal("runtime update not called")
+	}
+
+	// in-flight turn is visible via include=running.
+	if _, err := f.service.BeginTurn(context.Background(), session.Principal{UserID: "u1"}, f.id, map[string]any{"message": "hi"}); err != nil {
+		t.Fatal(err)
+	}
+	resp, err = http.Get(f.server.URL + "/v1/sessions/" + f.id + "/turns?include=running")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if !strings.Contains(string(body), "running") {
+		t.Fatalf("turns=%s", body)
+	}
+
+	// Message page has real pagination metadata.
+	f.store.turns[f.id] = []*session.Turn{
+		{TurnID: "t1", SessionID: f.id, Status: session.TurnStatusCompleted, Events: []session.Event{{Kind: "agent_message", Data: map[string]any{"messageId": "m1", "content": []any{map[string]any{"type": "text", "text": "one"}}}}}},
+		{TurnID: "t2", SessionID: f.id, Status: session.TurnStatusCompleted, Events: []session.Event{{Kind: "agent_message", Data: map[string]any{"messageId": "m2", "content": []any{map[string]any{"type": "text", "text": "two"}}}}}},
+	}
+	resp, err = http.Get(f.server.URL + "/v1/sessions/" + f.id + "/messages?limit=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ = io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if !strings.Contains(string(body), `"has_more":true`) {
+		t.Fatalf("messages=%s", body)
+	}
+}
+
+func TestPersistRealtimeTasksAndBranchesErrors(t *testing.T) {
+	f := newStreamFixture(t)
+	handler := &streamHandler{service: f.service, ctrl: map[string]bool{}, data: map[string]bool{}, realtimeText: map[string]string{}, realtimeEmotion: map[string]any{}}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest("GET", "/", nil)
+	c.Set("__user_id", "u1")
+	c.Params = gin.Params{{Key: "session_id", Value: f.id}}
+	handler.persistRealtimeEvent(c, "realtime.task_start", map[string]any{"task_id": "t1", "source": "realtime", "instruction": "do"})
+	handler.persistRealtimeEvent(c, "realtime.task_end", map[string]any{"task_id": "t1", "status": "complete"})
+	handler.persistRealtimeEvent(c, "realtime.task_cancel", map[string]any{"task_id": "t2", "reason": "cancel"})
+	if len(f.store.tasks) < 2 {
+		t.Fatalf("tasks=%+v", f.store.tasks)
+	}
+
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	group := router.Group("/v1/sessions")
+	guard := func(c *gin.Context) { c.Set("__user_id", "u1"); c.Next() }
+	AttachBranches(group, guard, f.service, errBranches{})
+	srv := httptest.NewServer(router)
+	defer srv.Close()
+	for _, path := range []string{"/v1/sessions/" + f.id + "/branches/feature", "/v1/sessions/" + f.id + "/realtime/tasks"} {
+		resp, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path == "/v1/sessions/"+f.id+"/branches/feature" && resp.StatusCode == http.StatusOK {
+			t.Fatalf("branch get should fail")
+		}
+		_ = resp.Body.Close()
+	}
+}
+
+func TestRenderTranscriptAndRealtimeEventRecord(t *testing.T) {
+	f := newStreamFixture(t)
+	handler := &streamHandler{service: f.service, ctrl: map[string]bool{}, data: map[string]bool{}, realtimeText: map[string]string{}, realtimeEmotion: map[string]any{}}
+	handler.recordRenderEvent(f.id, taiwstypes.RenderEvent{Type: "transcript.delta", Content: "hel"})
+	handler.recordRenderEvent(f.id, taiwstypes.RenderEvent{Type: "transcript.delta", Content: "lo"})
+	handler.recordRenderEvent(f.id, taiwstypes.RenderEvent{Type: "emotion", State: "speaking", Emotion: "happy", Intensity: 2})
+	if text, emotion := handler.takeRealtimeTranscript(f.id); text != "hello" || emotion["emotion"] != "happy" {
+		t.Fatalf("text=%q emotion=%+v", text, emotion)
+	}
+}
+
+func TestBranchAndTaskHandlerAuthBranches(t *testing.T) {
+	f := newStreamFixture(t)
+	bh := &branchHandler{service: f.service, branches: fakeBranches{}}
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest("GET", "/", nil)
+	c.Params = gin.Params{{Key: "session_id", Value: f.id}}
+	bh.Get(c)
+	bh.Delete(c)
+	c2, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c2.Request = httptest.NewRequest("GET", "/", nil)
+	c2.Set("__user_id", "u1")
+	c2.Params = gin.Params{{Key: "session_id", Value: "missing"}}
+	bh.Get(c2)
+	bh.Delete(c2)
+	h := &Handler{Service: f.service}
+	c3, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c3.Request = httptest.NewRequest("GET", "/", nil)
+	c3.Params = gin.Params{{Key: "session_id", Value: f.id}}
+	h.RealtimeTasks(c3)
+	c4, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c4.Request = httptest.NewRequest("GET", "/", nil)
+	c4.Set("__user_id", "u1")
+	c4.Params = gin.Params{{Key: "session_id", Value: "missing"}}
+	h.RealtimeTasks(c4)
+}
+
+func TestRenderEventRecordBranches(t *testing.T) {
+	f := newStreamFixture(t)
+	h := &streamHandler{realtimeText: map[string]string{}, realtimeEmotion: map[string]any{}}
+	h.recordRenderEvent(f.id, taiwstypes.RenderEvent{Type: "transcript.done", Transcript: "done"})
+	h.recordRenderEvent(f.id, taiwstypes.RenderEvent{Type: "input_transcript.done", Transcript: "input"})
+	h.recordRenderEvent(f.id, taiwstypes.RenderEvent{Type: "emotion", State: "idle", Emotion: "neutral", Intensity: 1})
+	if text, _ := h.takeRealtimeTranscript(f.id); text != "input" {
+		t.Fatalf("text=%q", text)
 	}
 }

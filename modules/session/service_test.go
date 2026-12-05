@@ -18,6 +18,7 @@ type fakeStore struct {
 	realtime       *RealtimeSession
 	realtimeFields map[string]any
 	snapshot       *RealtimeSnapshot
+	tasks          []*RealtimeTask
 }
 
 func newFakeStore() *fakeStore {
@@ -93,8 +94,20 @@ func (f *fakeStore) CreateTurn(_ context.Context, turn *Turn) error {
 	return nil
 }
 func (f *fakeStore) ListTurns(_ context.Context, id string, filter TurnFilter) ([]*Turn, int, error) {
-	turns := f.turns[id]
-	return turns, len(turns), nil
+	turns := append([]*Turn(nil), f.turns[id]...)
+	if filter.Before != "" {
+		for i, turn := range turns {
+			if turn.TurnID == filter.Before {
+				turns = turns[:i]
+				break
+			}
+		}
+	}
+	total := len(turns)
+	if filter.Limit > 0 && len(turns) > filter.Limit {
+		turns = turns[:filter.Limit]
+	}
+	return turns, total, nil
 }
 func (f *fakeStore) CreateRealtime(_ context.Context, item *RealtimeSession) error {
 	f.realtime = item
@@ -107,6 +120,13 @@ func (f *fakeStore) UpdateRealtime(_ context.Context, id string, fields map[stri
 func (f *fakeStore) CreateRealtimeSnapshot(_ context.Context, item *RealtimeSnapshot) error {
 	f.snapshot = item
 	return nil
+}
+func (f *fakeStore) UpsertRealtimeTask(_ context.Context, item *RealtimeTask) error {
+	f.tasks = append(f.tasks, item)
+	return nil
+}
+func (f *fakeStore) ListRealtimeTasks(_ context.Context, _ string) ([]*RealtimeTask, error) {
+	return f.tasks, nil
 }
 func (f *fakeStore) GetTurn(_ context.Context, sid, tid string) (*Turn, error) {
 	for _, turn := range f.turns[sid] {
@@ -516,5 +536,119 @@ func TestNewIDLength(t *testing.T) {
 	id := newID()
 	if len(id) != 32 || !strings.HasPrefix(id, "sess_") {
 		t.Fatalf("id=%q len=%d", id, len(id))
+	}
+}
+
+type captureEvents struct{ events []string }
+
+func (c *captureEvents) Publish(_ context.Context, typ string, _ any) {
+	c.events = append(c.events, typ)
+}
+
+func TestServiceUpdateSettingsAndEvents(t *testing.T) {
+	store := newFakeStore()
+	rt := &fakeRuntime{live: &fakeLive{}}
+	events := &captureEvents{}
+	svc := NewService(Options{Store: store, Runtime: rt, Events: events,
+		Now:         func() time.Time { return time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC) },
+		IDs:         func() string { return "sess_" + fmt.Sprint(len(store.sessions)+1) },
+		ResolveNode: func(context.Context, Principal, string) (string, error) { return "node", nil },
+		ResolveLLM: func(context.Context, Principal, string, string) ([]byte, error) {
+			return []byte(`{"primary":{"model":"m"}}`), nil
+		},
+	})
+	p := Principal{UserID: "u"}
+	item, err := svc.Create(context.Background(), p, CreateRequest{ComputerID: "c", WorkspaceID: "w", Model: "m"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, effort := "deepseek-flash", "high"
+	if _, err := svc.Update(context.Background(), p, item.SessionID, UpdateRequest{Model: &model, Effort: &effort}); err != nil {
+		t.Fatalf("update model=%v", err)
+	}
+	if item.Model != "deepseek-flash" || item.Effort != "high" {
+		t.Fatalf("item=%+v", item)
+	}
+	lifetime := "persist"
+	if _, err := svc.Update(context.Background(), p, item.SessionID, UpdateRequest{Lifetime: &lifetime}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("running lifetime err=%v", err)
+	}
+	item.Status = StatusCompleted
+	store.sessions[item.SessionID].Status = StatusCompleted
+	if _, err := svc.Update(context.Background(), p, item.SessionID, UpdateRequest{Lifetime: &lifetime, Agent: newString("a"), Approval: newString("writes")}); err != nil {
+		t.Fatalf("idle settings=%v", err)
+	}
+	if item.Lifetime != "persist" || item.Agent != "a" || item.Approval != "writes" {
+		t.Fatalf("item=%+v", item)
+	}
+	if err := svc.UpdateTitle(context.Background(), item.SessionID, "new title"); err != nil {
+		t.Fatal(err)
+	}
+	if item.Title != "new title" {
+		t.Fatalf("title=%q", item.Title)
+	}
+	if len(events.events) == 0 {
+		t.Fatal("no events captured")
+	}
+}
+
+func newString(v string) *string { return &v }
+
+func TestServiceIncludeRunningAndMessagePage(t *testing.T) {
+	store := newFakeStore()
+	svc := newTestService(store, &fakeRuntime{live: &fakeLive{}})
+	p := Principal{UserID: "u"}
+	item, _ := svc.Create(context.Background(), p, CreateRequest{ComputerID: "c", WorkspaceID: "w"})
+	if _, err := svc.BeginTurn(context.Background(), p, item.SessionID, map[string]any{"message": "hi"}); err != nil {
+		t.Fatal(err)
+	}
+	turns, _, err := svc.ListTurns(context.Background(), item.SessionID, TurnFilter{IncludeRunning: true})
+	if err != nil || len(turns) != 1 || turns[0].Status != TurnStatusRunning {
+		t.Fatalf("turns=%+v err=%v", turns, err)
+	}
+	store.turns[item.SessionID] = []*Turn{{TurnID: "t1", SessionID: item.SessionID, Status: TurnStatusCompleted, Events: []Event{{Kind: "agent_message_chunk", Seq: 1, Data: map[string]any{"messageId": "m1", "content": map[string]any{"text": "hi"}}}}}}
+	page, err := svc.MessagesPage(context.Background(), item.SessionID, 1, "")
+	if err != nil || len(page.Messages) != 1 || page.LastSeq != 1 {
+		t.Fatalf("page=%+v err=%v", page, err)
+	}
+}
+
+func TestServiceRealtimeTasks(t *testing.T) {
+	store := newFakeStore()
+	svc := newTestService(store, &fakeRuntime{live: &fakeLive{}})
+	p := Principal{UserID: "u"}
+	item, _ := svc.Create(context.Background(), p, CreateRequest{ComputerID: "c", WorkspaceID: "w"})
+	if err := svc.UpsertRealtimeTask(context.Background(), p, item.SessionID, RealtimeTask{TaskID: "task1", Status: "running"}); err != nil {
+		t.Fatal(err)
+	}
+	tasks, err := svc.ListRealtimeTasks(context.Background(), p, item.SessionID)
+	if err != nil || len(tasks) != 1 || tasks[0].TaskID != "task1" {
+		t.Fatalf("tasks=%+v err=%v", tasks, err)
+	}
+	if err := svc.UpsertRealtimeTask(context.Background(), p, "missing", RealtimeTask{TaskID: "x"}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing task=%v", err)
+	}
+}
+
+func TestServiceSmallBranches(t *testing.T) {
+	store := newFakeStore()
+	live := &fakeLive{}
+	rt := &fakeRuntime{live: live}
+	svc := NewService(Options{Store: store, Runtime: rt, Now: func() time.Time { return time.Unix(0, 0) },
+		IDs: func() string { return "sess_x" }, ResolveNode: func(context.Context, Principal, string) (string, error) { return "n", nil },
+		ResolveLLM: func(context.Context, Principal, string, string) ([]byte, error) { return []byte(`{}`), nil },
+	})
+	if svc.Now().Unix() != 0 {
+		t.Fatal("now")
+	}
+	if stringValueOr("a", nil) != "a" || stringValueOr("a", newString("b")) != "b" {
+		t.Fatal("stringValueOr")
+	}
+	p := Principal{UserID: "u"}
+	item, _ := svc.Create(context.Background(), p, CreateRequest{ComputerID: "c", WorkspaceID: "w"})
+	model := "m"
+	svc.live = map[string]LiveSession{}
+	if _, err := svc.Update(context.Background(), p, item.SessionID, UpdateRequest{Model: &model}); err != nil {
+		t.Fatal(err)
 	}
 }

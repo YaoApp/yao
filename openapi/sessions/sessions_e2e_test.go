@@ -275,6 +275,10 @@ func TestE2ESessionHTTPLifecycle(t *testing.T) {
 				t.Fatalf("realtime error: %+v", frame)
 			}
 			if frame["kind"] == "realtime.started" {
+				data, _ := frame["data"].(map[string]any)
+				if data["audio_channel_id"] == nil {
+					t.Fatalf("realtime.started missing audio_channel_id: %+v", frame)
+				}
 				started = true
 			}
 		}

@@ -129,6 +129,17 @@ func eventAllowed(auth *process.AuthorizedInfo, ev *eventtypes.Event) bool {
 			return true
 		}
 		return auth.TeamID != "" && m["__yao_team_id"] == auth.TeamID
+	case strings.HasPrefix(ev.Type, "session."):
+		if auth.UserID == "" {
+			return false
+		}
+		if m["__yao_created_by"] == auth.UserID {
+			return true
+		}
+		if auth.TeamID != "" && m["__yao_team_id"] == auth.TeamID {
+			return true
+		}
+		return strings.Contains(auth.Scope, "chat:sessions:read:all")
 	default:
 		return false
 	}

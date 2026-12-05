@@ -12,7 +12,9 @@ chat:sessions:read:all:
     - GET /sessions/:session_id/turns
     - GET /sessions/:session_id/turns/:turn_id
     - GET /sessions/:session_id/messages
+    - GET /sessions/:session_id/realtime/tasks
     - GET /sessions/:session_id/branches
+    - GET /sessions/:session_id/branches/:name
     - GET /sessions/:session_id/ctrl
     - GET /sessions/:session_id/data
     - GET /sessions/:session_id/audio
@@ -28,7 +30,9 @@ chat:sessions:read:own:
     - GET /sessions/:session_id/turns
     - GET /sessions/:session_id/turns/:turn_id
     - GET /sessions/:session_id/messages
+    - GET /sessions/:session_id/realtime/tasks
     - GET /sessions/:session_id/branches
+    - GET /sessions/:session_id/branches/:name
     - GET /sessions/:session_id/ctrl
     - GET /sessions/:session_id/data
     - GET /sessions/:session_id/audio
@@ -44,7 +48,9 @@ chat:sessions:read:team:
     - GET /sessions/:session_id/turns
     - GET /sessions/:session_id/turns/:turn_id
     - GET /sessions/:session_id/messages
+    - GET /sessions/:session_id/realtime/tasks
     - GET /sessions/:session_id/branches
+    - GET /sessions/:session_id/branches/:name
     - GET /sessions/:session_id/ctrl
     - GET /sessions/:session_id/data
     - GET /sessions/:session_id/audio
@@ -87,15 +93,18 @@ chat:sessions:delete:all:
   description: "Delete all chat sessions"
   endpoints:
     - DELETE /sessions/:session_id
+    - DELETE /sessions/:session_id/branches/:name
 
 chat:sessions:delete:own:
   owner: true
   description: "Delete own chat sessions"
   endpoints:
     - DELETE /sessions/:session_id
+    - DELETE /sessions/:session_id/branches/:name
 
 chat:sessions:delete:team:
   team: true
   description: "Delete team chat sessions"
   endpoints:
     - DELETE /sessions/:session_id
+    - DELETE /sessions/:session_id/branches/:name

@@ -19,7 +19,9 @@ type BranchDTO struct {
 // BranchProvider exposes workspace branch operations needed by Session.
 type BranchProvider interface {
 	List(ctx context.Context, p session.Principal, workspaceID string) ([]BranchDTO, error)
+	Get(ctx context.Context, p session.Principal, workspaceID, name string) (*BranchDTO, error)
 	Create(ctx context.Context, p session.Principal, workspaceID, name, from string) error
+	Delete(ctx context.Context, p session.Principal, workspaceID, name string) error
 }
 
 // AttachBranches registers Session branch routes.
@@ -30,6 +32,8 @@ func AttachBranches(group *gin.RouterGroup, guard gin.HandlerFunc, service *sess
 	h := &branchHandler{service: service, branches: branches}
 	group.GET("/:session_id/branches", guard, h.List)
 	group.POST("/:session_id/branches", guard, h.Create)
+	group.GET("/:session_id/branches/:name", guard, h.Get)
+	group.DELETE("/:session_id/branches/:name", guard, h.Delete)
 }
 
 type branchHandler struct {
@@ -95,3 +99,33 @@ var errBranchName = branchError("invalid branch name")
 type branchError string
 
 func (e branchError) Error() string { return string(e) }
+
+func (h *branchHandler) Get(c *gin.Context) {
+	item, p, ok := h.session(c)
+	if !ok {
+		return
+	}
+	branch, err := h.branches.Get(c.Request.Context(), p, item.WorkspaceID, c.Param("name"))
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	response.RespondWithSuccess(c, http.StatusOK, branch)
+}
+
+func (h *branchHandler) Delete(c *gin.Context) {
+	item, p, ok := h.session(c)
+	if !ok {
+		return
+	}
+	name := c.Param("name")
+	if name == item.SessionID || name == "main" {
+		badRequest(c, errBranchName)
+		return
+	}
+	if err := h.branches.Delete(c.Request.Context(), p, item.WorkspaceID, name); err != nil {
+		writeError(c, err)
+		return
+	}
+	c.AbortWithStatus(http.StatusNoContent)
+}

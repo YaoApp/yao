@@ -220,6 +220,7 @@ var testSystemModels = map[string]string{
 	"__yao.session_turns":              "yao/models/session_turns.mod.yao",
 	"__yao.session_realtime":           "yao/models/session_realtime.mod.yao",
 	"__yao.session_realtime_snapshots": "yao/models/session_realtime_snapshots.mod.yao",
+	"__yao.session_realtime_tasks":     "yao/models/session_realtime_tasks.mod.yao",
 	"__yao.boards":                     "yao/models/boards.mod.yao",
 	"__yao.board_columns":              "yao/models/board_columns.mod.yao",
 	"__yao.board_items":                "yao/models/board_items.mod.yao",

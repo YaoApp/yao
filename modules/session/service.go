@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
@@ -11,6 +12,10 @@ import (
 
 	taiwstypes "github.com/yaoapp/tai-golang/types"
 )
+
+type runtimeUpdater interface {
+	UpdateSession(ctx context.Context, opts *taiwstypes.SessionUpdateOptions) error
+}
 
 // Service owns Session metadata/history and coordinates the Tai runtime.
 type Service struct {
@@ -23,6 +28,7 @@ type Service struct {
 	branch    func(context.Context, Principal, string, string) error
 	workspace func(context.Context, Principal, string) (string, error)
 	llm       func(context.Context, Principal, string, string) ([]byte, error)
+	events    EventPublisher
 
 	mu       sync.Mutex
 	live     map[string]LiveSession
@@ -41,10 +47,14 @@ func NewService(opts Options) *Service {
 	if opts.IDs == nil {
 		opts.IDs = newID
 	}
+	if opts.Events == nil {
+		opts.Events = defaultEventPublisher{}
+	}
 	return &Service{
 		store: opts.Store, runtime: opts.Runtime, now: opts.Now, ids: opts.IDs,
 		resolve: opts.ResolveNode, validate: opts.ValidateWorkspace, branch: opts.EnsureBranch, workspace: opts.ResolveWorkspace, llm: opts.ResolveLLM,
-		live: map[string]LiveSession{}, turns: map[string]*Turn{}, realtime: map[string]*RealtimeSession{},
+		events: opts.Events,
+		live:   map[string]LiveSession{}, turns: map[string]*Turn{}, realtime: map[string]*RealtimeSession{},
 	}
 }
 
@@ -127,6 +137,7 @@ func (s *Service) Create(ctx context.Context, p Principal, req CreateRequest) (*
 	if err := s.store.UpdateSession(ctx, item.SessionID, map[string]any{"status": StatusRunning, "metadata": item.Metadata}); err != nil {
 		return nil, err
 	}
+	s.publish(ctx, "session.status", sessionEventPayload(item, StatusRunning))
 	return item, nil
 }
 
@@ -198,19 +209,67 @@ func (s *Service) List(ctx context.Context, p Principal, filter SessionFilter) (
 	return s.store.ListSessions(ctx, p, filter)
 }
 
-// Update changes Yao-owned session metadata.
+// Update changes Yao-owned session metadata and, when safe, live runtime settings.
 func (s *Service) Update(ctx context.Context, p Principal, sessionID string, req UpdateRequest) (*Session, error) {
 	item, err := s.Get(ctx, p, sessionID)
 	if err != nil {
 		return nil, err
 	}
+	active := item.Status == StatusRunning || item.Status == StatusWaiting || item.Status == StatusPending
+	restrictedChange := req.Lifetime != nil || req.Approval != nil || req.Agent != nil
+	if active && restrictedChange {
+		return nil, fmt.Errorf("%w: lifetime, approval and agent can only be changed while the session is idle", ErrConflict)
+	}
 	fields := map[string]any{}
+	requestParams := item.RequestParams
+	if requestParams == nil {
+		requestParams = map[string]any{}
+	}
 	if req.Title != nil {
 		if strings.TrimSpace(*req.Title) == "" {
 			return nil, fmt.Errorf("%w: title is required", ErrInvalid)
 		}
 		fields["title"] = strings.TrimSpace(*req.Title)
 		item.Title = strings.TrimSpace(*req.Title)
+	}
+	if req.Model != nil {
+		model := strings.TrimSpace(*req.Model)
+		if model == "" {
+			return nil, fmt.Errorf("%w: model is required", ErrInvalid)
+		}
+		llmParams := mapValue(requestParams["llm"])
+		if llmParams == nil {
+			llmParams = map[string]any{}
+		}
+		llmParams["model_id"] = model
+		requestParams["llm"] = llmParams
+		item.Model = model
+		fields["request_params"] = requestParams
+	}
+	if req.Effort != nil {
+		requestParams["effort"] = *req.Effort
+		item.Effort = *req.Effort
+		fields["request_params"] = requestParams
+	}
+	if active && (req.Model != nil || req.Effort != nil) {
+		if err := s.applyRuntimeLLM(ctx, p, item, item.Model, item.Effort); err != nil {
+			return nil, err
+		}
+	}
+	if req.Lifetime != nil {
+		requestParams["lifetime"] = *req.Lifetime
+		item.Lifetime = *req.Lifetime
+		fields["request_params"] = requestParams
+	}
+	if req.Approval != nil {
+		requestParams["tool_approval"] = *req.Approval
+		item.Approval = *req.Approval
+		fields["request_params"] = requestParams
+	}
+	if req.Agent != nil {
+		requestParams["agent"] = *req.Agent
+		item.Agent = *req.Agent
+		fields["request_params"] = requestParams
 	}
 	if req.BoardID != nil {
 		fields["board_id"] = nullableString(*req.BoardID)
@@ -242,7 +301,32 @@ func (s *Service) Update(ctx context.Context, p Principal, sessionID string, req
 		return nil, err
 	}
 	item.UpdatedAt = s.now()
+	s.publish(ctx, "session.status", sessionEventPayload(item, item.Status))
 	return item, nil
+}
+
+func (s *Service) applyRuntimeLLM(ctx context.Context, p Principal, item *Session, model, effort string) error {
+	live, ok := s.Live(item.SessionID)
+	if !ok {
+		return nil
+	}
+	updater, ok := live.(runtimeUpdater)
+	if !ok || s.llm == nil {
+		return nil
+	}
+	raw, err := s.llm(ctx, p, model, effort)
+	if err != nil {
+		return err
+	}
+	payload := taiwstypes.SessionUpdateOptions{LLM: (*json.RawMessage)(&raw)}
+	return updater.UpdateSession(ctx, &payload)
+}
+
+func stringValueOr(base string, value *string) string {
+	if value != nil {
+		return *value
+	}
+	return base
 }
 
 // Delete closes the Tai runtime and removes Yao metadata.
@@ -262,7 +346,14 @@ func (s *Service) Delete(ctx context.Context, p Principal, sessionID string) err
 	if s.runtime != nil {
 		_ = s.runtime.CloseSession(ctx, "", sessionID)
 	}
-	return s.store.DeleteSession(ctx, sessionID)
+	item, _ := s.store.GetSession(ctx, sessionID)
+	if err := s.store.DeleteSession(ctx, sessionID); err != nil {
+		return err
+	}
+	if item != nil {
+		s.publish(ctx, "session.closed", sessionEventPayload(item, StatusArchived))
+	}
+	return nil
 }
 
 // Resume reopens a disconnected session.
@@ -295,6 +386,7 @@ func (s *Service) Resume(ctx context.Context, p Principal, sessionID string) (*S
 	if err := s.store.UpdateSession(ctx, sessionID, map[string]any{"metadata": item.Metadata}); err != nil {
 		return nil, err
 	}
+	s.publish(ctx, "session.status", sessionEventPayload(item, item.Status))
 	return item, nil
 }
 
@@ -364,6 +456,8 @@ func (s *Service) FinishTurn(ctx context.Context, p Principal, sessionID, status
 	if err := s.store.UpdateSession(ctx, sessionID, fields); err != nil {
 		return nil, err
 	}
+	item.Status = sessionStatusForTurn(status)
+	s.publish(ctx, "session.status", sessionEventPayload(item, item.Status))
 	return turn, nil
 }
 
@@ -389,6 +483,13 @@ func (s *Service) setLive(sessionID string, live LiveSession) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.live[sessionID] = live
+}
+
+func (s *Service) publish(ctx context.Context, eventType string, payload any) {
+	if s == nil || s.events == nil {
+		return
+	}
+	s.events.Publish(ctx, eventType, payload)
 }
 
 func (s *Service) ready() error {
@@ -442,7 +543,17 @@ func (s *Service) ListTurns(ctx context.Context, sessionID string, filter TurnFi
 	if err := s.ready(); err != nil {
 		return nil, 0, err
 	}
-	return s.store.ListTurns(ctx, sessionID, filter)
+	turns, total, err := s.store.ListTurns(ctx, sessionID, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+	if filter.IncludeRunning {
+		if active := s.ActiveTurn(sessionID); active != nil {
+			turns = append([]*Turn{active}, turns...)
+			total++
+		}
+	}
+	return turns, total, nil
 }
 
 // GetTurn returns one completed turn.
@@ -453,25 +564,47 @@ func (s *Service) GetTurn(ctx context.Context, sessionID, turnID string) (*Turn,
 	return s.store.GetTurn(ctx, sessionID, turnID)
 }
 
+// MessagePage is a page of projected session messages.
+type MessagePage struct {
+	Messages   []map[string]any
+	HasMore    bool
+	NextBefore string
+	LastSeq    uint64
+}
+
 // Messages projects terminal turn events into a simple message list.
 func (s *Service) Messages(ctx context.Context, sessionID string, limit int, before string) ([]map[string]any, error) {
+	page, err := s.MessagesPage(ctx, sessionID, limit, before)
+	if err != nil {
+		return nil, err
+	}
+	return page.Messages, nil
+}
+
+// MessagesPage projects terminal turn events and returns pagination metadata.
+func (s *Service) MessagesPage(ctx context.Context, sessionID string, limit int, before string) (*MessagePage, error) {
 	if err := s.ready(); err != nil {
 		return nil, err
 	}
-	turns, _, err := s.store.ListTurns(ctx, sessionID, TurnFilter{Before: before, Limit: limit})
+	if limit <= 0 {
+		limit = 50
+	}
+	turns, total, err := s.store.ListTurns(ctx, sessionID, TurnFilter{Before: before, Limit: limit})
 	if err != nil {
 		return nil, err
 	}
 	type message struct {
-		id   string
-		kind string
-		text string
-		data map[string]any
+		id, kind, text string
+		data           map[string]any
 	}
 	messages := []*message{}
 	byID := map[string]*message{}
+	lastSeq := uint64(0)
 	for _, turn := range turns {
 		for _, event := range turn.Events {
+			if event.Seq > lastSeq {
+				lastSeq = event.Seq
+			}
 			switch event.Kind {
 			case "agent_message_chunk", "user_message_chunk":
 				id, _ := event.Data["messageId"].(string)
@@ -521,7 +654,11 @@ func (s *Service) Messages(ctx context.Context, sessionID string, limit int, bef
 		}
 		out = append(out, data)
 	}
-	return out, nil
+	page := &MessagePage{Messages: out, LastSeq: lastSeq, HasMore: total > len(turns)}
+	if page.HasMore && len(turns) > 0 {
+		page.NextBefore = turns[len(turns)-1].TurnID
+	}
+	return page, nil
 }
 
 // StartRealtime records a realtime lifecycle for a session.
@@ -652,4 +789,44 @@ func sanitizeRealtimeParams(params map[string]any) map[string]any {
 		}
 	}
 	return out
+}
+
+// UpdateTitle applies a title reported by the agent session_info_update event.
+func (s *Service) UpdateTitle(ctx context.Context, sessionID, title string) error {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return nil
+	}
+	return s.store.UpdateSession(ctx, sessionID, map[string]any{"title": title, "updated_at": s.now()})
+}
+
+// Now returns the service clock.
+func (s *Service) Now() time.Time { return s.now() }
+
+// UpsertRealtimeTask stores/updates a realtime task card.
+func (s *Service) UpsertRealtimeTask(ctx context.Context, p Principal, sessionID string, task RealtimeTask) error {
+	if _, err := s.Get(ctx, p, sessionID); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	realtime := s.realtime[sessionID]
+	s.mu.Unlock()
+	if realtime != nil && task.RealtimeID == "" {
+		task.RealtimeID = realtime.RealtimeID
+	}
+	if task.Status == "" {
+		task.Status = "pending"
+	}
+	if task.ID == "" {
+		task.ID = s.ids()
+	}
+	return s.store.UpsertRealtimeTask(ctx, &task)
+}
+
+// ListRealtimeTasks returns realtime task cards for a session.
+func (s *Service) ListRealtimeTasks(ctx context.Context, p Principal, sessionID string) ([]*RealtimeTask, error) {
+	if _, err := s.Get(ctx, p, sessionID); err != nil {
+		return nil, err
+	}
+	return s.store.ListRealtimeTasks(ctx, sessionID)
 }

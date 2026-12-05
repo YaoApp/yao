@@ -30,6 +30,7 @@ func Attach(group *gin.RouterGroup, oauthGuard gin.HandlerFunc, service *session
 	group.GET("/:session_id/turns", oauthGuard, h.ListTurns)
 	group.GET("/:session_id/turns/:turn_id", oauthGuard, h.GetTurn)
 	group.GET("/:session_id/messages", oauthGuard, h.Messages)
+	group.GET("/:session_id/realtime/tasks", oauthGuard, h.RealtimeTasks)
 }
 
 func principalOf(c *gin.Context) (session.Principal, bool) {
@@ -139,7 +140,7 @@ func (h *Handler) ListTurns(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	items, total, err := h.Service.ListTurns(c.Request.Context(), c.Param("session_id"), session.TurnFilter{Before: c.Query("cursor"), Limit: queryInt(c, "limit")})
+	items, total, err := h.Service.ListTurns(c.Request.Context(), c.Param("session_id"), session.TurnFilter{Before: c.Query("cursor"), Limit: queryInt(c, "limit"), IncludeRunning: c.Query("include") == "running"})
 	if err != nil {
 		writeError(c, err)
 		return
@@ -173,12 +174,12 @@ func (h *Handler) Messages(c *gin.Context) {
 		writeError(c, err)
 		return
 	}
-	items, err := h.Service.Messages(c.Request.Context(), c.Param("session_id"), queryInt(c, "limit"), c.Query("before"))
+	page, err := h.Service.MessagesPage(c.Request.Context(), c.Param("session_id"), queryInt(c, "limit"), c.Query("before"))
 	if err != nil {
 		writeError(c, err)
 		return
 	}
-	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
+	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": page.Messages, "has_more": page.HasMore, "next_before": page.NextBefore, "last_seq": page.LastSeq})
 }
 
 func writeError(c *gin.Context, err error) {
@@ -207,4 +208,17 @@ func normalize(page, size int) (int, int) {
 		size = 20
 	}
 	return page, size
+}
+
+func (h *Handler) RealtimeTasks(c *gin.Context) {
+	p, ok := principalOf(c)
+	if !ok {
+		return
+	}
+	items, err := h.Service.ListRealtimeTasks(c.Request.Context(), p, c.Param("session_id"))
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
 }

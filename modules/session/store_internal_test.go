@@ -227,3 +227,43 @@ func TestModelStoreTimestampBranches(t *testing.T) {
 		t.Fatalf("realtime no timestamp=%v", err)
 	}
 }
+
+func TestModelStoreRealtimeTasks(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now()
+	row := maps.MapStr{"id": "id", "task_id": "t", "session_id": "s", "session_realtime_id": "r", "source": "realtime", "instruction": "do", "status": "running", "started_at": now, "ended_at": now, "reason": "", "metadata": map[string]interface{}{"x": 1}}
+	m := &fakeModel{rows: []maps.MapStr{row}}
+	store := &modelStore{tasks: m, realtime: m, snapshots: m}
+	m.rows = nil
+	if err := store.UpsertRealtimeTask(ctx, &RealtimeTask{ID: "id", TaskID: "t", SessionID: "s", Status: "running"}); err != nil {
+		t.Fatalf("insert task=%v", err)
+	}
+	m.rows = []maps.MapStr{row}
+	if err := store.UpsertRealtimeTask(ctx, &RealtimeTask{TaskID: "t", SessionID: "s", Status: "complete", EndedAt: &now}); err != nil {
+		t.Fatalf("update task=%v", err)
+	}
+	tasks, err := store.ListRealtimeTasks(ctx, "s")
+	if err != nil || len(tasks) != 1 || tasks[0].TaskID != "t" {
+		t.Fatalf("tasks=%+v err=%v", tasks, err)
+	}
+	if err := store.UpdateRealtime(ctx, "r", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.CreateRealtimeSnapshot(ctx, &RealtimeSnapshot{ID: "s", SnapshotID: "s", RealtimeID: "r", SessionID: "s", Status: "final", EndedAt: &now}); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&modelStore{}).UpsertRealtimeTask(ctx, &RealtimeTask{}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("nil task=%v", err)
+	}
+	if _, err := (&modelStore{}).ListRealtimeTasks(ctx, "s"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("nil list=%v", err)
+	}
+}
+
+func TestSessionFromRowSettings(t *testing.T) {
+	row := maps.MapStr{"id": "i", "session_id": "s", "status": StatusRunning, "request_params": map[string]interface{}{"llm": map[string]interface{}{"model_id": "m"}, "effort": "high", "lifetime": "persist", "tool_approval": "writes", "agent": "a", "vault": map[string]interface{}{"x": 1}}}
+	item := sessionFromRow(row)
+	if item.Model != "m" || item.Effort != "high" || item.Lifetime != "persist" || item.Approval != "writes" || item.Agent != "a" || item.VaultGrants == nil {
+		t.Fatalf("item=%+v", item)
+	}
+}

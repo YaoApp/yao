@@ -129,10 +129,11 @@ type SessionFilter struct {
 
 // TurnFilter filters turn history.
 type TurnFilter struct {
-	Before   string
-	Limit    int
-	Page     int
-	PageSize int
+	Before         string
+	Limit          int
+	Page           int
+	PageSize       int
+	IncludeRunning bool
 }
 
 // CreateRequest is the public session create payload.
@@ -153,6 +154,11 @@ type CreateRequest struct {
 // UpdateRequest updates Yao-owned session metadata.
 type UpdateRequest struct {
 	Title         *string        `json:"title,omitempty"`
+	Model         *string        `json:"model,omitempty"`
+	Effort        *string        `json:"effort,omitempty"`
+	Lifetime      *string        `json:"lifetime,omitempty"`
+	Approval      *string        `json:"approval,omitempty"`
+	Agent         *string        `json:"agent,omitempty"`
 	BoardID       *string        `json:"board_id,omitempty"`
 	ColumnID      *string        `json:"column_id,omitempty"`
 	RequestParams map[string]any `json:"request_params,omitempty"`
@@ -173,6 +179,8 @@ type Store interface {
 	CreateRealtime(ctx context.Context, item *RealtimeSession) error
 	UpdateRealtime(ctx context.Context, realtimeID string, fields map[string]any) error
 	CreateRealtimeSnapshot(ctx context.Context, item *RealtimeSnapshot) error
+	UpsertRealtimeTask(ctx context.Context, item *RealtimeTask) error
+	ListRealtimeTasks(ctx context.Context, sessionID string) ([]*RealtimeTask, error)
 }
 
 // Runtime is the narrow Tai session runtime used by Yao.
@@ -211,6 +219,8 @@ type Options struct {
 	ResolveWorkspace func(ctx context.Context, p Principal, workspaceID string) (string, error)
 	// ResolveLLM builds the Tai providers matrix for a model/effort.
 	ResolveLLM func(ctx context.Context, p Principal, model, effort string) ([]byte, error)
+	// Events publishes Session lifecycle events.
+	Events EventPublisher
 }
 
 // RealtimeSession is the persisted realtime lifecycle of a session.
@@ -247,4 +257,19 @@ type RealtimeSnapshot struct {
 	StorageRef   string         `json:"storage_ref,omitempty"`
 	Status       string         `json:"status"`
 	Metadata     map[string]any `json:"metadata,omitempty"`
+}
+
+// RealtimeTask is a persistent realtime task card.
+type RealtimeTask struct {
+	ID          string         `json:"-"`
+	TaskID      string         `json:"task_id"`
+	SessionID   string         `json:"session_id"`
+	RealtimeID  string         `json:"session_realtime_id,omitempty"`
+	Source      string         `json:"source,omitempty"`
+	Instruction string         `json:"instruction,omitempty"`
+	Status      string         `json:"status"`
+	StartedAt   *time.Time     `json:"started_at,omitempty"`
+	EndedAt     *time.Time     `json:"ended_at,omitempty"`
+	Reason      string         `json:"reason,omitempty"`
+	Metadata    map[string]any `json:"metadata,omitempty"`
 }

@@ -1,0 +1,142 @@
+{
+  "name": "SessionRealtimeTasks",
+  "label": "SessionRealtimeTasks",
+  "description": "Realtime task cards for a session.",
+  "tags": [
+    "system",
+    "2.0"
+  ],
+  "builtin": true,
+  "readonly": true,
+  "sort": 101,
+  "table": {
+    "name": "session_realtime_tasks",
+    "comment": "Realtime task cards for a session."
+  },
+  "columns": [
+    {
+      "name": "id",
+      "label": "Id",
+      "comment": "Primary key",
+      "type": "string",
+      "length": 32,
+      "primary": true,
+      "nullable": false
+    },
+    {
+      "name": "task_id",
+      "label": "Task Id",
+      "comment": "Task identifier",
+      "type": "string",
+      "length": 64
+    },
+    {
+      "name": "session_id",
+      "label": "Session Id",
+      "comment": "Session identifier",
+      "type": "string",
+      "length": 64,
+      "index": true
+    },
+    {
+      "name": "session_realtime_id",
+      "label": "Session Realtime Id",
+      "comment": "Realtime session identifier",
+      "type": "string",
+      "length": 64,
+      "index": true
+    },
+    {
+      "name": "source",
+      "label": "Source",
+      "comment": "Task source",
+      "type": "string",
+      "length": 32,
+      "nullable": true
+    },
+    {
+      "name": "instruction",
+      "label": "Instruction",
+      "comment": "Task instruction",
+      "type": "text",
+      "nullable": true
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "comment": "Task status",
+      "type": "string",
+      "length": 32,
+      "default": "pending"
+    },
+    {
+      "name": "started_at",
+      "label": "Started At",
+      "comment": "Start time",
+      "type": "timestamp",
+      "nullable": true
+    },
+    {
+      "name": "ended_at",
+      "label": "Ended At",
+      "comment": "End time",
+      "type": "timestamp",
+      "nullable": true
+    },
+    {
+      "name": "reason",
+      "label": "Reason",
+      "comment": "Terminal reason",
+      "type": "text",
+      "nullable": true
+    },
+    {
+      "name": "metadata",
+      "label": "Metadata",
+      "comment": "Additional metadata",
+      "type": "json",
+      "nullable": true
+    },
+    {
+      "name": "__i18n",
+      "label": "  I18N",
+      "comment": "Localized field values keyed by locale",
+      "type": "json",
+      "nullable": true
+    }
+  ],
+  "indexes": [
+    {
+      "name": "uk_rt_task",
+      "columns": [
+        "session_id",
+        "task_id"
+      ],
+      "type": "unique",
+      "comment": "One task per session"
+    },
+    {
+      "name": "idx_rt_task_session",
+      "columns": [
+        "session_id",
+        "started_at"
+      ],
+      "type": "index",
+      "comment": "Session tasks"
+    },
+    {
+      "name": "idx_rt_task_realtime",
+      "columns": [
+        "session_realtime_id",
+        "status"
+      ],
+      "type": "index",
+      "comment": "Realtime tasks"
+    }
+  ],
+  "option": {
+    "timestamps": true,
+    "soft_deletes": true,
+    "permission": true
+  }
+}

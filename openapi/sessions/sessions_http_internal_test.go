@@ -21,6 +21,7 @@ type httpStore struct {
 	fail           error
 	realtimeFields map[string]any
 	snapshot       *session.RealtimeSnapshot
+	tasks          []*session.RealtimeTask
 }
 
 func (s *httpStore) CreateSession(_ context.Context, item *session.Session) error {
@@ -68,11 +69,24 @@ func (s *httpStore) CreateTurn(_ context.Context, turn *session.Turn) error {
 	s.turns[turn.SessionID] = append(s.turns[turn.SessionID], turn)
 	return nil
 }
-func (s *httpStore) ListTurns(_ context.Context, id string, _ session.TurnFilter) ([]*session.Turn, int, error) {
+func (s *httpStore) ListTurns(_ context.Context, id string, filter session.TurnFilter) ([]*session.Turn, int, error) {
 	if s.fail != nil {
 		return nil, 0, s.fail
 	}
-	return s.turns[id], len(s.turns[id]), nil
+	turns := append([]*session.Turn(nil), s.turns[id]...)
+	if filter.Before != "" {
+		for i, turn := range turns {
+			if turn.TurnID == filter.Before {
+				turns = turns[:i]
+				break
+			}
+		}
+	}
+	total := len(turns)
+	if filter.Limit > 0 && len(turns) > filter.Limit {
+		turns = turns[:filter.Limit]
+	}
+	return turns, total, nil
 }
 func (s *httpStore) GetTurn(_ context.Context, sid, tid string) (*session.Turn, error) {
 	for _, t := range s.turns[sid] {
@@ -90,6 +104,13 @@ func (s *httpStore) UpdateRealtime(_ context.Context, _ string, fields map[strin
 func (s *httpStore) CreateRealtimeSnapshot(_ context.Context, item *session.RealtimeSnapshot) error {
 	s.snapshot = item
 	return nil
+}
+func (s *httpStore) UpsertRealtimeTask(_ context.Context, item *session.RealtimeTask) error {
+	s.tasks = append(s.tasks, item)
+	return nil
+}
+func (s *httpStore) ListRealtimeTasks(_ context.Context, _ string) ([]*session.RealtimeTask, error) {
+	return s.tasks, nil
 }
 
 type httpLive struct{}

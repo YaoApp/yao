@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
+	taisession "github.com/yaoapp/tai-golang/session"
 	taiwstypes "github.com/yaoapp/tai-golang/types"
 	"github.com/yaoapp/yao/modules/session"
 )
@@ -207,11 +208,11 @@ func (h *streamHandler) handleControl(c *gin.Context, out *sessionWS, state *con
 		return live.Close(c.Request.Context())
 	case "read":
 		limit := intFromAny(data["limit"], 50)
-		messages, err := h.service.Messages(c.Request.Context(), sessionID, limit, stringFromAny(data["before"]))
+		page, err := h.service.MessagesPage(c.Request.Context(), sessionID, limit, stringFromAny(data["before"]))
 		if err != nil {
 			return err
 		}
-		return out.write(map[string]any{"kind": "read_complete", "data": map[string]any{"messages": messages, "has_more": false}})
+		return out.write(map[string]any{"kind": "read_complete", "data": map[string]any{"messages": page.Messages, "has_more": page.HasMore, "next_before": page.NextBefore, "last_seq": page.LastSeq}})
 	case "resolve_permission":
 		requestID, _ := data["request_id"].(string)
 		if requestID == "" {
@@ -234,6 +235,28 @@ func (h *streamHandler) handleControl(c *gin.Context, out *sessionWS, state *con
 			return err
 		}
 		return full.ResolveElicitation(id, &resp)
+	case "update_session":
+		req := session.UpdateRequest{}
+		buf, _ := json.Marshal(data)
+		if err := json.Unmarshal(buf, &req); err != nil {
+			return err
+		}
+		_, err := h.service.Update(c.Request.Context(), principalFromContext(c), sessionID, req)
+		return err
+	case "set_config_option":
+		configID, _ := data["configId"].(string)
+		if configID == "" {
+			configID, _ = data["config_id"].(string)
+		}
+		if configID == "" {
+			return errors.New("configId is required")
+		}
+		buf, _ := json.Marshal(data["value"])
+		var value taiwstypes.ConfigOptionValue
+		if err := json.Unmarshal(buf, &value); err != nil {
+			return err
+		}
+		return full.SetConfigOption(configID, &value)
 	case "update_queue":
 		buf, _ := json.Marshal(data)
 		var action taiwstypes.QueueAction
@@ -266,10 +289,25 @@ func (h *streamHandler) handleControl(c *gin.Context, out *sessionWS, state *con
 			_ = h.service.CompleteRealtime(context.WithoutCancel(c.Request.Context()), sessionID, session.RealtimeError, "", nil, nil, map[string]any{"error": err.Error()})
 			return err
 		}
-		// The SDK consumed the realtime.started action. Mark Yao active and
-		// emit a started frame; then start the single action reader.
-		_ = h.service.ActivateRealtime(context.WithoutCancel(c.Request.Context()), sessionID, nil, map[string]any{"source": "sdk-start"})
-		if err := out.write(map[string]any{"kind": "realtime.started", "data": map[string]any{}}); err != nil {
+		// StartRealtime consumes the action; Tai-golang exposes the parsed
+		// payload through RealtimeStartedReporter.
+		startedData := map[string]any{}
+		var capabilities map[string]any
+		var metadata = map[string]any{"source": "sdk-start"}
+		if reporter, ok := full.(taisession.RealtimeStartedReporter); ok {
+			if started, ok := reporter.LastRealtimeStarted(); ok && started != nil {
+				if len(started.Capabilities) > 0 {
+					_ = json.Unmarshal(started.Capabilities, &capabilities)
+				}
+				startedData["capabilities"] = capabilities
+				startedData["audio_channel_id"] = started.AudioChannelID
+				startedData["motion_channel_id"] = started.MotionChannelID
+				metadata["audio_channel_id"] = started.AudioChannelID
+				metadata["motion_channel_id"] = started.MotionChannelID
+			}
+		}
+		_ = h.service.ActivateRealtime(context.WithoutCancel(c.Request.Context()), sessionID, capabilities, metadata)
+		if err := out.write(map[string]any{"kind": "realtime.started", "data": startedData}); err != nil {
 			return err
 		}
 		done := make(chan struct{})
@@ -359,6 +397,30 @@ func (h *streamHandler) persistRealtimeEvent(c *gin.Context, kind string, data m
 	case "realtime.error":
 		transcript, emotion := h.takeRealtimeTranscript(sessionID)
 		_ = h.service.CompleteRealtime(ctx, sessionID, session.RealtimeError, transcript, emotion, nil, data)
+	case "realtime.task_start", "realtime.task_end", "realtime.task_cancel":
+		taskID, _ := data["task_id"].(string)
+		if taskID == "" {
+			return
+		}
+		status := "running"
+		if kind == "realtime.task_end" {
+			status, _ = data["status"].(string)
+			if status == "" {
+				status = "complete"
+			}
+		}
+		if kind == "realtime.task_cancel" {
+			status = "cancelled"
+		}
+		now := h.service.Now()
+		task := session.RealtimeTask{TaskID: taskID, SessionID: sessionID, Status: status, Source: stringFromAny(data["source"]), Instruction: stringFromAny(data["instruction"]), Reason: stringFromAny(data["reason"]), Metadata: data}
+		if kind == "realtime.task_start" {
+			task.StartedAt = &now
+		}
+		if kind != "realtime.task_start" {
+			task.EndedAt = &now
+		}
+		_ = h.service.UpsertRealtimeTask(ctx, principalFromContext(c), sessionID, task)
 	}
 }
 
@@ -426,6 +488,11 @@ func (h *streamHandler) Data(c *gin.Context) {
 			output = data
 		}
 		_ = h.service.AppendEvent(c.Param("session_id"), event)
+		if msg.Kind == "session_info_update" {
+			if title, ok := data["title"].(string); ok && strings.TrimSpace(title) != "" {
+				_ = h.service.UpdateTitle(context.WithoutCancel(c.Request.Context()), c.Param("session_id"), title)
+			}
+		}
 		// Persist the terminal turn before emitting the idle state to CUI.
 		// A client that observes idle must be able to read the turn history.
 		if msg.Kind == "state_update" {

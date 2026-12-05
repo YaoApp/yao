@@ -8,7 +8,7 @@
 
 **Related:** [Workspace API](workspace-api.md) · [Computer API inventory](computer-api.md) · [Web authentication](../auth/web.md) · [Desktop authentication](../auth/desktop.md).
 
-**Status:** written against Yao `main` at commit `1c847293` on 2026-12-05. Requires Tai `9271ce0` or later.
+**Status:** written against Yao `main` on 2026-12-05 (R-47 Session integration). Requires Tai `9271ce0` and Tai-golang `0c48cbc` or later.
 
 ---
 
@@ -56,6 +56,7 @@ The frontend talks only to Yao. It never connects to a Tai node, never receives 
 - `node_id` is the resolved Tai node for diagnostics; the frontend does not need to use it.
 - `status` is one of `pending`, `queued`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `archived`.
 - `last_message_at` is set when a terminal turn is persisted.
+- A `session_info_update` data event with a non-empty `title` is written back to the Session title and is visible on the next `GET /sessions/{id}`.
 
 ### 1.2 Authorization
 
@@ -166,6 +167,11 @@ Only Sessions visible to the caller are returned. The list is Yao's persistent l
 ```json
 {
   "title": "New title",
+  "model": "deepseek-flash",
+  "effort": "balanced",
+  "lifetime": "stop",
+  "approval": "writes",
+  "agent": "researcher",
   "board_id": "board_...",
   "column_id": "col_...",
   "request_params": {},
@@ -173,6 +179,12 @@ Only Sessions visible to the caller are returned. The list is Yao's persistent l
   "metadata": {}
 }
 ```
+
+Runtime-setting semantics:
+
+- `model` / `effort`: on a running Session, Yao rebuilds the LLM matrix and applies it through Tai `update_session`; otherwise it is persisted for the next open/resume.
+- `lifetime` / `approval` / `agent`: only mutable while the Session is idle. A running Session returns `409 session_conflict` for these fields; Tai has no safe live update for them.
+- All values are reflected by the next `GET /v1/sessions/{id}`.
 
 `DELETE` returns `204 No Content`.
 
@@ -193,7 +205,7 @@ Turns are persisted only when the turn reaches a terminal state (`completed`, `f
 ### 3.1 List turns
 
 ```http
-GET /v1/sessions/{session_id}/turns?limit=20&cursor=<turn_id>
+GET /v1/sessions/{session_id}/turns?limit=20&cursor=<turn_id>&include=running
 ```
 
 ```json
@@ -218,6 +230,7 @@ GET /v1/sessions/{session_id}/turns?limit=20&cursor=<turn_id>
 
 - Turns are ordered newest-first.
 - `cursor` skips turns until the given `turn_id` is reached.
+- `include=running` prepends the in-memory running turn (status `running`, partial events). It is not crash-durable; only terminal turns are persisted.
 - `events` contains normalized ACP events for replay.
 
 ### 3.2 Get one turn
@@ -244,7 +257,10 @@ Messages are projected from terminal turn events. `agent_message_chunk` and `use
       "message_id": "m1",
       "text": "hello"
     }
-  ]
+  ],
+  "has_more": true,
+  "next_before": "sess_...",
+  "last_seq": 123
 }
 ```
 
@@ -260,13 +276,16 @@ Session branch APIs operate on the Session's Workspace.
 |---|---|---|
 | `GET` | `/v1/sessions/{session_id}/branches` | list Workspace branches |
 | `POST` | `/v1/sessions/{session_id}/branches` | create a branch |
+| `GET` | `/v1/sessions/{session_id}/branches/{name}` | branch detail |
+| `DELETE` | `/v1/sessions/{session_id}/branches/{name}` | delete a branch |
 
 ```json
 {"name": "feature", "from": "sess_..."}
 ```
 
 - `from` defaults to the Session branch (`session_id`).
-- Creating a branch named exactly `session_id` is rejected with `400`.
+- Creating or deleting the `session_id` branch or `main` is rejected.
+- Anchor-based history truncation is not supported in this version.
 
 Response for list:
 
@@ -329,6 +348,8 @@ Supported client kinds:
 | `resolve_permission` | `{request_id, response}` | answer a permission request |
 | `resolve_elicitation` | `{id, response}` | answer a structured input request |
 | `update_queue` | `{action, messageId?, content?}` | edit the steer/follow-up queue |
+| `update_session` | `{model?, effort?, lifetime?, approval?, agent?, ...}` | apply safe live Session settings |
+| `set_config_option` | `{configId, value: {type, value}}` | forward an ACP config option |
 | `start_realtime` | `{providers, audio?, motion?, video?}` | start Realtime |
 | `stop_realtime` | — | stop Realtime |
 | `update_realtime` | `{audio?, motion?, video?}` | update Realtime configuration |
@@ -347,7 +368,7 @@ Yao may also forward Tai action events on ctrl, including:
 `read` returns:
 
 ```json
-{"kind": "read_complete", "data": {"messages": [], "has_more": false}}
+{"kind": "read_complete", "data": {"messages": [], "has_more": true, "next_before": "turn_...", "last_seq": 123}}
 ```
 
 ### 6.2 Realtime start payload
@@ -378,7 +399,32 @@ Yao may also forward Tai action events on ctrl, including:
 
 The frontend only sends `provider_id`/`model`. Yao resolves the provider from `yao/llm`, injects `base_url`/`api_key`/`api` server-side, and never returns the key. Yao waits for Tai `realtime.started` before reporting success; on failure it returns `realtime.error`.
 
-Realtime records are stored in `session_realtime` (status, capabilities, node, channel metadata) and `session_realtime_snapshots` (initial/final transcript/emotion snapshots). API keys are stripped before persistence.
+Realtime records are stored in `session_realtime` (status, capabilities, node, channel metadata), `session_realtime_snapshots` (initial/final transcript/emotion snapshots), and `session_realtime_tasks` (task cards). API keys are stripped before persistence.
+
+`realtime.started` carries the real Tai payload:
+
+```json
+{
+  "kind": "realtime.started",
+  "data": {
+    "capabilities": {"audio": true, "motion": true},
+    "audio_channel_id": 1,
+    "motion_channel_id": 2
+  }
+}
+```
+
+Realtime task cards:
+
+```http
+GET /v1/sessions/{session_id}/realtime/tasks
+```
+
+```json
+{"data": [{"task_id": "task_...", "status": "complete", "instruction": "..."}]}
+```
+
+`realtime.task_start` / `realtime.task_end` / `realtime.task_cancel` are persisted; `motion_channel_id=0` means Tai disabled motion.
 
 ---
 
@@ -434,6 +480,17 @@ Yao proxies these channels to Tai. Audio is not persisted; transcript/emotion se
 A third-party realtime provider can be unavailable independently of the Session; treat `realtime.error` as recoverable and keep the text Session open.
 
 ---
+
+## 8.1 Global Session events
+
+`GET /v1/events` now includes:
+
+```json
+{"type": "session.status", "data": {"sessionId": "sess_...", "status": "running"}}
+{"type": "session.closed", "data": {"sessionId": "sess_..."}}
+```
+
+Access is limited to the Session owner, the current Team, or a token carrying `chat:sessions:read:all`.
 
 ## 9. Errors
 

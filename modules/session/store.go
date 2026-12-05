@@ -28,6 +28,7 @@ type modelStore struct {
 	turns     modelAPI
 	realtime  modelAPI
 	snapshots modelAPI
+	tasks     modelAPI
 }
 
 // NewModelStore builds the production store from loaded models.
@@ -45,10 +46,11 @@ func buildModelStore(exists func(string) bool, selectModel func(string) modelAPI
 	turns := selectModel(turnModelName)
 	realtime := selectModel("__yao.session_realtime")
 	snapshots := selectModel("__yao.session_realtime_snapshots")
+	tasks := selectModel("__yao.session_realtime_tasks")
 	if sessions == nil || turns == nil {
 		return nil
 	}
-	return &modelStore{sessions: sessions, turns: turns, realtime: realtime, snapshots: snapshots}
+	return &modelStore{sessions: sessions, turns: turns, realtime: realtime, snapshots: snapshots, tasks: tasks}
 }
 
 func (s *modelStore) CreateSession(ctx context.Context, item *Session) error {
@@ -477,4 +479,67 @@ func (s *modelStore) CreateRealtimeSnapshot(ctx context.Context, item *RealtimeS
 		values = append(values, *item.EndedAt)
 	}
 	return s.snapshots.Insert(columns, [][]interface{}{values})
+}
+
+func (s *modelStore) UpsertRealtimeTask(ctx context.Context, item *RealtimeTask) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if s == nil || s.tasks == nil || item == nil || item.SessionID == "" || item.TaskID == "" {
+		return ErrInvalid
+	}
+	rows, err := s.tasks.Get(model.QueryParam{Wheres: []model.QueryWhere{{Column: "session_id", Value: item.SessionID}, {Column: "task_id", Value: item.TaskID}}, Limit: 1})
+	if err != nil {
+		return err
+	}
+	fields := maps.MapStrAny{"session_realtime_id": nullableString(item.RealtimeID), "source": nullableString(item.Source), "instruction": nullableString(item.Instruction), "status": item.Status, "reason": nullableString(item.Reason), "metadata": item.Metadata}
+	if item.StartedAt != nil {
+		fields["started_at"] = *item.StartedAt
+	}
+	if item.EndedAt != nil {
+		fields["ended_at"] = *item.EndedAt
+	}
+	if len(rows) > 0 {
+		id := stringValue(rows[0], "id")
+		return s.tasks.Update(id, fields)
+	}
+	if item.ID == "" {
+		item.ID = item.TaskID
+	}
+	columns := []string{"id", "task_id", "session_id", "session_realtime_id", "source", "instruction", "status", "reason", "metadata"}
+	values := []interface{}{item.ID, item.TaskID, item.SessionID, nullableString(item.RealtimeID), nullableString(item.Source), nullableString(item.Instruction), item.Status, nullableString(item.Reason), item.Metadata}
+	if item.StartedAt != nil {
+		columns = append(columns, "started_at")
+		values = append(values, *item.StartedAt)
+	}
+	if item.EndedAt != nil {
+		columns = append(columns, "ended_at")
+		values = append(values, *item.EndedAt)
+	}
+	return s.tasks.Insert(columns, [][]interface{}{values})
+}
+
+func (s *modelStore) ListRealtimeTasks(ctx context.Context, sessionID string) ([]*RealtimeTask, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if s == nil || s.tasks == nil || sessionID == "" {
+		return nil, ErrInvalid
+	}
+	rows, err := s.tasks.Get(model.QueryParam{Wheres: []model.QueryWhere{{Column: "session_id", Value: sessionID}}, Orders: []model.QueryOrder{{Column: "started_at", Option: "asc"}}})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*RealtimeTask, 0, len(rows))
+	for _, row := range rows {
+		item := &RealtimeTask{ID: stringValue(row, "id"), TaskID: stringValue(row, "task_id"), SessionID: stringValue(row, "session_id"), RealtimeID: stringValue(row, "session_realtime_id"), Source: stringValue(row, "source"), Instruction: stringValue(row, "instruction"), Status: stringValue(row, "status"), Reason: stringValue(row, "reason"), Metadata: mapValue(row["metadata"])}
+		if t, ok := row["started_at"].(time.Time); ok {
+			item.StartedAt = &t
+		}
+		if t, ok := row["ended_at"].(time.Time); ok {
+			item.EndedAt = &t
+		}
+		out = append(out, item)
+	}
+	return out, nil
 }
