@@ -426,17 +426,17 @@ func (h *streamHandler) Data(c *gin.Context) {
 			output = data
 		}
 		_ = h.service.AppendEvent(c.Param("session_id"), event)
+		// Persist the terminal turn before emitting the idle state to CUI.
+		// A client that observes idle must be able to read the turn history.
+		if msg.Kind == "state_update" {
+			if status, ok := terminalTurnStatus(data); ok {
+				if err := h.finishActive(c, status, stringFromAny(data["error"]), output); err != nil {
+					return
+				}
+			}
+		}
 		if err := out.write(map[string]any{"seq": msg.Seq, "kind": msg.Kind, "data": data}); err != nil {
 			return
-		}
-		if msg.Kind == "state_update" {
-			status, success := terminalTurnStatus(data)
-			if !success {
-				continue
-			}
-			if err := h.finishActive(c, status, stringFromAny(data["error"]), output); err != nil {
-				return
-			}
 		}
 	}
 }

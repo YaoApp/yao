@@ -206,7 +206,7 @@ func TestE2ESessionHTTPLifecycle(t *testing.T) {
 		t.Fatalf("session body=%s err=%v", body, err)
 	}
 
-	if key := os.Getenv("DEEPSEEK_API_KEY"); key != "" {
+	if sessionModel != "" {
 		header := http.Header{}
 		header.Set("Authorization", "Bearer "+login.AccessToken)
 		ctrlURL := strings.Replace(environment.BaseURL, "http", "ws", 1) + "/v1/sessions/" + created.Session.ID + "/ctrl"
