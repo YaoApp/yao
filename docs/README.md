@@ -13,3 +13,5 @@ English: [https://yaoapps.com/en-US/doc](https://yaoapps.com/en-US/doc)
 - [Computer connections](frontend-integration/features/computer-connections.md) — Computer API, Tai transport, node-token handshake, status and lifecycle.
 - [Computer API inventory](frontend-integration/features/computer-api.md) — every Computer and node-token endpoint used by the feature.
 - [Approval API](frontend-integration/features/approval-api.md) — Computer / Workspace share approval requests, flow resolution, decisions, scopes and errors.
+- [Workspace API](frontend-integration/features/workspace-api.md) — Workspace metadata, branches, files, uploads and grants.
+- [Session API](frontend-integration/features/session-api.md) — persistent Session lifecycle, turns/messages, branches, attachments, ctrl/data WebSockets and Realtime media.

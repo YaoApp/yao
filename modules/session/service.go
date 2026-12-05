@@ -226,6 +226,8 @@ func (s *Service) Update(ctx context.Context, p Principal, sessionID string, req
 	}
 	if req.VaultGrants != nil {
 		item.VaultGrants = req.VaultGrants
+		item.RequestParams = mergeMap(item.RequestParams, map[string]any{"vault": req.VaultGrants})
+		fields["request_params"] = item.RequestParams
 		fields["metadata"] = mergeMap(item.Metadata, map[string]any{"vault_grants": req.VaultGrants})
 	}
 	if req.Metadata != nil {

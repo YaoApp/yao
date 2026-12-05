@@ -33,6 +33,7 @@ The guides assume:
 - [Computer connections](features/computer-connections.md) — Computer lifecycle and Tai transport.
 - [Computer API inventory](features/computer-api.md) — endpoints used by the Computer feature.
 - [Workspace API](features/workspace-api.md) — Workspace metadata, branches, files, uploads, grants, and health/reconcile.
+- [Session API](features/session-api.md) — Session lifecycle, turn history, branches, attachments, ctrl/data WebSockets, Realtime.
 
 ## Local development
 

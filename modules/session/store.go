@@ -267,8 +267,15 @@ func sessionFromRow(row maps.MapStr) Session {
 		}
 	}
 	if item.RequestParams != nil {
-		item.Model = stringFromMap(item.RequestParams, "model")
+		item.Model = stringFromMap(mapValue(item.RequestParams["llm"]), "model_id")
+		if item.Model == "" {
+			item.Model = stringFromMap(item.RequestParams, "model")
+		}
 		item.Effort = stringFromMap(item.RequestParams, "effort")
+		item.Lifetime = stringFromMap(item.RequestParams, "lifetime")
+		item.Approval = stringFromMap(item.RequestParams, "tool_approval")
+		item.Agent = stringFromMap(item.RequestParams, "agent")
+		item.VaultGrants = mapValue(item.RequestParams["vault"])
 	}
 	item.CreatedAt = timeValue(row["created_at"])
 	item.UpdatedAt = timeValue(row["updated_at"])
