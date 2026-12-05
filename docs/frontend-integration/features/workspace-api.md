@@ -6,7 +6,7 @@
 
 > **Environment:** see [Environment and API endpoints](../environment.md). All URLs are relative to the operator-provided base URL, for example `https://<your-yao-host>/v1`.
 
-**Related:** [Computer API inventory](computer-api.md) · [Computer connections](computer-connections.md) · [Web authentication](../auth/web.md) · [Desktop authentication](../auth/desktop.md).
+**Related:** [Computer API inventory](computer-api.md) · [Computer connections](computer-connections.md) · [Session API](session-api.md) · [Web authentication](../auth/web.md) · [Desktop authentication](../auth/desktop.md).
 
 **Status:** written against Yao `main` on 2026-12-02. Requires Tai `85ac07e` or later.
 
