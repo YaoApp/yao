@@ -92,6 +92,7 @@ type Session struct {
 // Turn is a single user input to assistant result cycle. It is persisted only
 // when the turn reaches a terminal state.
 type Turn struct {
+	ID            string         `json:"-"`
 	TurnID        string         `json:"turn_id"`
 	SessionID     string         `json:"session_id"`
 	TurnIndex     int            `json:"turn_index"`

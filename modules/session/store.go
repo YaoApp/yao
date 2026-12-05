@@ -167,12 +167,12 @@ func (s *modelStore) CreateTurn(ctx context.Context, turn *Turn) error {
 		return ErrInvalid
 	}
 	columns := []string{
-		"turn_id", "session_id", "turn_index", "status", "input", "output", "usage", "error",
+		"id", "turn_id", "session_id", "turn_index", "status", "input", "output", "usage", "error",
 		"computer_id", "node_id", "request_params", "events", "metadata",
 		"__yao_created_by", "__yao_team_id",
 	}
 	values := []interface{}{
-		turn.TurnID, turn.SessionID, turn.TurnIndex, turn.Status, turn.Input, turn.Output, turn.Usage,
+		turn.ID, turn.TurnID, turn.SessionID, turn.TurnIndex, turn.Status, turn.Input, turn.Output, turn.Usage,
 		nullableString(turn.Error), nullableString(turn.ComputerID), nullableString(turn.NodeID),
 		turn.RequestParams, turn.Events, turn.Metadata,
 		nullableString(turn.UserID), nullableString(turn.TeamID),
@@ -277,7 +277,7 @@ func sessionFromRow(row maps.MapStr) Session {
 
 func turnFromRow(row maps.MapStr) Turn {
 	turn := Turn{
-		TurnID: stringValue(row, "turn_id"), SessionID: stringValue(row, "session_id"),
+		ID: stringValue(row, "id"), TurnID: stringValue(row, "turn_id"), SessionID: stringValue(row, "session_id"),
 		TurnIndex: intValue(row, "turn_index"), Status: stringValue(row, "status"),
 		Error: stringValue(row, "error"), ComputerID: stringValue(row, "computer_id"), NodeID: stringValue(row, "node_id"),
 		UserID: stringValue(row, "__yao_created_by"), TeamID: stringValue(row, "__yao_team_id"),
@@ -459,8 +459,8 @@ func (s *modelStore) CreateRealtimeSnapshot(ctx context.Context, item *RealtimeS
 	if s == nil || s.snapshots == nil || item == nil {
 		return ErrInvalid
 	}
-	columns := []string{"session_realtime_snapshot_id", "session_realtime_id", "session_id", "segment_index", "transcript", "emotion", "audio_ref", "motion_ref", "storage_type", "storage_ref", "status", "metadata"}
-	values := []interface{}{item.SnapshotID, item.RealtimeID, item.SessionID, item.SegmentIndex, nullableString(item.Transcript), item.Emotion, nullableString(item.AudioRef), nullableString(item.MotionRef), nullableString(item.StorageType), nullableString(item.StorageRef), item.Status, item.Metadata}
+	columns := []string{"id", "session_realtime_snapshot_id", "session_realtime_id", "session_id", "segment_index", "transcript", "emotion", "audio_ref", "motion_ref", "storage_type", "storage_ref", "status", "metadata"}
+	values := []interface{}{item.ID, item.SnapshotID, item.RealtimeID, item.SessionID, item.SegmentIndex, nullableString(item.Transcript), item.Emotion, nullableString(item.AudioRef), nullableString(item.MotionRef), nullableString(item.StorageType), nullableString(item.StorageRef), item.Status, item.Metadata}
 	if item.StartedAt != nil {
 		columns = append(columns, "started_at")
 		values = append(values, *item.StartedAt)

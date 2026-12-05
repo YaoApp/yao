@@ -312,7 +312,7 @@ func (s *Service) BeginTurn(ctx context.Context, p Principal, sessionID string, 
 		return nil, err
 	}
 	now := s.now()
-	turn := &Turn{TurnID: s.ids(), SessionID: sessionID, TurnIndex: total, Status: TurnStatusRunning, Input: input,
+	turn := &Turn{ID: s.ids(), TurnID: s.ids(), SessionID: sessionID, TurnIndex: total, Status: TurnStatusRunning, Input: input,
 		ComputerID: item.ComputerID, NodeID: item.NodeID, StartedAt: &now, Events: []Event{}, UserID: p.UserID, TeamID: p.TeamID}
 	s.turns[sessionID] = turn
 	return turn, nil
