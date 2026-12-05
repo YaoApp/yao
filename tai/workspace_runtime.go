@@ -42,6 +42,10 @@ func NewWorkspaceRuntimeWithProvider(provider WorkspaceNodeProvider) *WorkspaceR
 }
 
 func (r *WorkspaceRuntime) node(nodeID string) (taiws.RemoteNode, error) {
+	return resolveWorkspaceNode(r, nodeID)
+}
+
+func resolveWorkspaceNode(r *WorkspaceRuntime, nodeID string) (taiws.RemoteNode, error) {
 	if r == nil || r.Nodes == nil {
 		return nil, fmt.Errorf("%w: Tai node provider is not configured", workspace.ErrRuntimeUnavailable)
 	}

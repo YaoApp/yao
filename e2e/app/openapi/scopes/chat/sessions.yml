@@ -4,65 +4,98 @@
 # actions: read, write, delete
 # levels: all, own, team
 
-# ============ Read Sessions ============
-
 chat:sessions:read:all:
   description: "Read all chat sessions"
   endpoints:
-    - GET /chat/sessions
-    - GET /chat/sessions/:chat_id
-    - GET /chat/sessions/:chat_id/messages
+    - GET /sessions
+    - GET /sessions/:session_id
+    - GET /sessions/:session_id/turns
+    - GET /sessions/:session_id/turns/:turn_id
+    - GET /sessions/:session_id/messages
+    - GET /sessions/:session_id/branches
+    - GET /sessions/:session_id/ctrl
+    - GET /sessions/:session_id/data
+    - GET /sessions/:session_id/audio
+    - GET /sessions/:session_id/render
+    - GET /sessions/:session_id/motion
 
 chat:sessions:read:own:
   owner: true
   description: "Read own chat sessions"
   endpoints:
-    - GET /chat/sessions
-    - GET /chat/sessions/:chat_id
-    - GET /chat/sessions/:chat_id/messages
+    - GET /sessions
+    - GET /sessions/:session_id
+    - GET /sessions/:session_id/turns
+    - GET /sessions/:session_id/turns/:turn_id
+    - GET /sessions/:session_id/messages
+    - GET /sessions/:session_id/branches
+    - GET /sessions/:session_id/ctrl
+    - GET /sessions/:session_id/data
+    - GET /sessions/:session_id/audio
+    - GET /sessions/:session_id/render
+    - GET /sessions/:session_id/motion
 
 chat:sessions:read:team:
   team: true
   description: "Read team chat sessions"
   endpoints:
-    - GET /chat/sessions
-    - GET /chat/sessions/:chat_id
-    - GET /chat/sessions/:chat_id/messages
-
-# ============ Write Sessions ============
+    - GET /sessions
+    - GET /sessions/:session_id
+    - GET /sessions/:session_id/turns
+    - GET /sessions/:session_id/turns/:turn_id
+    - GET /sessions/:session_id/messages
+    - GET /sessions/:session_id/branches
+    - GET /sessions/:session_id/ctrl
+    - GET /sessions/:session_id/data
+    - GET /sessions/:session_id/audio
+    - GET /sessions/:session_id/render
+    - GET /sessions/:session_id/motion
 
 chat:sessions:write:all:
   description: "Update all chat sessions"
   endpoints:
-    - PUT /chat/sessions/:chat_id
+    - POST /sessions
+    - PATCH /sessions/:session_id
+    - POST /sessions/:session_id/resume
+    - GET /sessions/:session_id/ctrl
+    - GET /sessions/:session_id/data
+    - POST /sessions/:session_id/branches
 
 chat:sessions:write:own:
   owner: true
   description: "Update own chat sessions"
   endpoints:
-    - PUT /chat/sessions/:chat_id
+    - POST /sessions
+    - PATCH /sessions/:session_id
+    - POST /sessions/:session_id/resume
+    - GET /sessions/:session_id/ctrl
+    - GET /sessions/:session_id/data
+    - POST /sessions/:session_id/branches
 
 chat:sessions:write:team:
   team: true
   description: "Update team chat sessions"
   endpoints:
-    - PUT /chat/sessions/:chat_id
-
-# ============ Delete Sessions ============
+    - POST /sessions
+    - PATCH /sessions/:session_id
+    - POST /sessions/:session_id/resume
+    - GET /sessions/:session_id/ctrl
+    - GET /sessions/:session_id/data
+    - POST /sessions/:session_id/branches
 
 chat:sessions:delete:all:
   description: "Delete all chat sessions"
   endpoints:
-    - DELETE /chat/sessions/:chat_id
+    - DELETE /sessions/:session_id
 
 chat:sessions:delete:own:
   owner: true
   description: "Delete own chat sessions"
   endpoints:
-    - DELETE /chat/sessions/:chat_id
+    - DELETE /sessions/:session_id
 
 chat:sessions:delete:team:
   team: true
   description: "Delete team chat sessions"
   endpoints:
-    - DELETE /chat/sessions/:chat_id
+    - DELETE /sessions/:session_id

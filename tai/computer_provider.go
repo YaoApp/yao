@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/yaoapp/tai-golang/node"
+	taiwstypes "github.com/yaoapp/tai-golang/types"
 	computertypes "github.com/yaoapp/yao/modules/computer/types"
 )
 
@@ -16,15 +17,17 @@ func (ComputerProvider) Node(nodeID string) (computertypes.TaiNode, bool) {
 	if !ok {
 		return computertypes.TaiNode{}, false
 	}
+	return computerNodeFromSnapshot(item), true
+}
+
+func computerNodeFromSnapshot(item *Node) computertypes.TaiNode {
 	out := computertypes.TaiNode{
 		ID: item.ID, Version: item.Version, OS: item.OS, Arch: item.Arch,
 		CPUCores: item.CPUCores, MemoryMB: item.MemoryMB, DiskFreeMB: item.DiskFreeMB,
 		Capabilities: append([]string(nil), item.Capabilities...),
 	}
 	for _, runtime := range item.ContainerRuntimes {
-		out.ContainerRuntimes = append(out.ContainerRuntimes, computertypes.Runtime{
-			Name: runtime.Name, Version: runtime.Version, Ready: true,
-		})
+		out.ContainerRuntimes = append(out.ContainerRuntimes, computertypes.Runtime{Name: runtime.Name, Version: runtime.Version, Ready: true})
 	}
 	for _, gpu := range item.GPUs {
 		out.GPUs = append(out.GPUs, computertypes.GPU{Name: gpu.Name, VRAMMB: gpu.VRAMMB, Driver: gpu.Driver})
@@ -35,7 +38,7 @@ func (ComputerProvider) Node(nodeID string) (computertypes.TaiNode, bool) {
 			Address: network.Address, PrefixLength: network.PrefixLength, Primary: network.Primary,
 		})
 	}
-	return out, true
+	return out
 }
 
 // GoAway implements computertypes.TaiNodeController.
@@ -69,9 +72,13 @@ func (ComputerProvider) ListWorkspaces(ctx context.Context, nodeID string) ([]co
 	if err != nil {
 		return nil, err
 	}
+	return computerWorkspacesFromEntries(entries), nil
+}
+
+func computerWorkspacesFromEntries(entries []taiwstypes.RegistryEntry) []computertypes.TaiWorkspace {
 	out := make([]computertypes.TaiWorkspace, 0, len(entries))
 	for _, entry := range entries {
 		out = append(out, computertypes.TaiWorkspace{ID: entry.ID, Name: entry.Name})
 	}
-	return out, nil
+	return out
 }

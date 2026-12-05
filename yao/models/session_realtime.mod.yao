@@ -56,6 +56,15 @@
       "index": true
     },
     {
+      "name": "node_id",
+      "label": "Node Id",
+      "comment": "Actual Tai node",
+      "type": "string",
+      "length": 64,
+      "nullable": true,
+      "index": true
+    },
+    {
       "name": "status",
       "label": "Status",
       "comment": "Current status: starting, active, stopped, error",
@@ -134,6 +143,15 @@
       ],
       "type": "index",
       "comment": "Index index"
+    },
+    {
+      "name": "idx_rt_node",
+      "columns": [
+        "node_id",
+        "status"
+      ],
+      "type": "index",
+      "comment": "Node/status lookup"
     }
   ],
   "option": {

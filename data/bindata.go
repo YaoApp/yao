@@ -575,7 +575,7 @@ func cuiSetupIndexHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "cui/setup/index.html", size: 10, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "cui/setup/index.html", size: 10, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -595,7 +595,7 @@ func cuiV09IndexHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "cui/v0.9/index.html", size: 13, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "cui/v0.9/index.html", size: 13, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -615,7 +615,7 @@ func cuiV10IndexHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "cui/v1.0/index.html", size: 49, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "cui/v1.0/index.html", size: 49, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -635,7 +635,7 @@ func cuiV10Layouts__indexAsyncJs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "cui/v1.0/layouts__index.async.js", size: 71, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "cui/v1.0/layouts__index.async.js", size: 71, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -655,7 +655,7 @@ func cuiV10UmiJs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "cui/v1.0/umi.js", size: 71, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "cui/v1.0/umi.js", size: 71, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -675,7 +675,7 @@ func initCursorSkillsSuiDevelopmentSkillMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/SKILL.md", size: 34879, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/SKILL.md", size: 34879, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -695,7 +695,7 @@ func initCursorSkillsSuiDevelopmentReferencesBackendApiMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/references/backend-api.md", size: 14121, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/references/backend-api.md", size: 14121, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -715,7 +715,7 @@ func initCursorSkillsSuiDevelopmentReferencesFrontendApiMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/references/frontend-api.md", size: 9375, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/references/frontend-api.md", size: 9375, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -735,7 +735,7 @@ func initCursorSkillsSuiDevelopmentReferencesTemplateFunctionsMd() (*asset, erro
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/references/template-functions.md", size: 9960, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/sui-development/references/template-functions.md", size: 9960, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -755,7 +755,7 @@ func initCursorSkillsYaoAgentDevelopmentSkillMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/SKILL.md", size: 13543, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/SKILL.md", size: 13543, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -775,7 +775,7 @@ func initCursorSkillsYaoAgentDevelopmentReferencesContextApiMd() (*asset, error)
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/context-api.md", size: 13643, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/context-api.md", size: 13643, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -795,7 +795,7 @@ func initCursorSkillsYaoAgentDevelopmentReferencesHooksPatternsMd() (*asset, err
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/hooks-patterns.md", size: 12826, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/hooks-patterns.md", size: 12826, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -815,7 +815,7 @@ func initCursorSkillsYaoAgentDevelopmentReferencesRuntimeApiMd() (*asset, error)
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/runtime-api.md", size: 16786, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/runtime-api.md", size: 16786, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -835,7 +835,7 @@ func initCursorSkillsYaoAgentDevelopmentReferencesTestingMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/testing.md", size: 11412, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.cursor/skills/yao-agent-development/references/testing.md", size: 11412, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -855,7 +855,7 @@ func initEnv() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.env", size: 8585, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.env", size: 8585, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -875,7 +875,7 @@ func initVscodeSettingsJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/settings.json", size: 4666, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/settings.json", size: 4666, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -895,7 +895,7 @@ func initVscodeTypesRuntimeAgentDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/agent.d.ts", size: 21775, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/agent.d.ts", size: 21775, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -915,7 +915,7 @@ func initVscodeTypesRuntimeConsoleDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/console.d.ts", size: 694, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/console.d.ts", size: 694, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -935,7 +935,7 @@ func initVscodeTypesRuntimeEvalDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/eval.d.ts", size: 65, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/eval.d.ts", size: 65, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -955,7 +955,7 @@ func initVscodeTypesRuntimeExceptionDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/exception.d.ts", size: 738, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/exception.d.ts", size: 738, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -975,7 +975,7 @@ func initVscodeTypesRuntimeFsDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/fs.d.ts", size: 8554, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/fs.d.ts", size: 8554, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -995,7 +995,7 @@ func initVscodeTypesRuntimeGlobalDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/global.d.ts", size: 2888, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/global.d.ts", size: 2888, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1015,7 +1015,7 @@ func initVscodeTypesRuntimeHttpDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/http.d.ts", size: 6179, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/http.d.ts", size: 6179, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1035,7 +1035,7 @@ func initVscodeTypesRuntimeIoDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/io.d.ts", size: 587, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/io.d.ts", size: 587, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1055,7 +1055,7 @@ func initVscodeTypesRuntimeLogDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/log.d.ts", size: 1692, mode: os.FileMode(493), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/log.d.ts", size: 1692, mode: os.FileMode(493), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1075,7 +1075,7 @@ func initVscodeTypesRuntimeNeoDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/neo.d.ts", size: 3750, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/neo.d.ts", size: 3750, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1095,7 +1095,7 @@ func initVscodeTypesRuntimePlanDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/plan.d.ts", size: 2070, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/plan.d.ts", size: 2070, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1115,7 +1115,7 @@ func initVscodeTypesRuntimeProcessFsDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/process/fs.d.ts", size: 11133, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/process/fs.d.ts", size: 11133, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1135,7 +1135,7 @@ func initVscodeTypesRuntimeProcessHttpDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/process/http.d.ts", size: 5653, mode: os.FileMode(493), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/process/http.d.ts", size: 5653, mode: os.FileMode(493), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1155,7 +1155,7 @@ func initVscodeTypesRuntimeProcessModelDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/process/model.d.ts", size: 6656, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/process/model.d.ts", size: 6656, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1175,7 +1175,7 @@ func initVscodeTypesRuntimeProcessDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/process.d.ts", size: 23165, mode: os.FileMode(493), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/process.d.ts", size: 23165, mode: os.FileMode(493), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1195,7 +1195,7 @@ func initVscodeTypesRuntimeQueryDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/query.d.ts", size: 6125, mode: os.FileMode(493), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/query.d.ts", size: 6125, mode: os.FileMode(493), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1215,7 +1215,7 @@ func initVscodeTypesRuntimeStoreDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/store.d.ts", size: 5891, mode: os.FileMode(493), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/store.d.ts", size: 5891, mode: os.FileMode(493), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1235,7 +1235,7 @@ func initVscodeTypesRuntimeSuiDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/sui.d.ts", size: 1713, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/sui.d.ts", size: 1713, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1255,7 +1255,7 @@ func initVscodeTypesRuntimeTestingDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/testing.d.ts", size: 9077, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/testing.d.ts", size: 9077, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1275,7 +1275,7 @@ func initVscodeTypesRuntimeTimeDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime/time.d.ts", size: 711, mode: os.FileMode(493), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime/time.d.ts", size: 711, mode: os.FileMode(493), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1295,7 +1295,7 @@ func initVscodeTypesRuntimeDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/runtime.d.ts", size: 525, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/runtime.d.ts", size: 525, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1315,7 +1315,7 @@ func initVscodeTypesSuiDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/.vscode/types/sui.d.ts", size: 18323, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/.vscode/types/sui.d.ts", size: 18323, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1335,7 +1335,7 @@ func initAgentAgentYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/agent.yml", size: 1583, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/agent.yml", size: 1583, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1355,7 +1355,7 @@ func initAgentLocalesEnUsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/locales/en-us.yml", size: 151, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/locales/en-us.yml", size: 151, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1375,7 +1375,7 @@ func initAgentLocalesZhCnYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/locales/zh-cn.yml", size: 135, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/locales/zh-cn.yml", size: 135, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1395,7 +1395,7 @@ func initAgentPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/prompts.yml", size: 713, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/prompts.yml", size: 713, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1415,7 +1415,7 @@ func initAgentSearchYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/search.yml", size: 330, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/search.yml", size: 330, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1435,7 +1435,7 @@ func initAgentTemplate__assetsReadmeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/README.md", size: 33, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/README.md", size: 33, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1455,7 +1455,7 @@ func initAgentTemplate__assetsBrandsAppleSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/brands/apple.svg", size: 650, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/brands/apple.svg", size: 650, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1475,7 +1475,7 @@ func initAgentTemplate__assetsBrandsGithubSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/brands/github.svg", size: 822, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/brands/github.svg", size: 822, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1495,7 +1495,7 @@ func initAgentTemplate__assetsBrandsGoogleSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/brands/google.svg", size: 457, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/brands/google.svg", size: 457, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1515,7 +1515,7 @@ func initAgentTemplate__assetsBrandsMicrosoftSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/brands/microsoft.svg", size: 206, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/brands/microsoft.svg", size: 206, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1535,7 +1535,7 @@ func initAgentTemplate__assetsCssVarsCss() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/css/vars.css", size: 7296, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/css/vars.css", size: 7296, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1555,7 +1555,7 @@ func initAgentTemplate__assetsImagesAssistantsExpensePng() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/images/assistants/expense.png", size: 1434910, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/images/assistants/expense.png", size: 1434910, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1575,7 +1575,7 @@ func initAgentTemplate__assetsImagesAssistantsTasksSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/images/assistants/tasks.svg", size: 1686, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/images/assistants/tasks.svg", size: 1686, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1595,7 +1595,7 @@ func initAgentTemplate__assetsImagesIconsAppPng() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/images/icons/app.png", size: 18302, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/images/icons/app.png", size: 18302, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1615,7 +1615,7 @@ func initAgentTemplate__assetsImagesLogosLogo_colorSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/images/logos/logo_color.svg", size: 2608, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/images/logos/logo_color.svg", size: 2608, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1635,7 +1635,7 @@ func initAgentTemplate__assetsImagesLogosWordmarkSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/images/logos/wordmark.svg", size: 8648, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/images/logos/wordmark.svg", size: 8648, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1655,7 +1655,7 @@ func initAgentTemplate__assetsJsEcharts543MinJs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/js/echarts-5.4.3.min.js", size: 1024740, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/js/echarts-5.4.3.min.js", size: 1024740, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1675,7 +1675,7 @@ func initAgentTemplate__assetsJsHighlightMinJs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/js/highlight.min.js", size: 65157, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/js/highlight.min.js", size: 65157, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1695,7 +1695,7 @@ func initAgentTemplate__assetsJsRemarkableMinJs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/js/remarkable.min.js", size: 122397, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/js/remarkable.min.js", size: 122397, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1715,7 +1715,7 @@ func initAgentTemplate__assetsJsYaoAgentDTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/js/yao-agent.d.ts", size: 2082, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/js/yao-agent.d.ts", size: 2082, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1735,7 +1735,7 @@ func initAgentTemplate__assetsJsYaoAgentJs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__assets/js/yao-agent.js", size: 15828, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__assets/js/yao-agent.js", size: 15828, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1755,7 +1755,7 @@ func initAgentTemplate__dataJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__data.json", size: 538, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__data.json", size: 538, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1775,7 +1775,7 @@ func initAgentTemplate__documentHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/__document.html", size: 4391, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/__document.html", size: 4391, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1795,7 +1795,7 @@ func initAgentTemplatePackageJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/package.json", size: 356, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/package.json", size: 356, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1815,7 +1815,7 @@ func initAgentTemplatePages401401Css() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/401/401.css", size: 700, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/401/401.css", size: 700, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1835,7 +1835,7 @@ func initAgentTemplatePages401401Html() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/401/401.html", size: 531, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/401/401.html", size: 531, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1855,7 +1855,7 @@ func initAgentTemplatePages401401Json() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/401/401.json", size: 54, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/401/401.json", size: 54, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1875,7 +1875,7 @@ func initAgentTemplatePages401401Ts() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/401/401.ts", size: 214, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/401/401.ts", size: 214, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1895,7 +1895,7 @@ func initAgentTemplatePages401__localesEnUsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/401/__locales/en-us.yml", size: 145, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/401/__locales/en-us.yml", size: 145, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1915,7 +1915,7 @@ func initAgentTemplatePages401__localesZhCnYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/401/__locales/zh-cn.yml", size: 139, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/401/__locales/zh-cn.yml", size: 139, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1935,7 +1935,7 @@ func initAgentTemplatePages404404Css() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/404/404.css", size: 1877, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/404/404.css", size: 1877, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1955,7 +1955,7 @@ func initAgentTemplatePages404404Html() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/404/404.html", size: 896, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/404/404.html", size: 896, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1975,7 +1975,7 @@ func initAgentTemplatePages404404Json() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/404/404.json", size: 32, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/404/404.json", size: 32, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -1995,7 +1995,7 @@ func initAgentTemplatePages404404Ts() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/404/404.ts", size: 450, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/404/404.ts", size: 450, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2015,7 +2015,7 @@ func initAgentTemplatePages404__localesEnUsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/404/__locales/en-us.yml", size: 243, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/404/__locales/en-us.yml", size: 243, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2035,7 +2035,7 @@ func initAgentTemplatePages404__localesZhCnYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/agent/template/pages/404/__locales/zh-cn.yml", size: 232, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/agent/template/pages/404/__locales/zh-cn.yml", size: 232, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2055,7 +2055,7 @@ func initAiDocsReadmeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/README.md", size: 6145, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/README.md", size: 6145, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2075,7 +2075,7 @@ func initAiDocsAgentMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/agent.md", size: 11433, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/agent.md", size: 11433, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2095,7 +2095,7 @@ func initAiDocsAttachmentMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/attachment.md", size: 1891, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/attachment.md", size: 1891, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2115,7 +2115,7 @@ func initAiDocsAuthorizedMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/authorized.md", size: 4178, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/authorized.md", size: 4178, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2135,7 +2135,7 @@ func initAiDocsConcurrentMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/concurrent.md", size: 2833, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/concurrent.md", size: 2833, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2155,7 +2155,7 @@ func initAiDocsExcelMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/excel.md", size: 1911, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/excel.md", size: 1911, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2175,7 +2175,7 @@ func initAiDocsExceptionMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/exception.md", size: 1440, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/exception.md", size: 1440, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2195,7 +2195,7 @@ func initAiDocsFfmpegMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/ffmpeg.md", size: 1204, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/ffmpeg.md", size: 1204, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2215,7 +2215,7 @@ func initAiDocsFsMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/fs.md", size: 3614, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/fs.md", size: 3614, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2235,7 +2235,7 @@ func initAiDocsHttpMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/http.md", size: 2110, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/http.md", size: 2110, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2255,7 +2255,7 @@ func initAiDocsJobMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/job.md", size: 3034, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/job.md", size: 3034, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2275,7 +2275,7 @@ func initAiDocsModelMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/model.md", size: 3558, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/model.md", size: 3558, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2295,7 +2295,7 @@ func initAiDocsOfficeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/office.md", size: 1265, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/office.md", size: 1265, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2315,7 +2315,7 @@ func initAiDocsPdfMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/pdf.md", size: 860, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/pdf.md", size: 860, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2335,7 +2335,7 @@ func initAiDocsRssMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/rss.md", size: 7229, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/rss.md", size: 7229, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2355,7 +2355,7 @@ func initAiDocsSitemapMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/sitemap.md", size: 9902, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/sitemap.md", size: 9902, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2375,7 +2375,7 @@ func initAiDocsStoreMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/store.md", size: 3226, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/store.md", size: 3226, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2395,7 +2395,7 @@ func initAiDocsSuiMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/sui.md", size: 22445, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/sui.md", size: 22445, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2415,7 +2415,7 @@ func initAiDocsTestingMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/testing.md", size: 13980, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/testing.md", size: 13980, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2435,7 +2435,7 @@ func initAiDocsTextMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/ai-docs/text.md", size: 2401, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/ai-docs/text.md", size: 2401, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2455,7 +2455,7 @@ func initAppYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/app.yao", size: 1894, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/app.yao", size: 1894, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2475,7 +2475,7 @@ func initAssistantsLlmsLocalesEnUsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/llms/locales/en-us.yml", size: 235, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/llms/locales/en-us.yml", size: 235, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2495,7 +2495,7 @@ func initAssistantsLlmsLocalesZhCnYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/llms/locales/zh-cn.yml", size: 231, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/llms/locales/zh-cn.yml", size: 231, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2515,7 +2515,7 @@ func initAssistantsLlmsPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/llms/package.yao", size: 546, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/llms/package.yao", size: 546, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2535,7 +2535,7 @@ func initAssistantsLlmsPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/llms/prompts.yml", size: 127, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/llms/prompts.yml", size: 127, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2555,7 +2555,7 @@ func initAssistantsMessagesLocalesEnUsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/locales/en-us.yml", size: 383, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/locales/en-us.yml", size: 383, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2575,7 +2575,7 @@ func initAssistantsMessagesLocalesZhCnYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/locales/zh-cn.yml", size: 371, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/locales/zh-cn.yml", size: 371, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2595,7 +2595,7 @@ func initAssistantsMessagesPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/package.yao", size: 562, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/package.yao", size: 562, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2615,7 +2615,7 @@ func initAssistantsMessagesSrcActionTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/src/action.ts", size: 4752, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/src/action.ts", size: 4752, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2635,7 +2635,7 @@ func initAssistantsMessagesSrcBasicTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/src/basic.ts", size: 3310, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/src/basic.ts", size: 3310, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2655,7 +2655,7 @@ func initAssistantsMessagesSrcCodeTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/src/code.ts", size: 2463, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/src/code.ts", size: 2463, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2675,7 +2675,7 @@ func initAssistantsMessagesSrcErrorTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/src/error.ts", size: 6281, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/src/error.ts", size: 6281, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2695,7 +2695,7 @@ func initAssistantsMessagesSrcIndexTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/src/index.ts", size: 3326, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/src/index.ts", size: 3326, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2715,7 +2715,7 @@ func initAssistantsMessagesSrcMarkdownTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/messages/src/markdown.ts", size: 7045, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/messages/src/markdown.ts", size: 7045, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2735,7 +2735,7 @@ func initAssistantsYaoLocalesEnUsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/yao/locales/en-us.yml", size: 353, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/yao/locales/en-us.yml", size: 353, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2755,7 +2755,7 @@ func initAssistantsYaoLocalesZhCnYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/yao/locales/zh-cn.yml", size: 363, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/yao/locales/zh-cn.yml", size: 363, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2775,7 +2775,7 @@ func initAssistantsYaoPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/yao/package.yao", size: 582, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/yao/package.yao", size: 582, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2795,7 +2795,7 @@ func initAssistantsYaoPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/assistants/yao/prompts.yml", size: 648, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/assistants/yao/prompts.yml", size: 648, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2815,7 +2815,7 @@ func initConnectorsAnthropicClaudeOpus4_5ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/anthropic/claude-opus-4_5.conn.yao", size: 385, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/anthropic/claude-opus-4_5.conn.yao", size: 385, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2835,7 +2835,7 @@ func initConnectorsAnthropicClaudeSonnet4_5ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/anthropic/claude-sonnet-4_5.conn.yao", size: 389, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/anthropic/claude-sonnet-4_5.conn.yao", size: 389, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2855,7 +2855,7 @@ func initConnectorsAzureGpt5_2ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/azure/gpt-5_2.conn.yao", size: 377, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/azure/gpt-5_2.conn.yao", size: 377, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2875,7 +2875,7 @@ func initConnectorsClaudeHaiku3_0ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/claude/haiku-3_0.conn.yao", size: 250, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/claude/haiku-3_0.conn.yao", size: 250, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2895,7 +2895,7 @@ func initConnectorsClaudeHaiku4_5ThinkingConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/claude/haiku-4_5-thinking.conn.yao", size: 403, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/claude/haiku-4_5-thinking.conn.yao", size: 403, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2915,7 +2915,7 @@ func initConnectorsClaudeHaiku4_5ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/claude/haiku-4_5.conn.yao", size: 306, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/claude/haiku-4_5.conn.yao", size: 306, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2935,7 +2935,7 @@ func initConnectorsClaudeOpus4_6ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/claude/opus-4_6.conn.yao", size: 360, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/claude/opus-4_6.conn.yao", size: 360, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2955,7 +2955,7 @@ func initConnectorsClaudeSonnet4_5ThinkingConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/claude/sonnet-4_5-thinking.conn.yao", size: 405, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/claude/sonnet-4_5-thinking.conn.yao", size: 405, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2975,7 +2975,7 @@ func initConnectorsClaudeSonnet4_5ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/claude/sonnet-4_5.conn.yao", size: 308, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/claude/sonnet-4_5.conn.yao", size: 308, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -2995,7 +2995,7 @@ func initConnectorsDeepseekDeepseekChatConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/deepseek/deepseek-chat.conn.yao", size: 377, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/deepseek/deepseek-chat.conn.yao", size: 377, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3015,7 +3015,7 @@ func initConnectorsDeepseekDeepseekReasonerConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/deepseek/deepseek-reasoner.conn.yao", size: 385, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/deepseek/deepseek-reasoner.conn.yao", size: 385, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3035,7 +3035,7 @@ func initConnectorsFireworksLlama4MaverickConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/fireworks/llama-4-maverick.conn.yao", size: 449, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/fireworks/llama-4-maverick.conn.yao", size: 449, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3055,7 +3055,7 @@ func initConnectorsGoogleGemini2_5ProConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/google/gemini-2_5-pro.conn.yao", size: 406, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/google/gemini-2_5-pro.conn.yao", size: 406, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3075,7 +3075,7 @@ func initConnectorsGoogleGemini3FlashConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/google/gemini-3-flash.conn.yao", size: 416, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/google/gemini-3-flash.conn.yao", size: 416, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3095,7 +3095,7 @@ func initConnectorsGroqLlama4MaverickConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/groq/llama-4-maverick.conn.yao", size: 420, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/groq/llama-4-maverick.conn.yao", size: 420, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3115,7 +3115,7 @@ func initConnectorsMetaLlama4MaverickConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/meta/llama-4-maverick.conn.yao", size: 400, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/meta/llama-4-maverick.conn.yao", size: 400, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3135,7 +3135,7 @@ func initConnectorsMistralMistralLarge3ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/mistral/mistral-large-3.conn.yao", size: 381, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/mistral/mistral-large-3.conn.yao", size: 381, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3155,7 +3155,7 @@ func initConnectorsMoonshotKimiK20905PreviewConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-0905-preview.conn.yao", size: 316, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-0905-preview.conn.yao", size: 316, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3175,7 +3175,7 @@ func initConnectorsMoonshotKimiK2ThinkingTurboConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-thinking-turbo.conn.yao", size: 345, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-thinking-turbo.conn.yao", size: 345, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3195,7 +3195,7 @@ func initConnectorsMoonshotKimiK2ThinkingConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-thinking.conn.yao", size: 333, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-thinking.conn.yao", size: 333, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3215,7 +3215,7 @@ func initConnectorsMoonshotKimiK2TurboPreviewConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-turbo-preview.conn.yao", size: 318, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2-turbo-preview.conn.yao", size: 318, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3235,7 +3235,7 @@ func initConnectorsMoonshotKimiK2_5CodeConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2_5-code.conn.yao", size: 303, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2_5-code.conn.yao", size: 303, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3255,7 +3255,7 @@ func initConnectorsMoonshotKimiK2_5ThinkingConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2_5-thinking.conn.yao", size: 401, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2_5-thinking.conn.yao", size: 401, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3275,7 +3275,7 @@ func initConnectorsMoonshotKimiK2_5ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2_5.conn.yao", size: 368, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/moonshot/kimi-k2_5.conn.yao", size: 368, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3295,7 +3295,7 @@ func initConnectorsOllamaDeepseekR1ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/ollama/deepseek-r1.conn.yao", size: 356, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/ollama/deepseek-r1.conn.yao", size: 356, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3315,7 +3315,7 @@ func initConnectorsOllamaGemma3ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/ollama/gemma3.conn.yao", size: 350, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/ollama/gemma3.conn.yao", size: 350, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3335,7 +3335,7 @@ func initConnectorsOllamaLlama3_3ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/ollama/llama3_3.conn.yao", size: 355, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/ollama/llama3_3.conn.yao", size: 355, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3355,7 +3355,7 @@ func initConnectorsOllamaQwen2_50_5bConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/ollama/qwen2_5-0_5b.conn.yao", size: 362, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/ollama/qwen2_5-0_5b.conn.yao", size: 362, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3375,7 +3375,7 @@ func initConnectorsOllamaQwen2_5Coder0_5bYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/ollama/qwen2_5-coder-0_5b.yao", size: 373, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/ollama/qwen2_5-coder-0_5b.yao", size: 373, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3395,7 +3395,7 @@ func initConnectorsOllamaQwen2_5CoderConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/ollama/qwen2_5-coder.conn.yao", size: 364, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/ollama/qwen2_5-coder.conn.yao", size: 364, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3415,7 +3415,7 @@ func initConnectorsOllamaQwen3ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/ollama/qwen3.conn.yao", size: 345, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/ollama/qwen3.conn.yao", size: 345, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3435,7 +3435,7 @@ func initConnectorsOpenaiGpt4oMiniConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openai/gpt-4o-mini.conn.yao", size: 371, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openai/gpt-4o-mini.conn.yao", size: 371, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3455,7 +3455,7 @@ func initConnectorsOpenaiGpt4oConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openai/gpt-4o.conn.yao", size: 360, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openai/gpt-4o.conn.yao", size: 360, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3475,7 +3475,7 @@ func initConnectorsOpenaiGpt5_2ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openai/gpt-5_2.conn.yao", size: 362, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openai/gpt-5_2.conn.yao", size: 362, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3495,7 +3495,7 @@ func initConnectorsOpenaiO3ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openai/o3.conn.yao", size: 354, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openai/o3.conn.yao", size: 354, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3515,7 +3515,7 @@ func initConnectorsOpenaiTextEmbedding3LargeConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openai/text-embedding-3-large.conn.yao", size: 394, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openai/text-embedding-3-large.conn.yao", size: 394, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3535,7 +3535,7 @@ func initConnectorsOpenrouterAutoConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openrouter/auto.conn.yao", size: 395, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openrouter/auto.conn.yao", size: 395, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3555,7 +3555,7 @@ func initConnectorsOpenrouterClaudeOpus4_5ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openrouter/claude-opus-4_5.conn.yao", size: 409, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openrouter/claude-opus-4_5.conn.yao", size: 409, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3575,7 +3575,7 @@ func initConnectorsOpenrouterNovaPremierConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/openrouter/nova-premier.conn.yao", size: 410, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/openrouter/nova-premier.conn.yao", size: 410, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3595,7 +3595,7 @@ func initConnectorsSiliconflowDeepseekV3ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/siliconflow/deepseek-v3.conn.yao", size: 405, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/siliconflow/deepseek-v3.conn.yao", size: 405, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3615,7 +3615,7 @@ func initConnectorsSiliconflowQwen2_572bConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/siliconflow/qwen-2_5-72b.conn.yao", size: 408, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/siliconflow/qwen-2_5-72b.conn.yao", size: 408, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3635,7 +3635,7 @@ func initConnectorsTogetherDeepseekR1ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/together/deepseek-r1.conn.yao", size: 396, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/together/deepseek-r1.conn.yao", size: 396, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3655,7 +3655,7 @@ func initConnectorsTogetherLlama4MaverickConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/together/llama-4-maverick.conn.yao", size: 429, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/together/llama-4-maverick.conn.yao", size: 429, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3675,7 +3675,7 @@ func initConnectorsVolcengineDeepseekR1ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/volcengine/deepseek-r1.conn.yao", size: 408, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/volcengine/deepseek-r1.conn.yao", size: 408, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3695,7 +3695,7 @@ func initConnectorsVolcengineDeepseekV3ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/volcengine/deepseek-v3.conn.yao", size: 408, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/volcengine/deepseek-v3.conn.yao", size: 408, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3715,7 +3715,7 @@ func initConnectorsVolcengineDoubao1_5ProConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/volcengine/doubao-1_5-pro.conn.yao", size: 412, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/volcengine/doubao-1_5-pro.conn.yao", size: 412, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3735,7 +3735,7 @@ func initConnectorsVolcengineGlm4PlusConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/volcengine/glm-4-plus.conn.yao", size: 399, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/volcengine/glm-4-plus.conn.yao", size: 399, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3755,7 +3755,7 @@ func initConnectorsVolcengineQwenVlMaxConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/volcengine/qwen-vl-max.conn.yao", size: 403, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/volcengine/qwen-vl-max.conn.yao", size: 403, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3775,7 +3775,7 @@ func initConnectorsXaiGrok4ConnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/connectors/xai/grok-4.conn.yao", size: 352, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/connectors/xai/grok-4.conn.yao", size: 352, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3795,7 +3795,7 @@ func initDataReadmeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/README.md", size: 41, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/README.md", size: 41, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3815,7 +3815,7 @@ func initDataTemplatesDefault__assetsReadmeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/README.md", size: 33, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/README.md", size: 33, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3835,7 +3835,7 @@ func initDataTemplatesDefault__assetsBrandsAppleSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/apple.svg", size: 650, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/apple.svg", size: 650, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3855,7 +3855,7 @@ func initDataTemplatesDefault__assetsBrandsDiscordSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/discord.svg", size: 1373, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/discord.svg", size: 1373, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3875,7 +3875,7 @@ func initDataTemplatesDefault__assetsBrandsGithubSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/github.svg", size: 822, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/github.svg", size: 822, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3895,7 +3895,7 @@ func initDataTemplatesDefault__assetsBrandsGoogleSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/google.svg", size: 457, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/google.svg", size: 457, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3915,7 +3915,7 @@ func initDataTemplatesDefault__assetsBrandsMicrosoftSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/microsoft.svg", size: 206, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/microsoft.svg", size: 206, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3935,7 +3935,7 @@ func initDataTemplatesDefault__assetsBrandsTwitterSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/twitter.svg", size: 252, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/twitter.svg", size: 252, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3955,7 +3955,7 @@ func initDataTemplatesDefault__assetsBrandsYaoSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/yao.svg", size: 2894, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/yao.svg", size: 2894, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3975,7 +3975,7 @@ func initDataTemplatesDefault__assetsBrandsYaoagentsSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/yaoagents.svg", size: 2608, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/brands/yaoagents.svg", size: 2608, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -3995,7 +3995,7 @@ func initDataTemplatesDefault__assetsImagesIconsAppPng() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/images/icons/app.png", size: 34558, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/images/icons/app.png", size: 34558, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4015,7 +4015,7 @@ func initDataTemplatesDefault__assetsImagesLogosLogo_colorSvg() (*asset, error) 
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/images/logos/logo_color.svg", size: 2909, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/images/logos/logo_color.svg", size: 2909, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4035,7 +4035,7 @@ func initDataTemplatesDefault__assetsImagesLogosWordmarkSvg() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__assets/images/logos/wordmark.svg", size: 3615, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__assets/images/logos/wordmark.svg", size: 3615, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4055,7 +4055,7 @@ func initDataTemplatesDefault__dataJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__data.json", size: 32, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__data.json", size: 32, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4075,7 +4075,7 @@ func initDataTemplatesDefault__documentHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/__document.html", size: 492, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/__document.html", size: 492, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4095,7 +4095,7 @@ func initDataTemplatesDefaultIndexIndexBackendTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/index/index.backend.ts", size: 1033, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/index/index.backend.ts", size: 1033, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4115,7 +4115,7 @@ func initDataTemplatesDefaultIndexIndexCss() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/index/index.css", size: 3466, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/index/index.css", size: 3466, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4135,7 +4135,7 @@ func initDataTemplatesDefaultIndexIndexHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/index/index.html", size: 4708, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/index/index.html", size: 4708, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4155,7 +4155,7 @@ func initDataTemplatesDefaultIndexIndexJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/data/templates/default/index/index.json", size: 52, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/data/templates/default/index/index.json", size: 52, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4175,7 +4175,7 @@ func initDbReadmeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/db/README.md", size: 84, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/db/README.md", size: 84, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4195,7 +4195,7 @@ func initIconsAppIcns() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/icons/app.icns", size: 67465, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/icons/app.icns", size: 67465, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4215,7 +4215,7 @@ func initIconsAppIco() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/icons/app.ico", size: 54993, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/icons/app.ico", size: 54993, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4235,7 +4235,7 @@ func initIconsAppPng() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/icons/app.png", size: 34558, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/icons/app.png", size: 34558, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4255,7 +4255,7 @@ func initLogsReadmeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/logs/README.md", size: 28, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/logs/README.md", size: 28, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4275,7 +4275,7 @@ func initMessengersChannelsYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/channels.yao", size: 477, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/channels.yao", size: 477, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4295,7 +4295,7 @@ func initMessengersProvidersPrimarySmtpYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/providers/primary.smtp.yao", size: 440, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/providers/primary.smtp.yao", size: 440, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4315,7 +4315,7 @@ func initMessengersProvidersSecondaryMailgunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/providers/secondary.mailgun.yao", size: 337, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/providers/secondary.mailgun.yao", size: 337, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4335,7 +4335,7 @@ func initMessengersProvidersUnifiedTwilioYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/providers/unified.twilio.yao", size: 508, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/providers/unified.twilio.yao", size: 508, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4355,7 +4355,7 @@ func initMessengersTemplatesEnInvite_memberMailHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/en/invite_member.mail.html", size: 483, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/en/invite_member.mail.html", size: 483, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4375,7 +4375,7 @@ func initMessengersTemplatesEnInvite_memberSmsTxt() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/en/invite_member.sms.txt", size: 114, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/en/invite_member.sms.txt", size: 114, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4395,7 +4395,7 @@ func initMessengersTemplatesEnVerify_emailMailHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/en/verify_email.mail.html", size: 397, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/en/verify_email.mail.html", size: 397, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4415,7 +4415,7 @@ func initMessengersTemplatesEnVerify_mobileSmsTxt() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/en/verify_mobile.sms.txt", size: 124, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/en/verify_mobile.sms.txt", size: 124, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4435,7 +4435,7 @@ func initMessengersTemplatesZhCnInvite_mailHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/invite_mail.html", size: 373, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/invite_mail.html", size: 373, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4455,7 +4455,7 @@ func initMessengersTemplatesZhCnInvite_memberMailHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/invite_member.mail.html", size: 441, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/invite_member.mail.html", size: 441, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4475,7 +4475,7 @@ func initMessengersTemplatesZhCnInvite_smsTxt() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/invite_sms.txt", size: 122, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/invite_sms.txt", size: 122, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4495,7 +4495,7 @@ func initMessengersTemplatesZhCnVerify_emailMailHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/verify_email.mail.html", size: 347, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/verify_email.mail.html", size: 347, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4515,7 +4515,7 @@ func initMessengersTemplatesZhCnVerify_mobileSmsTxt() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/verify_mobile.sms.txt", size: 114, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/messengers/templates/zh-cn/verify_mobile.sms.txt", size: 114, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4535,7 +4535,7 @@ func initModelsMenuModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/models/menu.mod.yao", size: 3246, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/models/menu.mod.yao", size: 3246, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4555,7 +4555,7 @@ func initOpenapiCertsReadmeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/certs/README.md", size: 10174, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/certs/README.md", size: 10174, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4575,7 +4575,7 @@ func initOpenapiCertsMtlsClientCaKeyTestingOnlyDoNotUseInProductionPem() (*asset
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/certs/mtls-client-ca-key-TESTING-ONLY-DO-NOT-USE-IN-PRODUCTION.pem", size: 3268, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/certs/mtls-client-ca-key-TESTING-ONLY-DO-NOT-USE-IN-PRODUCTION.pem", size: 3268, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4595,7 +4595,7 @@ func initOpenapiCertsMtlsClientCaPem() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/certs/mtls-client-ca.pem", size: 2029, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/certs/mtls-client-ca.pem", size: 2029, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4615,7 +4615,7 @@ func initOpenapiCertsSigningCertPem() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/certs/signing-cert.pem", size: 2090, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/certs/signing-cert.pem", size: 2090, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4635,7 +4635,7 @@ func initOpenapiCertsSigningKeyPem() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/certs/signing-key.pem", size: 3272, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/certs/signing-key.pem", size: 3272, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4655,7 +4655,7 @@ func initOpenapiFeaturesAliasYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/features/alias.yml", size: 800, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/features/alias.yml", size: 800, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4675,7 +4675,7 @@ func initOpenapiFeaturesFeaturesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/features/features.yml", size: 1202, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/features/features.yml", size: 1202, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4695,7 +4695,7 @@ func initOpenapiFeaturesUserProfileYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/features/user/profile.yml", size: 96, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/features/user/profile.yml", size: 96, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4715,7 +4715,7 @@ func initOpenapiFeaturesUserTeamYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/features/user/team.yml", size: 286, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/features/user/team.yml", size: 286, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4735,7 +4735,7 @@ func initOpenapiOpenapiYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/openapi.yao", size: 8378, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/openapi.yao", size: 8378, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4755,7 +4755,7 @@ func initOpenapiScopes__yaoYaoYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/__yao/yao.yml", size: 747, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/__yao/yao.yml", size: 747, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4775,7 +4775,7 @@ func initOpenapiScopesAgentAssistantsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/agent/assistants.yml", size: 2054, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/agent/assistants.yml", size: 2054, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4795,7 +4795,7 @@ func initOpenapiScopesAgentRobotsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/agent/robots.yml", size: 6180, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/agent/robots.yml", size: 6180, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4815,7 +4815,7 @@ func initOpenapiScopesAgentTasksYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/agent/tasks.yml", size: 5265, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/agent/tasks.yml", size: 5265, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4835,7 +4835,7 @@ func initOpenapiScopesAliasYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/alias.yml", size: 27205, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/alias.yml", size: 27205, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4855,7 +4855,7 @@ func initOpenapiScopesApiApiYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/api/api.yml", size: 727, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/api/api.yml", size: 727, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4875,7 +4875,7 @@ func initOpenapiScopesAppMenuYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/app/menu.yml", size: 476, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/app/menu.yml", size: 476, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4895,7 +4895,7 @@ func initOpenapiScopesChatCompletionsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/chat/completions.yml", size: 2001, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/chat/completions.yml", size: 2001, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4915,7 +4915,7 @@ func initOpenapiScopesChatModelsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/chat/models.yml", size: 589, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/chat/models.yml", size: 589, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4935,7 +4935,7 @@ func initOpenapiScopesChatReferencesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/chat/references.yml", size: 581, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/chat/references.yml", size: 581, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4955,7 +4955,7 @@ func initOpenapiScopesChatSessionsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/chat/sessions.yml", size: 1603, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/chat/sessions.yml", size: 1603, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4975,7 +4975,7 @@ func initOpenapiScopesComputerComputersYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/computer/computers.yml", size: 539, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/computer/computers.yml", size: 539, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -4995,7 +4995,7 @@ func initOpenapiScopesDslDslsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/dsl/dsls.yml", size: 2911, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/dsl/dsls.yml", size: 2911, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5015,7 +5015,7 @@ func initOpenapiScopesExpertsCompletionsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/experts/completions.yml", size: 579, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/experts/completions.yml", size: 579, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5035,7 +5035,7 @@ func initOpenapiScopesFileFilesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/file/files.yml", size: 1486, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/file/files.yml", size: 1486, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5055,7 +5055,7 @@ func initOpenapiScopesJobCategoriesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/job/categories.yml", size: 249, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/job/categories.yml", size: 249, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5075,7 +5075,7 @@ func initOpenapiScopesJobExecutionsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/job/executions.yml", size: 1217, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/job/executions.yml", size: 1217, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5095,7 +5095,7 @@ func initOpenapiScopesJobJobsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/job/jobs.yml", size: 937, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/job/jobs.yml", size: 937, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5115,7 +5115,7 @@ func initOpenapiScopesJobLogsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/job/logs.yml", size: 564, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/job/logs.yml", size: 564, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5135,7 +5135,7 @@ func initOpenapiScopesJobStatsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/job/stats.yml", size: 419, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/job/stats.yml", size: 419, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5155,7 +5155,7 @@ func initOpenapiScopesKbBackupsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/backups.yml", size: 713, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/backups.yml", size: 713, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5175,7 +5175,7 @@ func initOpenapiScopesKbCollectionsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/collections.yml", size: 1725, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/collections.yml", size: 1725, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5195,7 +5195,7 @@ func initOpenapiScopesKbDocumentsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/documents.yml", size: 2235, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/documents.yml", size: 2235, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5215,7 +5215,7 @@ func initOpenapiScopesKbGraphsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/graphs.yml", size: 1847, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/graphs.yml", size: 1847, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5235,7 +5235,7 @@ func initOpenapiScopesKbHitsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/hits.yml", size: 1766, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/hits.yml", size: 1766, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5255,7 +5255,7 @@ func initOpenapiScopesKbProvidersYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/providers.yml", size: 351, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/providers.yml", size: 351, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5275,7 +5275,7 @@ func initOpenapiScopesKbSearchYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/search.yml", size: 535, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/search.yml", size: 535, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5295,7 +5295,7 @@ func initOpenapiScopesKbSegmentsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/segments.yml", size: 2580, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/segments.yml", size: 2580, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5315,7 +5315,7 @@ func initOpenapiScopesKbVotesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/kb/votes.yml", size: 1805, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/kb/votes.yml", size: 1805, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5335,7 +5335,7 @@ func initOpenapiScopesLlmCompletionsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/llm/completions.yml", size: 566, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/llm/completions.yml", size: 566, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5355,7 +5355,7 @@ func initOpenapiScopesLlmProvidersYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/llm/providers.yml", size: 318, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/llm/providers.yml", size: 318, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5375,7 +5375,7 @@ func initOpenapiScopesMcpServersYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/mcp/servers.yml", size: 242, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/mcp/servers.yml", size: 242, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5395,7 +5395,7 @@ func initOpenapiScopesMessengerChannelsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/messenger/channels.yml", size: 244, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/messenger/channels.yml", size: 244, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5415,7 +5415,7 @@ func initOpenapiScopesMessengerProvidersYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/messenger/providers.yml", size: 306, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/messenger/providers.yml", size: 306, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5435,7 +5435,7 @@ func initOpenapiScopesMessengerWebhooksYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/messenger/webhooks.yml", size: 512, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/messenger/webhooks.yml", size: 512, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5455,7 +5455,7 @@ func initOpenapiScopesNodesNodesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/nodes/nodes.yml", size: 541, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/nodes/nodes.yml", size: 541, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5475,7 +5475,7 @@ func initOpenapiScopesOtpCodesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/otp/codes.yml", size: 346, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/otp/codes.yml", size: 346, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5495,7 +5495,7 @@ func initOpenapiScopesSandboxSandboxesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/sandbox/sandboxes.yml", size: 1933, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/sandbox/sandboxes.yml", size: 1933, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5515,7 +5515,7 @@ func initOpenapiScopesSandboxVncYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/sandbox/vnc.yml", size: 707, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/sandbox/vnc.yml", size: 707, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5535,7 +5535,7 @@ func initOpenapiScopesScopesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/scopes.yml", size: 1153, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/scopes.yml", size: 1153, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5555,7 +5555,7 @@ func initOpenapiScopesSettingAgentYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/agent.yml", size: 1444, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/agent.yml", size: 1444, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5575,7 +5575,7 @@ func initOpenapiScopesSettingApiKeysYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/api-keys.yml", size: 1069, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/api-keys.yml", size: 1069, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5595,7 +5595,7 @@ func initOpenapiScopesSettingCloudYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/cloud.yml", size: 1080, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/cloud.yml", size: 1080, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5615,7 +5615,7 @@ func initOpenapiScopesSettingLlmYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/llm.yml", size: 1420, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/llm.yml", size: 1420, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5635,7 +5635,7 @@ func initOpenapiScopesSettingMcpYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/mcp.yml", size: 1196, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/mcp.yml", size: 1196, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5655,7 +5655,7 @@ func initOpenapiScopesSettingOcrYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/ocr.yml", size: 1218, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/ocr.yml", size: 1218, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5675,7 +5675,7 @@ func initOpenapiScopesSettingPreferenceYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/preference.yml", size: 855, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/preference.yml", size: 855, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5695,7 +5695,7 @@ func initOpenapiScopesSettingSandboxYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/sandbox.yml", size: 1604, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/sandbox.yml", size: 1604, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5715,7 +5715,7 @@ func initOpenapiScopesSettingSearchYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/search.yml", size: 1368, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/search.yml", size: 1368, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5735,7 +5735,7 @@ func initOpenapiScopesSettingSetupStatusYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/setup-status.yml", size: 665, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/setup-status.yml", size: 665, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5755,7 +5755,7 @@ func initOpenapiScopesSettingSmtpYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/smtp.yml", size: 992, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/smtp.yml", size: 992, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5775,7 +5775,7 @@ func initOpenapiScopesSettingTaoYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/setting/tao.yml", size: 1271, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/setting/tao.yml", size: 1271, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5795,7 +5795,7 @@ func initOpenapiScopesTaiProxyYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/tai/proxy.yml", size: 1158, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/tai/proxy.yml", size: 1158, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5815,7 +5815,7 @@ func initOpenapiScopesTaiVncYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/tai/vnc.yml", size: 552, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/tai/vnc.yml", size: 552, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5835,7 +5835,7 @@ func initOpenapiScopesTaiWebproxyYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/tai/webproxy.yml", size: 1510, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/tai/webproxy.yml", size: 1510, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5855,7 +5855,7 @@ func initOpenapiScopesTraceTracesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/trace/traces.yml", size: 1456, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/trace/traces.yml", size: 1456, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5875,7 +5875,7 @@ func initOpenapiScopesUserEntryYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/user/entry.yml", size: 794, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/user/entry.yml", size: 794, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5895,7 +5895,7 @@ func initOpenapiScopesUserFeaturesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/user/features.yml", size: 231, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/user/features.yml", size: 231, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5915,7 +5915,7 @@ func initOpenapiScopesUserInvitationsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/user/invitations.yml", size: 1458, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/user/invitations.yml", size: 1458, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5935,7 +5935,7 @@ func initOpenapiScopesUserMembersYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/user/members.yml", size: 1873, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/user/members.yml", size: 1873, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5955,7 +5955,7 @@ func initOpenapiScopesUserProfileYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/user/profile.yml", size: 366, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/user/profile.yml", size: 366, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5975,7 +5975,7 @@ func initOpenapiScopesUserTeamsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/user/teams.yml", size: 1724, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/user/teams.yml", size: 1724, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -5995,7 +5995,7 @@ func initOpenapiScopesWorkspaceWorkspacesYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/scopes/workspace/workspaces.yml", size: 5133, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/scopes/workspace/workspaces.yml", size: 5133, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6015,7 +6015,7 @@ func initOpenapiUserClientYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/client.yao", size: 624, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/client.yao", size: 624, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6035,7 +6035,7 @@ func initOpenapiUserEntryEnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/entry/en.yao", size: 2618, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/entry/en.yao", size: 2618, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6055,7 +6055,7 @@ func initOpenapiUserEntryZhCnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/entry/zh-cn.yao", size: 2487, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/entry/zh-cn.yao", size: 2487, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6075,7 +6075,7 @@ func initOpenapiUserProvidersAppleYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/providers/apple.yao", size: 946, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/providers/apple.yao", size: 946, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6095,7 +6095,7 @@ func initOpenapiUserProvidersGithubYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/providers/github.yao", size: 496, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/providers/github.yao", size: 496, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6115,7 +6115,7 @@ func initOpenapiUserProvidersGoogleYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/providers/google.yao", size: 434, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/providers/google.yao", size: 434, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6135,7 +6135,7 @@ func initOpenapiUserProvidersMicrosoftYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/providers/microsoft.yao", size: 487, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/providers/microsoft.yao", size: 487, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6155,7 +6155,7 @@ func initOpenapiUserTeamEnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/team/en.yao", size: 2662, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/team/en.yao", size: 2662, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6175,7 +6175,7 @@ func initOpenapiUserTeamZhCnYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/openapi/user/team/zh-cn.yao", size: 2576, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/openapi/user/team/zh-cn.yao", size: 2576, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6195,7 +6195,7 @@ func initScriptsMenuTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/scripts/menu.ts", size: 15362, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/scripts/menu.ts", size: 15362, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6215,7 +6215,7 @@ func initScriptsSetupTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/scripts/setup.ts", size: 12586, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/scripts/setup.ts", size: 12586, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6235,7 +6235,7 @@ func initSeedsInvitation_codesCsv() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/seeds/invitation_codes.csv", size: 643, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/seeds/invitation_codes.csv", size: 643, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6255,7 +6255,7 @@ func initSeedsMenusCsv() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/seeds/menus.csv", size: 976, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/seeds/menus.csv", size: 976, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6275,7 +6275,7 @@ func initSeedsRolesCsv() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/seeds/roles.csv", size: 2799, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/seeds/roles.csv", size: 2799, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6295,7 +6295,7 @@ func initSeedsTypesCsv() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/seeds/types.csv", size: 3357, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/seeds/types.csv", size: 3357, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6315,7 +6315,7 @@ func initServicesReademeMd() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/services/READEME.md", size: 18, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/services/READEME.md", size: 18, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6335,7 +6335,7 @@ func initSuisWebSuiYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/suis/web.sui.yao", size: 675, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/suis/web.sui.yao", size: 675, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6355,7 +6355,7 @@ func initTsconfigJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "init/tsconfig.json", size: 178, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "init/tsconfig.json", size: 178, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6375,7 +6375,7 @@ func libsuiIndexTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "libsui/index.ts", size: 13051, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "libsui/index.ts", size: 13051, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6395,7 +6395,7 @@ func libsuiOpenapiTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "libsui/openapi.ts", size: 22959, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "libsui/openapi.ts", size: 22959, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6415,7 +6415,7 @@ func libsuiUtilsTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "libsui/utils.ts", size: 5959, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "libsui/utils.ts", size: 5959, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6435,7 +6435,7 @@ func libsuiYaoTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "libsui/yao.ts", size: 4338, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "libsui/yao.ts", size: 4338, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6455,7 +6455,7 @@ func publicIndexHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "public/index.html", size: 11, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "public/index.html", size: 11, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6475,7 +6475,7 @@ func uiIndexHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "ui/index.html", size: 11, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "ui/index.html", size: 11, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6495,7 +6495,7 @@ func yaoAssistantsEntityPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/entity/package.yao", size: 210, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/entity/package.yao", size: 210, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6515,7 +6515,7 @@ func yaoAssistantsEntityPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/entity/prompts.yml", size: 930, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/entity/prompts.yml", size: 930, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6535,7 +6535,7 @@ func yaoAssistantsFetchPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/fetch/package.yao", size: 228, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/fetch/package.yao", size: 228, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6555,7 +6555,7 @@ func yaoAssistantsFetchPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/fetch/prompts.yml", size: 429, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/fetch/prompts.yml", size: 429, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6575,7 +6575,7 @@ func yaoAssistantsFetchSrcIndexTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/fetch/src/index.ts", size: 3001, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/fetch/src/index.ts", size: 3001, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6595,7 +6595,7 @@ func yaoAssistantsKeywordPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/keyword/package.yao", size: 199, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/keyword/package.yao", size: 199, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6615,7 +6615,7 @@ func yaoAssistantsKeywordPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/keyword/prompts.yml", size: 990, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/keyword/prompts.yml", size: 990, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6635,7 +6635,7 @@ func yaoAssistantsKeywordSrcIndexTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/keyword/src/index.ts", size: 4104, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/keyword/src/index.ts", size: 4104, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6655,7 +6655,7 @@ func yaoAssistantsLoop_fallbackPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/loop_fallback/package.yao", size: 245, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/loop_fallback/package.yao", size: 245, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6675,7 +6675,7 @@ func yaoAssistantsLoop_fallbackPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/loop_fallback/prompts.yml", size: 1993, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/loop_fallback/prompts.yml", size: 1993, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6695,7 +6695,7 @@ func yaoAssistantsNeedsearchPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/needsearch/package.yao", size: 206, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/needsearch/package.yao", size: 206, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6715,7 +6715,7 @@ func yaoAssistantsNeedsearchPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/needsearch/prompts.yml", size: 1635, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/needsearch/prompts.yml", size: 1635, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6735,7 +6735,7 @@ func yaoAssistantsNeedsearchSrcIndexTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/needsearch/src/index.ts", size: 2526, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/needsearch/src/index.ts", size: 2526, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6755,7 +6755,7 @@ func yaoAssistantsPromptPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/prompt/package.yao", size: 191, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/prompt/package.yao", size: 191, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6775,7 +6775,7 @@ func yaoAssistantsPromptPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/prompt/prompts.yml", size: 621, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/prompt/prompts.yml", size: 621, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6795,7 +6795,7 @@ func yaoAssistantsQuerydslPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/querydsl/package.yao", size: 236, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/querydsl/package.yao", size: 236, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6815,7 +6815,7 @@ func yaoAssistantsQuerydslPromptsAggregationYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/aggregation.yml", size: 6982, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/aggregation.yml", size: 6982, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6835,7 +6835,7 @@ func yaoAssistantsQuerydslPromptsComplexYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/complex.yml", size: 7352, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/complex.yml", size: 7352, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6855,7 +6855,7 @@ func yaoAssistantsQuerydslPromptsFilterYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/filter.yml", size: 7087, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/filter.yml", size: 7087, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6875,7 +6875,7 @@ func yaoAssistantsQuerydslPromptsJoinYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/join.yml", size: 8167, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts/join.yml", size: 8167, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6895,7 +6895,7 @@ func yaoAssistantsQuerydslPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts.yml", size: 5836, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/querydsl/prompts.yml", size: 5836, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6915,7 +6915,7 @@ func yaoAssistantsQuerydslSrcIndexTs() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/querydsl/src/index.ts", size: 1873, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/querydsl/src/index.ts", size: 1873, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6935,7 +6935,7 @@ func yaoAssistantsRobot_promptPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/robot_prompt/package.yao", size: 222, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/robot_prompt/package.yao", size: 222, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6955,7 +6955,7 @@ func yaoAssistantsRobot_promptPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/robot_prompt/prompts.yml", size: 2739, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/robot_prompt/prompts.yml", size: 2739, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6975,7 +6975,7 @@ func yaoAssistantsTitlePackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/title/package.yao", size: 183, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/title/package.yao", size: 183, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -6995,7 +6995,7 @@ func yaoAssistantsTitlePromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/title/prompts.yml", size: 958, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/title/prompts.yml", size: 958, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7015,7 +7015,7 @@ func yaoAssistantsVisionPackageYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/vision/package.yao", size: 211, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/vision/package.yao", size: 211, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7035,7 +7035,7 @@ func yaoAssistantsVisionPromptsYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/assistants/vision/prompts.yml", size: 320, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/assistants/vision/prompts.yml", size: 320, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7055,7 +7055,7 @@ func yaoDataIcons404Png() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/data/icons/404.png", size: 9342, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/data/icons/404.png", size: 9342, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7075,7 +7075,7 @@ func yaoDataIconsIconIcns() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/data/icons/icon.icns", size: 67465, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/data/icons/icon.icns", size: 67465, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7095,7 +7095,7 @@ func yaoDataIconsIconIco() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/data/icons/icon.ico", size: 54993, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/data/icons/icon.ico", size: 54993, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7115,7 +7115,7 @@ func yaoDataIconsIconPng() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/data/icons/icon.png", size: 34558, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/data/icons/icon.png", size: 34558, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7135,7 +7135,7 @@ func yaoDataIndexHtml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/data/index.html", size: 282, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/data/index.html", size: 282, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7155,7 +7155,7 @@ func yaoFieldsModelTransJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/fields/model.trans.json", size: 14938, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/fields/model.trans.json", size: 14938, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7175,7 +7175,7 @@ func yaoLangsEnUsJson() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/langs/en-US.json", size: 66, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/langs/en-US.json", size: 66, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7195,7 +7195,7 @@ func yaoLangsZhCnGlobalYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/langs/zh-cn/global.yml", size: 1762, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/langs/zh-cn/global.yml", size: 1762, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7215,7 +7215,7 @@ func yaoLangsZhCnLoginsAdminLoginYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/langs/zh-cn/logins/admin.login.yml", size: 94, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/langs/zh-cn/logins/admin.login.yml", size: 94, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7235,7 +7235,7 @@ func yaoLangsZhCnLoginsUserLoginYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/langs/zh-cn/logins/user.login.yml", size: 90, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/langs/zh-cn/logins/user.login.yml", size: 90, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7255,7 +7255,7 @@ func yaoLangsZhHkGlobalYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/langs/zh-hk/global.yml", size: 1762, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/langs/zh-hk/global.yml", size: 1762, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7275,7 +7275,7 @@ func yaoLangsZhHkLoginsAdminLoginYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/langs/zh-hk/logins/admin.login.yml", size: 94, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/langs/zh-hk/logins/admin.login.yml", size: 94, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7295,7 +7295,7 @@ func yaoLangsZhHkLoginsUserLoginYml() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/langs/zh-hk/logins/user.login.yml", size: 90, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/langs/zh-hk/logins/user.login.yml", size: 90, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7315,7 +7315,7 @@ func yaoModelsAccess_grantsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/access_grants.mod.yao", size: 3876, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/access_grants.mod.yao", size: 3876, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7335,7 +7335,7 @@ func yaoModelsAgent_tasksModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/agent_tasks.mod.yao", size: 4052, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/agent_tasks.mod.yao", size: 4052, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7355,7 +7355,7 @@ func yaoModelsApproval_flowsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/approval_flows.mod.yao", size: 3799, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/approval_flows.mod.yao", size: 3799, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7375,7 +7375,7 @@ func yaoModelsApproval_requestsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/approval_requests.mod.yao", size: 6237, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/approval_requests.mod.yao", size: 6237, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7395,7 +7395,7 @@ func yaoModelsAppsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/apps.mod.yao", size: 6445, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/apps.mod.yao", size: 6445, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7415,7 +7415,7 @@ func yaoModelsAttachmentModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/attachment.mod.yao", size: 5192, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/attachment.mod.yao", size: 5192, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7435,7 +7435,7 @@ func yaoModelsAuditModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/audit.mod.yao", size: 5588, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/audit.mod.yao", size: 5588, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7455,7 +7455,7 @@ func yaoModelsBoard_columnsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/board_columns.mod.yao", size: 2236, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/board_columns.mod.yao", size: 2236, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7475,7 +7475,7 @@ func yaoModelsBoard_itemsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/board_items.mod.yao", size: 2409, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/board_items.mod.yao", size: 2409, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7495,7 +7495,7 @@ func yaoModelsBoardsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/boards.mod.yao", size: 3920, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/boards.mod.yao", size: 3920, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7515,7 +7515,7 @@ func yaoModelsBotsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/bots.mod.yao", size: 6528, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/bots.mod.yao", size: 6528, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7535,7 +7535,7 @@ func yaoModelsCloud_tasksModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/cloud_tasks.mod.yao", size: 5161, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/cloud_tasks.mod.yao", size: 5161, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7555,7 +7555,7 @@ func yaoModelsComputersModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/computers.mod.yao", size: 7011, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/computers.mod.yao", size: 7011, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7575,7 +7575,7 @@ func yaoModelsConfigModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/config.mod.yao", size: 1649, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/config.mod.yao", size: 1649, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7595,7 +7595,7 @@ func yaoModelsDslModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/dsl.mod.yao", size: 3826, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/dsl.mod.yao", size: 3826, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7615,7 +7615,7 @@ func yaoModelsInbox_itemsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/inbox_items.mod.yao", size: 4558, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/inbox_items.mod.yao", size: 4558, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7635,7 +7635,7 @@ func yaoModelsInbox_messagesModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/inbox_messages.mod.yao", size: 2793, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/inbox_messages.mod.yao", size: 2793, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7655,7 +7655,7 @@ func yaoModelsInvitationModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/invitation.mod.yao", size: 6693, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/invitation.mod.yao", size: 6693, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7675,7 +7675,7 @@ func yaoModelsJobCategoryModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/job/category.mod.yao", size: 2041, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/job/category.mod.yao", size: 2041, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7695,7 +7695,7 @@ func yaoModelsJobExecutionModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/job/execution.mod.yao", size: 7201, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/job/execution.mod.yao", size: 7201, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7715,7 +7715,7 @@ func yaoModelsJobJobModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/job/job.mod.yao", size: 6429, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/job/job.mod.yao", size: 6429, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7735,7 +7735,7 @@ func yaoModelsJobLogModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/job/log.mod.yao", size: 4711, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/job/log.mod.yao", size: 4711, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7755,7 +7755,7 @@ func yaoModelsLlmModelModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/llm/model.mod.yao", size: 7998, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/llm/model.mod.yao", size: 7998, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7775,7 +7775,7 @@ func yaoModelsLlmProviderModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/llm/provider.mod.yao", size: 3945, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/llm/provider.mod.yao", size: 3945, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7795,7 +7795,7 @@ func yaoModelsLlmRole_bindingModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/llm/role_binding.mod.yao", size: 1924, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/llm/role_binding.mod.yao", size: 1924, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7815,7 +7815,7 @@ func yaoModelsMemberModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/member.mod.yao", size: 15038, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/member.mod.yao", size: 15038, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7835,7 +7835,7 @@ func yaoModelsNotification_deliveriesModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/notification_deliveries.mod.yao", size: 3074, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/notification_deliveries.mod.yao", size: 3074, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7855,7 +7855,7 @@ func yaoModelsNotificationsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/notifications.mod.yao", size: 2908, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/notifications.mod.yao", size: 2908, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7875,7 +7875,7 @@ func yaoModelsProductsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/products.mod.yao", size: 5599, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/products.mod.yao", size: 5599, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7895,7 +7895,7 @@ func yaoModelsResource_bindingsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/resource_bindings.mod.yao", size: 3481, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/resource_bindings.mod.yao", size: 3481, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7915,7 +7915,7 @@ func yaoModelsResourcesModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/resources.mod.yao", size: 5399, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/resources.mod.yao", size: 5399, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7935,7 +7935,7 @@ func yaoModelsRoleModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/role.mod.yao", size: 6434, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/role.mod.yao", size: 6434, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7955,12 +7955,12 @@ func yaoModelsSearch_documentsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/search_documents.mod.yao", size: 2686, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/search_documents.mod.yao", size: 2686, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
 
-var _yaoModelsSession_realtimeModYao = []byte("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\xb4\x96\x51\x4f\xdb\x30\x10\xc7\xdf\xfb\x29\x4e\x79\xae\x10\xb0\x69\x42\x7d\x63\x13\x93\x2a\x6d\x13\xa2\x8f\x08\x45\x4e\x7c\x09\xde\x1c\x3b\xd8\xe7\x8a\x0e\xf5\xbb\x4f\xb1\xd3\xe0\xb6\x4e\x07\x14\x9e\xaa\xde\xff\x72\xf7\xbb\x7f\x1c\xdb\x4f\x13\x80\x4c\xb1\x06\xb3\x19\x64\x0b\xb4\x56\x68\x75\x83\x4c\x92\x68\x30\x9b\x76\xa2\x64\x05\xca\x51\x95\xa3\x2d\x8d\x68\x49\x68\xd5\xe5\x6c\x44\x58\x6a\x51\x22\xd8\xf0\x08\x58\x62\x84\xc0\x14\x87\x92\xb5\xac\x10\x52\x90\x40\x7b\x12\x4a\x10\xab\x6d\x36\x83\xdb\x09\x00\x40\x66\x57\x96\xb0\xf1\x0a\x40\x76\x7e\x72\x9a\x4d\x00\xee\x7c\x62\xe1\x84\x24\xd1\xf5\x21\xe3\xd0\x87\x0c\x32\xae\x95\x5c\xc5\x31\xab\x0d\x65\x33\x38\x3b\x3d\xed\xcb\x17\xb2\x9b\xee\x29\x54\xdc\xcc\xda\xa3\xe5\x26\x1e\x07\x20\x2b\x75\xd3\xa0\xa2\x37\x0c\x33\x01\x58\xfb\x8e\xa5\x96\xae\x51\xcf\x33\x85\xce\x51\x6f\xc1\xfb\x6e\xb1\xbd\xf3\x28\x18\x41\x5c\x1b\xd1\x30\xb3\x82\x3f\xb8\x7a\xd6\x69\xd5\x86\x21\xc8\x08\x55\x47\xc5\x50\xd5\x74\x9f\xcd\xe0\xd3\xf9\x10\x6b\x43\x81\xc8\xa1\xc0\xe2\xa4\xec\x9d\xa9\x98\xb4\xe8\xe3\xeb\x69\x1a\x78\xd7\xac\x3c\x39\x41\xbf\x40\x60\xf0\x6d\x64\xa4\x41\xdf\x38\x2a\x38\x2a\x12\x95\x40\xf3\x8a\x11\xbf\x7c\x1e\x62\x4e\x89\x07\x87\xfd\x84\x2f\x1a\xe4\x20\xff\x08\xf6\xe2\x38\xda\x83\x5c\x85\xa6\x34\xd3\x57\x4d\x63\x3c\x9d\x74\xac\x73\xd1\x2a\xf8\xaf\x77\xa5\x6e\x5a\x47\x68\xd2\xa0\xdf\x7a\x75\x8c\x76\xd0\xdf\x19\x79\x88\x0b\xc5\xf1\xf1\x45\x6b\x80\x18\x39\x9b\x7a\xff\x3b\x42\x4c\xef\x8c\x41\x45\x10\x9e\x9d\x75\xbf\x86\x84\xaa\xa7\xc0\x4a\x12\x4b\x9c\x82\x25\xdd\xb6\xc8\xa7\x80\xc6\xe8\xc4\x68\xa8\x5c\xf3\x1c\xd5\x9b\x1d\xf3\xb6\x8f\x80\xe7\xf2\x35\x87\x2c\x80\x2c\x54\x8f\x23\x7d\x9f\x38\x14\x3a\xf6\xff\xef\x86\x1e\x1c\x2b\xe6\x24\xf5\x23\x87\xd2\x87\x5f\x70\xb4\x9d\xa5\xde\x70\x52\x8e\x4c\xba\xe4\x4b\x34\x24\x2c\x72\xd0\x06\x4a\xad\x2a\x51\x3b\x83\xdb\xfb\xe4\xbe\x33\xbf\xad\x56\xd9\x9b\x56\xa4\xc1\x07\x87\x96\xf2\x96\x19\xd6\xa4\x90\x6f\x42\x02\x5c\xef\x24\x6c\x6d\x46\x21\xc5\xd7\x40\x42\xf3\xae\x84\x92\x59\xca\x2b\xe9\xec\x7d\xce\x28\x01\xf8\x83\x59\x82\xef\x9d\x0e\x97\x94\xe4\xf3\x19\x85\xab\x2a\x34\xe0\x0b\x41\x74\x5a\x45\x8c\x5d\xd4\x12\x6b\xda\xa3\x41\x2d\x3e\x1c\x26\x5d\xc4\x09\xbb\xa8\xbe\x06\x72\xb0\x9d\xaf\xaa\x44\x50\xae\x29\x52\xdf\x7a\x21\xea\xb9\x22\xac\x63\xed\x35\xc4\x7e\x4d\x23\x4f\xfb\xba\x08\xe2\x98\xa9\x5e\xfe\x18\x23\x51\xf1\x31\xa8\xab\x4e\x1a\x43\xba\x52\xfc\x63\x80\x1a\x24\xc6\x19\xb1\x04\xd0\xcf\x3d\x69\xeb\x6b\xe6\xa2\xdb\xa4\x98\x84\xfd\x12\xc7\x7f\x19\x79\x2e\xce\x2e\x54\x02\x0a\x60\x7e\x76\xf1\x2b\xbd\xc0\x74\xc9\xa4\xf8\x8b\x1c\x2a\x81\x92\xc3\x92\x49\x87\xb6\xbb\x1a\x21\x87\x62\x05\xb2\xd3\x13\x0e\xbe\x80\x72\xb8\x64\xfa\x63\x04\x0f\x5e\xde\x1e\x73\x43\x79\x7f\x93\x88\x39\xb7\x6f\x7d\x3e\x98\xb8\x6f\xc0\x70\x02\xed\xed\xd8\x1b\xde\x70\x94\xa5\x1c\x98\x77\x0a\x04\x7d\x07\x7c\x38\x52\xfa\x8b\xee\xb0\x6c\xec\xd6\x49\x99\x59\x5d\x51\xce\x51\x22\xe1\x8e\xd2\xa2\x69\x44\x98\x6a\xb0\x66\x3d\x59\x4f\xfe\x05\x00\x00\xff\xff\x27\x38\xdb\xba\x24\x0c\x00\x00")
+var _yaoModelsSession_realtimeModYao = []byte("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\xc4\x97\xd1\x4f\xdb\x3e\x10\xc7\xdf\xfb\x57\x9c\xf2\x5c\xf1\x03\x7e\xd3\x84\xfa\xc6\x26\x26\x55\xda\x10\xa2\x7b\x43\x28\x72\xe2\x4b\xf1\x70\xec\x60\x9f\x2b\x3a\xd4\xff\x7d\x72\x9c\x06\xb7\x75\x3a\xa0\xa0\x3d\x21\xee\xeb\x9c\x3f\xf7\xcd\xc5\xe7\x3e\x8d\x00\x32\xc5\x6a\xcc\x26\x90\xcd\xd0\x5a\xa1\xd5\x35\x32\x49\xa2\xc6\x6c\xec\x45\xc9\x0a\x94\x83\x2a\x47\x5b\x1a\xd1\x90\xd0\xca\xaf\x59\x8b\xb0\xd0\xa2\x44\xb0\xe1\x11\xb0\xc4\x08\x81\x29\x0e\x25\x6b\x58\x21\xa4\x20\x81\xf6\x28\xa4\x20\x36\xb7\xd9\x04\x6e\x46\x00\x00\x99\x5d\x5a\xc2\xba\x55\x00\xb2\xd3\xa3\xe3\x6c\x04\x70\xdb\x2e\x2c\x9c\x90\x24\xfc\x3e\x64\x1c\xb6\x21\x83\x8c\x6b\x25\x97\x71\xcc\x6a\x43\xd9\x04\x4e\x8e\x8f\xbb\xf4\x85\xf4\xd5\x3d\x85\x8c\xeb\x5a\x3b\xb4\xdc\xc4\xe5\x00\x64\xa5\xae\x6b\x54\xf4\x86\x62\x46\x00\xab\x76\xc7\x52\x4b\x57\xab\xe7\x9a\xc2\xce\xd1\xde\x82\x77\xbb\xc5\xf6\x4e\xa3\x60\x04\x71\x65\x44\xcd\xcc\x12\xee\x71\xf9\xac\xd3\xb2\x09\x45\x90\x11\x6a\x1e\x25\x43\x35\xa7\xbb\x6c\x02\xff\x9f\xf6\xb1\x26\x24\x88\x1c\x0a\x2c\x4e\xca\xce\x99\x8a\x49\x8b\x6d\x7c\x35\x4e\x03\x6f\x9b\x95\x27\x2b\xe8\x1a\x04\x7a\xdf\x06\x4a\xea\xf5\xb5\xa3\x82\xa3\x22\x51\x09\x34\xaf\x28\xf1\xf3\xa7\x3e\xe6\x94\x78\x70\xd8\x55\xf8\xa2\x42\xf6\xf2\x0f\x60\xcf\x0e\xa3\xdd\xcb\x55\x68\x4a\x33\x7d\xd1\x34\xc4\xe3\xa5\x43\x9d\x8b\xba\xe0\xaf\xde\x95\xba\x6e\x1c\xa1\x49\x83\x7e\xed\xd4\x21\xda\x5e\x7f\x67\xe4\x3e\x2e\x14\xc7\xc7\x97\xd4\xa1\x34\x1f\x68\xe0\x4b\xcd\x07\x9b\xf6\xbc\x24\xc7\x24\xfc\x64\x02\x7c\x82\x7f\xc4\xee\xcf\x1e\x67\x53\xbd\xbb\x25\xc4\xce\x3b\x63\x50\x11\x84\x67\x27\xfe\xaf\x21\xa1\xe6\x63\x60\x25\x89\x05\x8e\xc1\x92\x6e\x1a\xe4\x63\x40\x63\x74\xe2\xb5\xa0\x72\xf5\x73\x54\xaf\x4f\xfb\x9b\x2e\x02\x2d\x57\x9b\xb3\x5f\x05\x90\x85\xec\x71\xa4\xdb\x27\x0e\x85\x1d\xbb\xff\x6f\xfb\x3d\x38\x56\xcc\x49\xea\x4a\x0e\xa9\xf7\x37\x67\x74\x14\xa7\xba\x33\x29\xc7\xaf\x97\x2f\xd0\x90\xb0\xc8\x41\x1b\x28\xb5\xaa\xc4\xdc\x19\xdc\x3c\xe3\x77\x9d\xf9\x65\xb5\xca\xde\xf4\x35\x19\x7c\x70\x68\x29\x6f\x98\x61\x75\x0a\xf9\x3a\x2c\x80\xab\xad\x05\x1b\x07\x69\x58\xd2\xe6\x40\x42\xf3\xae\x84\x92\x59\xca\x2b\xe9\xec\x5d\xce\x28\x01\xf8\x9d\x59\x82\x6f\x5e\x87\x73\x4a\xf2\xb5\x2b\x0a\x57\x55\x68\xa0\x4d\x04\xd1\xa4\x8d\x18\x7d\xd4\x12\xab\x9b\x83\x41\x2d\x3e\xec\x27\x9d\xc5\x0b\xb6\x51\xdb\x1c\xc8\xc1\x7a\x5f\x55\x89\xa0\x5c\x5d\xa4\xce\xa9\x42\xcc\xa7\x8a\x70\x1e\x6b\xaf\x21\x6e\x7b\x1a\x79\xda\xd7\x59\x10\x87\x4c\x6d\xe5\x8f\x31\x12\x15\x1f\x82\xba\xf0\xd2\x10\xd2\x85\xe2\x1f\x03\x54\x23\x31\xce\x88\x25\x80\x7e\xec\x48\x1b\x5f\x33\x17\xfe\x90\x62\x12\x76\x53\x1c\xfe\x65\xe4\xb9\x38\x39\x53\x09\x28\x80\xe9\xc9\xd9\x65\xba\xc1\x74\xc9\xa4\xf8\x8d\x1c\x2a\x81\x92\xc3\x82\x49\x87\xd6\x5f\xeb\x90\x43\xb1\x04\xe9\xf5\x84\x83\x2f\xa0\xec\x2f\xc8\xed\x18\xc1\xbd\x17\xcf\xc7\xdc\x50\xde\xdd\x82\x62\xce\xcd\x1b\x6b\x1b\x4c\xdc\x95\xa0\x9f\x40\x3b\x27\xf6\x9a\x37\x8c\xb2\x94\x03\x53\xaf\x40\xd0\xf7\xda\xdb\x51\x6e\x8e\xd9\x24\xe2\xf6\x28\x3f\x88\xcf\x4f\xff\xff\xc2\xe3\x20\xb5\xbe\x77\x4d\xb6\xe5\x6f\x3f\xf9\xba\xdf\x12\x7d\x77\xdb\x8d\x81\x9e\x59\x5d\x51\xce\x51\x22\xe1\x96\xd2\xa0\xa9\x45\x30\xbf\x7f\x83\xab\xd1\x6a\xf4\x27\x00\x00\xff\xff\x86\x99\x77\x62\x87\x0d\x00\x00")
 
 func yaoModelsSession_realtimeModYaoBytes() ([]byte, error) {
 	return bindataRead(
@@ -7975,7 +7975,7 @@ func yaoModelsSession_realtimeModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/session_realtime.mod.yao", size: 3108, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/session_realtime.mod.yao", size: 3463, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -7995,12 +7995,12 @@ func yaoModelsSession_realtime_snapshotsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/session_realtime_snapshots.mod.yao", size: 3869, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/session_realtime_snapshots.mod.yao", size: 3869, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
 
-var _yaoModelsSession_turnsModYao = []byte("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\xb4\x97\x51\x6f\x1b\x37\x0c\xc7\xdf\xfd\x29\x88\x7b\x36\x8a\xa4\x1b\x86\xc2\x6f\x41\x90\x01\x05\xd6\x2d\x58\x97\xa7\xa2\x30\xe4\x13\x7d\xd5\x2a\xf1\xae\x12\x55\xc4\x2b\xfc\xdd\x07\x49\xe7\x8b\xee\x4e\x76\x5b\x3b\x79\x6a\xc1\xbf\x4c\xfe\x48\x51\x3c\xe6\xdb\x02\xa0\x22\x61\xb0\x5a\x41\xf5\x1e\x9d\x53\x2d\xfd\xe3\x2d\xb9\x6a\x19\x14\x2d\x36\xa8\xcb\x92\x44\x57\x5b\xd5\xb1\x6a\x29\x1c\xb8\x69\x1a\x8b\x8d\x60\x94\x70\x73\x7b\x0f\xec\x2d\xad\x40\x51\xe7\x79\x09\xbe\x93\x82\xd1\x2d\xa1\xf5\xdc\x79\x06\x41\x12\xbc\x13\x0d\xbe\x4a\xae\x58\x34\xae\x5a\xc1\x87\x05\x00\x40\xe5\x76\x8e\xd1\x44\x05\xa0\x7a\xfd\xea\xaa\x5a\x00\x7c\x8c\x07\x37\x5e\x69\x56\x21\x1e\x5b\x8f\xd1\x64\x51\xc8\x96\xf4\x2e\xb7\xb9\xd6\x72\xb5\x82\xeb\xab\xab\xde\xfd\x46\x87\xfc\xbe\x25\x8f\x87\x6c\x5d\x4a\x69\xcd\x43\x4e\x00\x55\xdd\x1a\x83\xc4\x17\x64\xb4\x00\xd8\xc7\xb0\x75\xab\xbd\xa1\xa7\xc4\x52\xf8\x0c\x40\xc9\x3e\x6a\x5e\xe8\xb7\x99\x31\x83\xb9\xb7\xca\x08\xbb\x83\xcf\xb8\x7b\xd2\x79\xd7\xa5\x4c\xd8\x2a\x6a\x32\x67\x48\x0d\x7f\xaa\x56\xf0\xcb\xeb\xc1\xd6\x25\x07\x59\x99\x12\x8b\xd7\xba\x2f\xcf\x56\x68\x87\xd1\xbe\x5f\x96\x81\x43\x09\xd6\x45\xea\xd0\x17\x70\x04\x3d\x6a\x4a\x22\xb1\xda\x2a\xb4\x3f\x81\xff\xdb\xaf\x83\xcd\x93\xfa\xe2\xb1\xa7\x3f\x09\x79\xb8\xd6\x22\x67\xdf\xc6\xc7\x50\x0f\xf2\x99\xb4\x3f\x50\x3c\x92\xf8\x78\xb4\x7e\x63\x71\x5a\x42\x87\x5f\x3c\x52\x8d\x40\xde\x6c\x4a\x64\x8a\x18\x1b\xb4\xd5\xe9\xf2\xb0\x60\xef\x4a\xa5\x99\x08\x59\xf8\x5b\x6f\x2d\x12\x43\xfa\xed\x0a\x3a\x24\xa9\xa8\x59\x82\xf5\x44\xf1\x3f\x75\x6b\x3a\x8d\x8c\x72\x09\x5b\xa1\x74\xf8\xb7\x16\x54\xa3\xd6\x28\xe7\xa0\x48\xde\x3c\x59\xdb\xc3\x0c\xf9\xd0\x5b\x42\xb7\xa6\x08\xc3\xa1\xf0\xd0\x53\xac\xdc\x34\x44\xcd\x8d\x29\xfe\xe8\xd8\x40\xd2\xdb\x3e\x0e\xb1\x25\x6e\x85\xd7\x31\xc9\x43\xc8\x93\xd5\x8b\xcf\xbf\xf4\x6a\xc7\xf6\x7c\x8a\xdc\xde\xc3\x83\x43\xfb\x0e\x5d\x98\x0f\x50\xb7\xc4\x41\x9a\x15\xe5\x5f\xd7\x52\x55\x7a\x97\xdf\xed\xf8\x34\x83\x0a\x54\x7f\x4d\x84\x0c\xeb\x77\x45\x42\x83\x70\x4e\x39\x16\xc4\x30\xf5\x71\x39\x55\x1c\x87\x05\xa8\x87\xb1\xbd\x3c\x70\x27\x3f\xbe\x9c\x06\xad\x6d\x6d\x81\xe6\x6e\x6c\xcf\x68\xa2\x02\x26\x5d\xdb\x1c\x85\xf1\x91\xcf\x43\x09\x5d\xeb\x19\x6d\x79\x42\xdd\xf6\xea\xb1\x11\x35\xe8\x97\x4e\xd4\x09\xf2\x60\x4f\x23\xea\x07\xf2\xb0\x61\x1e\x39\x5e\x77\xc2\x0a\x53\x9a\x28\x7f\xa7\x03\x70\x3f\x39\x90\x65\x73\x38\x12\x7d\x20\xa3\x75\xcf\x79\xe9\x8e\x85\x65\x94\x6b\x51\x7a\x1c\xef\x93\x08\x37\xe5\x07\x12\x65\x60\x65\x4a\x77\xaf\x0c\x3a\x16\xa6\x3b\xb3\x17\x49\x1e\x83\xba\x0b\xd2\x31\xa4\x3b\x92\x2f\x04\xf4\x15\x89\x4b\x37\x78\x37\x11\x26\x73\xad\xdf\x82\xe2\xf6\x13\x9a\x91\x15\x3a\xd8\xb6\x16\xf8\x13\xc6\x7d\xe9\x39\x2f\xd3\x20\x0b\x29\x58\x14\x30\xdf\xcd\xa4\x1c\x54\x4a\x15\x3e\x30\x42\xc3\xdc\xc5\xe5\x58\xeb\xb5\xba\x7e\x43\x05\x28\x80\xb7\xd7\x6f\xfe\x2c\x22\xfd\xd1\xd6\x42\xab\xff\x50\xc2\x56\xa1\x96\xf0\x55\x68\x8f\x2e\xec\x76\x28\x61\xb3\x03\x1d\xf4\xf3\xc6\xdf\xb0\x2a\xc7\x67\x8c\x27\xb6\x4f\xff\x39\x6d\xbe\xd3\x9d\x64\xba\xb6\x46\x63\x61\xa9\x82\xd1\x4a\x33\xfb\xb2\x1e\x98\xfb\xc5\xad\x54\x86\x87\x28\x41\xe6\xe0\xe8\x67\x57\x3e\xf6\xb0\x3d\xc8\x8b\xe1\xce\x8a\x31\xd0\xc6\xed\xec\x27\x61\x67\x2b\x55\x89\x75\x7c\x28\xec\xba\xf1\x59\xc5\x09\xf1\x2c\x9c\x43\x4f\x0c\x9b\x56\xff\x97\xd0\x30\x36\xdc\xe8\x23\x50\xb9\x76\xcb\x6b\x89\x61\xb5\x9a\x28\x1d\x5a\xa3\xd2\x0d\x0c\x5d\xb7\x5f\xec\x17\xff\x07\x00\x00\xff\xff\xbe\x58\x48\x72\x47\x0e\x00\x00")
+var _yaoModelsSession_turnsModYao = []byte("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\xc4\x97\x51\x6f\x1b\x37\x0c\xc7\xdf\xfd\x29\x88\x7b\x36\x8a\xa4\x1b\x86\xc2\x6f\x41\x90\x01\x05\xd6\x2e\x58\x9b\xa7\xa2\x30\xe4\x13\x7d\xd5\x22\x51\x57\x89\x2a\xe2\x15\xf9\xee\x83\xa4\xf3\x45\x77\x96\xb3\x36\x6e\xd6\xa7\x16\xfc\xcb\xe4\x8f\x3c\x91\x62\xbe\x2e\x00\x1a\x12\x06\x9b\x15\x34\xef\xd0\x7b\x65\xe9\x7d\x70\xe4\x9b\x65\x54\xb4\xd8\xa0\xae\x4b\x12\x7d\xeb\x54\xcf\xca\x52\x3c\x70\xd1\x75\x0e\x3b\xc1\x28\xe1\xe2\xf2\x1a\x38\x38\x5a\x81\xa2\x3e\xf0\x12\x42\x2f\x05\xa3\x5f\x82\x0d\xdc\x07\x06\x41\x12\x82\x17\x1d\xbe\xc8\xae\x58\x74\xbe\x59\xc1\x87\x05\x00\x40\xe3\x77\x9e\xd1\x24\x05\xa0\x79\xf9\xe2\xac\x59\x00\x7c\x4c\x07\x37\x41\x69\x56\x31\x1e\xbb\x80\xc9\xe4\x50\x48\x4b\x7a\x57\xda\xbc\x75\xdc\xac\xe0\xfc\xec\x6c\x70\xbf\xd1\x31\xbf\xaf\xd9\xe3\x3e\x5b\x9f\x53\x5a\xf3\x98\x13\x40\xd3\x5a\x63\x90\xf8\x84\x8c\x16\x00\xf7\x29\x6c\x6b\x75\x30\xf4\x90\x58\x0e\x5f\x00\x28\x39\x44\x2d\x0b\xfd\xba\x30\x16\x30\xd7\x4e\x19\xe1\x76\x70\x8b\xbb\x07\x9d\x77\x7d\xce\x84\x9d\xa2\xae\x70\x86\xd4\xf1\xa7\x66\x05\xbf\xbc\x1c\x6d\x7d\x76\x50\x94\x29\xb3\x04\xad\x87\xf2\x6c\x85\xf6\x98\xec\xf7\xcb\x3a\x70\x2c\xc1\xba\x4a\x1d\xef\x05\x1c\x41\x4f\x9a\x92\x48\xac\xb6\x0a\xdd\x77\xe0\xff\xf6\xeb\x68\x0b\xa4\x3e\x07\x1c\xe8\x1f\x85\xdc\x7f\xd6\x2a\xe7\x70\x8d\x8f\xa1\xee\xe5\x27\xd2\x7e\x43\xf1\x48\xe2\xdd\xd1\xfa\x4d\xc5\x79\x09\x3d\x7e\x0e\x48\x2d\x02\x05\xb3\xa9\x91\x29\x62\xec\xd0\x35\x8f\x97\x87\x05\x07\x5f\x2b\xcd\x4c\x28\xc2\x5f\x06\xe7\x90\x18\xf2\x6f\x57\xd0\x23\x49\x45\xdd\x12\x5c\x20\x4a\xff\x69\xad\xe9\x35\x32\xca\x25\x6c\x85\xd2\xf1\xdf\x56\x50\x8b\x5a\xa3\x3c\x04\x45\x0a\xe6\xc1\x6a\xf7\x33\xe4\xc3\x60\x89\xb7\x35\x47\x18\x0f\xc5\x46\xcf\xb1\x4a\xd3\x18\xb5\x34\xe6\xf8\x93\x63\x23\xc9\x60\xfb\x38\xc6\x96\xb8\x15\x41\xa7\x24\xf7\x21\x1f\xad\x5e\x6a\xff\x5a\xd7\x4e\xed\xe5\x14\xb9\xbc\x86\x1b\x8f\xee\x0d\xfa\x38\x1f\xa0\xb5\xc4\x51\x3a\x28\xca\xdf\xde\x52\x53\xeb\xcb\xff\xbc\xf1\x79\x06\x55\xa8\xfe\x9c\x09\x05\xd6\xef\x8a\x84\x06\xe1\xbd\xf2\x2c\x88\x61\xee\xe3\x74\xaa\x34\x0e\x2b\x50\x37\x53\x7b\x7d\xe0\xce\x7e\x7c\x3a\x0d\x3a\x67\x5d\x85\xe6\x6a\x6a\x2f\x68\x92\x02\x26\x7f\xb6\x43\x14\xc6\x3b\x7e\x1a\x4a\xbc\xb5\x81\xd1\xd5\x27\xd4\xe5\xa0\x1e\x1b\x51\xa3\x7e\xea\x44\x9d\x21\x8f\xf6\x3c\xa2\xbe\x21\x0f\xb2\x12\xeb\x39\xbc\xb5\x12\x8f\xf1\x5f\xb4\x1c\x84\x86\xf7\x42\x41\x74\xf0\x93\xd8\x5d\x9c\xa5\x9e\xd7\xbd\x70\xc2\xd4\xa6\xe1\x5f\xf9\x00\x5c\xcf\x0e\x14\x99\xec\x8f\x24\x1f\xc8\xe8\xfc\x8f\xbc\xb0\x9e\x85\x63\x94\x6b\x51\x6b\xec\x77\x59\x84\x8b\x7a\x73\x27\x19\x58\x99\xda\xbd\x55\x06\x3d\x0b\xd3\x3f\xb1\x8f\x48\x1e\x83\xba\x8a\xd2\x31\xa4\x2b\x92\xcf\x04\xf4\x05\x89\x6b\x5f\xf0\x6a\x26\xcc\x66\xf2\xb0\xc1\xa5\xcd\x2d\x36\x12\x2b\xf4\xb0\xb5\x0e\xf8\x13\xa6\x5d\xef\x47\x7e\x4c\x83\x2c\xa4\x60\x51\xc1\x7c\x73\x20\x95\xa0\x52\xaa\xf8\x38\x0a\x0d\x87\x2e\x4e\xc7\x5a\xaf\xd5\xf9\x2b\xaa\x40\x01\xbc\x3e\x7f\xf5\xb6\x8a\xf4\x87\x6d\x85\x56\xff\xa0\x84\xad\x42\x2d\xe1\x8b\xd0\x01\x7d\xdc\x4b\x51\xc2\x66\x07\x3a\xea\x4f\x1b\xdd\xe3\x9a\x9f\xda\x18\x1f\xd9\x9c\xc3\x6d\xde\xda\xe7\xfb\xd4\x7c\xe5\x4e\xc6\xca\x42\x08\x93\x75\xec\x60\x2b\xd8\x33\x0f\x4b\x67\xad\x0c\x37\x49\x82\xc2\xc1\xd1\x95\x41\xde\x0d\xb0\x03\xc8\xb3\xe1\x1e\x14\x63\xa4\x4d\x9b\xe5\x77\xc2\x1e\xac\x83\x35\xd6\xe9\xa1\xb8\xa7\xa7\xb6\x4a\x13\xe2\xff\xe1\x9c\x3e\x22\x55\xca\xf9\x43\x75\x32\x66\x7a\xdf\xb4\xb5\xb7\xa1\x6f\x66\x57\x77\x5c\x66\x87\x3f\x36\xc7\xe9\xe6\x27\x6f\x55\xe3\xed\x96\xd7\x12\xe3\xf6\x3a\x53\x7a\x74\x46\xe5\x8b\x32\x36\xc7\xfd\xe2\x7e\xf1\x6f\x00\x00\x00\xff\xff\x16\xf4\xf4\x5c\xaa\x0f\x00\x00")
 
 func yaoModelsSession_turnsModYaoBytes() ([]byte, error) {
 	return bindataRead(
@@ -8015,12 +8015,12 @@ func yaoModelsSession_turnsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/session_turns.mod.yao", size: 3655, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/session_turns.mod.yao", size: 4010, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
 
-var _yaoModelsSessionsModYao = []byte("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\xc4\x98\xd1\x6f\xdb\xb6\x13\xc7\xdf\xfd\x57\x1c\xf4\x9c\x5f\x91\xf6\xb7\x0c\x45\xf6\xd4\x15\x0b\x10\x60\xdd\xb2\xa4\xc3\x1e\x8a\x42\xa0\xc5\x93\xcc\x85\x22\x95\x23\x99\xc4\x2b\xf2\xbf\x0f\xa4\x64\x9b\xa6\x29\x3b\x8d\x1d\xef\x29\xce\xdd\x89\xfa\xdc\xe9\x74\xfc\x52\xdf\x26\x00\x85\x62\x2d\x16\xe7\x50\xdc\xa0\x31\x42\x2b\x53\x9c\x78\xab\x64\x53\x94\x9b\x66\x8e\xa6\x22\xd1\x59\xa1\x95\x77\x7e\xd4\xea\x1e\xc9\x30\xff\x3f\x98\x3e\xf2\x04\x08\xef\x1c\x1a\x0b\x1d\x23\xd6\xa2\x45\x32\xc0\x14\x87\xa9\x66\xc4\xa1\x93\xac\xc2\x16\x95\x7d\xd3\xaf\x68\x59\x63\x8a\x73\xf8\x32\x01\x00\x28\xcc\xdc\x58\x6c\x83\x07\xa0\x78\xf7\xe6\xb4\x98\x00\x7c\x0d\x81\x53\x27\xa4\x15\xfe\xb6\x96\x1c\x06\x13\x21\xe3\x5a\xc9\x79\x6c\x33\x9a\x6c\x71\x0e\x6f\x4f\x4f\x87\xe5\xa7\xd2\xa7\xf7\xad\x5f\x71\x91\xac\x89\xb3\x02\x28\x2a\xdd\x7a\xa6\xfd\x73\x9a\x00\x3c\x85\x1b\x57\x5a\xba\x56\xad\x52\xeb\x01\x22\x04\xc1\x87\x9b\xc7\xd5\xbe\x8c\x8c\x11\xd3\x15\x89\x96\xd1\x1c\x6e\x71\xbe\xf2\xdb\x79\xd7\xe7\x62\x49\xa8\x26\x5a\x0c\x55\x63\x67\xc5\x39\xfc\xff\xdd\xd2\xd6\xf5\x0b\x44\x85\xea\x59\x9c\x94\x43\x81\x6a\x26\x0d\x06\xfb\xd3\x49\x1e\x78\xa8\x45\x99\x05\x1f\xda\x04\x46\x12\x58\xb8\x05\x47\x65\x45\x2d\x90\xbe\x23\x8f\x1f\x7f\x58\xda\x9c\x12\x77\x0e\x87\x34\xb6\xd2\x5a\x61\x25\x66\x40\x3f\xaf\xdb\x23\xc6\xc4\xb3\x13\xeb\xdd\xd9\xd9\x56\x82\x8e\x74\xdb\xd9\x0c\xc2\x55\xe2\x88\x18\x2e\x95\xb0\x82\x49\x70\x06\x09\xd2\x05\x16\x44\x16\x1f\x23\x6b\xf4\x0c\x77\x16\xc5\xb8\x36\xb4\x41\xe6\xf9\xa5\x9e\xf8\xe1\xa5\xbe\xfd\x41\xc2\x5b\x9f\x79\x38\x6b\xe6\xf8\xd9\xb0\x06\xa4\x30\x99\x62\xfc\x6d\xb4\x7a\x19\xc3\x9d\x43\x87\x65\x47\x42\x93\xb0\xb9\x9a\xfc\xe1\x03\xe0\x6a\x23\x20\xe2\xea\x43\x16\x6b\xfc\x04\x33\xd1\xcc\x90\x80\x9c\x32\x50\x0b\xca\x01\x0b\x65\xb1\x89\xfb\x9f\x63\xcd\x9c\xf4\xcb\x9d\x9d\x9e\xee\x26\xe6\x25\xcb\x35\x55\x20\xe1\xf0\x21\xdf\x57\x3d\xa7\x15\x6d\xa6\xc1\xbd\xd5\x58\xd6\x76\x2f\x2b\x23\x12\x69\x2a\x5b\x34\x86\x35\xb9\x17\xee\x17\xef\x87\x4f\xa9\x3f\x82\xbb\x60\x42\x3a\x42\x20\x64\x6b\x0f\xf3\x00\xfd\x5e\xcd\x90\xbb\xec\x1c\xb8\xd9\x70\xc5\x1d\x3f\x38\xa1\xd2\xaa\x16\x8d\xa3\xb0\x1b\x1c\xb2\xf9\xb4\xb3\x9d\xb3\xb9\x77\xe0\xf7\xd4\x13\x71\xf5\x3e\x20\xac\x91\x50\x55\x68\x40\x13\x10\x1a\x27\xe3\x0b\xf6\xa7\x9b\x6a\x9b\x1f\xf3\x3f\x6b\x3b\x36\xe2\xbd\x6b\xdf\xf1\xfe\x3d\x8c\x0f\x9a\x6e\x4d\xc7\x2a\xcc\x93\xfe\xb5\x70\x8f\xf1\xae\x02\x8e\x49\x1d\x04\xc3\x58\x6d\xbd\x96\x18\xad\xae\x77\x1e\x9f\xb4\x97\x31\xdb\x80\x3f\x86\x88\xed\xdc\xfd\x2a\x47\xc5\x1f\x04\x5b\x19\x04\x5b\xee\x3d\xbb\x1e\x14\xdd\x55\x12\x10\xc1\x5f\x6f\x88\xbe\x43\xbe\x64\xc6\x32\xeb\x72\x64\x37\x89\x23\x16\xa7\x8e\x08\x95\x85\xfe\xda\x73\xe8\x50\x71\xa1\x9a\x13\xe8\xb7\x86\x13\xbf\xf3\xa8\x60\x78\x60\xc2\x86\x1f\x95\x6e\x3b\x89\xd6\x3b\x6b\x26\xa4\xff\x5b\x31\x55\xa1\x0c\x3f\x19\x55\x33\x71\x8f\x7c\x33\x31\x54\xae\x5d\x59\xf5\x42\xf3\x7f\x19\x2c\x5e\x54\xf6\x37\x5f\x06\xc1\x62\x87\x8a\x2d\x03\x50\x6c\x1a\xd0\x62\xd3\x12\x32\x36\xf6\xb8\x6b\x61\x0b\xf0\xd8\xb8\x4c\x61\x30\x7d\xcd\xec\xac\x4b\xd6\xed\x8a\x8d\xf9\xe2\x96\x5b\x85\xee\x55\x88\x81\x1d\x7a\x77\x88\x32\x07\x92\xbd\x49\x5b\x2d\xed\x42\x71\x7c\x7c\xd6\xdb\xa0\xf5\x8e\xbc\xae\xb5\xde\x99\x55\x88\x79\xa5\x9c\xb6\xe2\xd7\x9a\x6e\x91\x97\x35\xe9\xb6\xb4\x8e\x46\x52\xb8\x08\x51\x70\x41\xba\x85\xcf\x8e\xc6\x0f\x23\xda\x51\x85\xe0\x17\x8a\xb2\x80\x5a\x13\x30\x98\x12\x53\xd5\xec\xf5\x53\x0a\x6f\xca\x98\x8e\xcb\xf7\x54\xdf\xc2\x20\x94\xd7\x00\xc9\xf5\x87\x18\x47\x88\x49\x8a\xab\x81\x94\xba\xe2\x6a\x0e\xce\x70\x1e\xae\xb5\x94\xfa\xe1\x7f\xae\x0b\x13\xea\xa0\x7c\x6e\x44\x5f\xfe\x39\xaa\x2b\x3f\x34\x0d\x61\xc3\x2c\x72\x48\x2e\xde\x9f\x46\x32\x63\x17\xa2\x37\x2f\xc8\x7f\x65\xc6\x2e\x64\xef\x98\x2c\x0f\x31\xc3\x2a\xaf\xa3\xce\x5b\xb4\x8c\x33\xcb\x32\x80\x9f\x36\x5c\x71\xed\x38\x17\x7e\xe2\x33\x09\x9b\x4b\xec\x5f\xbe\xb2\x14\x6f\xdf\xab\x0c\x14\xc0\xe5\xdb\xf7\xbf\xe5\x8b\xa5\x2b\x26\xc5\x3f\xc8\xa1\x16\x28\x39\xdc\x33\xe9\xd0\xc0\x2d\xce\x91\xc3\x74\x0e\xd2\xfb\x5f\xf6\x90\x97\x1f\x99\xc2\x40\xc5\xad\x5f\x6d\x1e\x17\x73\xd4\x94\xfa\x41\xc5\xd3\x2f\xfd\xe4\x13\x8c\x65\x39\x67\xba\xac\x08\x7d\x1f\x96\xd3\x79\xbc\x73\xa5\x4d\xb4\xb1\x81\xad\xce\x8c\x7e\xce\xe7\x8a\x72\xe9\x3d\xd0\xfb\xb7\x56\x7c\x0d\xdc\x22\x6b\x9f\xc5\xed\x03\xe3\x61\xfb\x5f\x42\xa7\x7a\x29\x8b\x9d\x04\x01\x14\xae\xe3\xa1\xf4\xc7\x44\xbd\x4b\x87\xf8\xb3\x48\x47\x3e\x48\x40\x7c\xf0\x3f\x5a\x0a\x53\xa1\xf8\x8e\x0c\x92\x53\x22\x24\x67\xb2\xe3\xa1\xfa\x33\xc6\x4e\xd6\xe4\xdc\x05\x9b\x27\x9c\x83\x00\x2f\x47\xc9\x52\x31\x0f\x9f\x9e\x97\x83\xdc\xac\xa9\xb8\xc2\xe8\xda\x96\x1c\xbd\xfa\x4d\x3c\x1d\x52\x2b\x42\x8e\xab\x61\xf5\x34\x79\x9a\xfc\x1b\x00\x00\xff\xff\xbc\x2b\x95\xa7\xb7\x17\x00\x00")
+var _yaoModelsSessionsModYao = []byte("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\xc4\x99\x51\x4f\xe3\xb8\x13\xc0\xdf\xfb\x29\x46\x79\xe6\xbf\x62\xf7\x7f\x9c\x56\xdc\xd3\x1e\x3a\x24\xa4\xdb\x3d\x0e\x38\xdd\xc3\x6a\x15\xb9\xf1\x24\xf5\xe1\xd8\x61\x6c\x03\xbd\x15\xdf\xfd\x64\x27\x4d\xdd\xd4\x69\x81\x96\xee\x0b\x94\x99\xa9\xf3\x9b\xf1\x64\x3c\x63\xbe\x4f\x00\x32\xc5\x6a\xcc\x4e\x21\xbb\x46\x63\x84\x56\x26\x3b\xf2\x52\xc9\xa6\x28\xd7\xc5\x1c\x4d\x41\xa2\xb1\x42\x2b\xaf\x3c\xd3\xea\x1e\xc9\x30\xff\x37\x98\xd6\xf2\x08\x08\xef\x1c\x1a\x0b\x0d\x23\x56\xa3\x45\x32\xc0\x14\x87\xa9\x66\xc4\xa1\x91\xac\xc0\x1a\x95\x7d\xd7\xae\x68\x59\x65\xb2\x53\xf8\x3a\x01\x00\xc8\xcc\xdc\x58\xac\x83\x06\x20\xfb\xf0\xee\x38\x9b\x00\x7c\x0b\x86\x53\x27\xa4\x15\xfe\xb1\x96\x1c\x06\x11\x21\xe3\x5a\xc9\x79\x2c\x33\x9a\x6c\x76\x0a\xef\x8f\x8f\xbb\xe5\xa7\xd2\xbb\xf7\xbd\x5d\x71\xe1\xac\x89\xbd\x02\xc8\x0a\x5d\x7b\xa6\xdd\x7d\x9a\x00\x3c\x85\x07\x17\x5a\xba\x5a\x2d\x5d\x6b\x01\x22\x04\xc1\xbb\x87\xc7\xd1\xbe\x88\x84\x11\xd3\x25\x89\x9a\xd1\x1c\x6e\x71\xbe\xd4\xdb\x79\xd3\xfa\x62\x49\xa8\x2a\x5a\x0c\x55\x65\x67\xd9\x29\xfc\xff\x43\x2f\x6b\xda\x05\xa2\x40\xb5\x2c\x4e\xca\x2e\x40\x25\x93\x06\x83\xfc\xe9\x28\x0d\xdc\xc5\x22\x4f\x82\x77\x69\x02\x23\x0e\x2c\xd4\x82\xa3\xb2\xa2\x14\x48\x2f\xf0\xe3\xe7\x9f\x7a\x99\x53\xe2\xce\x61\xe7\xc6\x46\x5a\x2b\xac\xc4\x04\xe8\xcd\xaa\x3c\x62\x1c\x68\xb6\x62\x7d\x38\x39\xd9\x48\xd0\x90\xae\x1b\x9b\x40\xb8\x1c\x28\x22\x86\x0b\x25\xac\x60\x12\x9c\x41\x82\xe1\x02\x0b\x22\x8b\x8f\x91\x34\xda\xc3\xad\x41\x31\xae\x0e\x69\x90\xd8\xbf\xa1\x26\xde\xbc\xa1\x6e\x77\x90\xf0\xd6\x27\x36\x67\x45\x1c\xef\x0d\xab\x40\x0a\x93\x08\xc6\x3f\x46\xab\xd7\x31\xdc\x39\x74\x98\x37\x24\x34\x09\x9b\x8a\xc9\x9f\xde\x00\x2e\xd7\x0c\x22\xae\xd6\x64\xb1\xc6\x2f\x30\x13\xd5\x0c\x09\xc8\x29\x03\xa5\xa0\x14\xb0\x50\x16\xab\x38\xff\x39\x96\xcc\x49\xbf\xdc\xc9\xf1\xf1\x76\x62\x9e\xb3\x54\x52\x05\x12\x0e\x9f\xd2\x79\xd5\x72\x5a\x51\x27\x12\xdc\x4b\x8d\x65\x75\xf3\xba\x30\x22\x91\xa6\xbc\x46\x63\x58\x95\x7a\xe1\x7e\xf3\x7a\xf8\x3c\xd4\x47\x70\xe7\x4c\x48\x47\x08\x84\x6c\x65\x33\xf7\x90\xef\xc5\x0c\xb9\x4b\xd6\x81\xeb\x35\x55\x9c\xf1\x9d\x12\x0a\xad\x4a\x51\x39\x0a\xa7\xc1\x3e\x93\x4f\x3b\xdb\x38\x9b\x7a\x07\xfe\x18\x6a\x22\xae\x56\x07\x84\x25\x12\xaa\x02\x0d\x68\x02\x42\xe3\x64\xfc\x85\xdd\xe9\xa6\xda\xa6\xcb\xfc\xaf\xda\x8e\x95\x78\xaf\xda\xb5\xbc\xbf\x84\xf1\x41\xd3\xad\x69\x58\x81\x69\xd2\xbf\x17\xea\x31\xde\xa5\xc1\x21\xa9\x0b\x5d\x37\xce\x22\xa5\xa1\xcf\x3a\xed\x18\xf3\x0d\xa3\x0a\x2d\x2c\xcc\xf6\x82\xdb\xcb\x85\xe2\xf8\xf8\x1c\x1f\x94\xe6\x23\x41\xff\xa2\xf9\x68\xbc\x3b\xf6\x1b\x26\xc0\x2f\xf0\x83\xd8\x43\xc3\x36\x96\xdb\xbe\x97\x1b\xcd\x6e\xaf\x3c\x64\xa6\xb4\xa4\x6d\x1b\xb9\x09\xf8\x2c\x58\x6c\xe6\x6e\x57\x39\x28\x7e\xd7\x30\xe7\xa1\x61\x4e\xd5\xb9\xab\xae\xa3\xbe\x1c\x18\x44\xf0\x57\x6b\x4d\xf7\x3e\x8b\x9c\xb1\xcc\xba\x14\xd9\xf5\x40\x11\x0f\x07\x8e\x08\x95\x85\xf6\xbb\xa7\xd0\xa0\xe2\x42\x55\x47\xd0\x1e\xcd\x47\xfe\xe4\x57\x41\xf0\xc0\x84\x0d\x1f\xfc\x1b\x2f\xd1\x7a\x65\xc9\x84\xf4\xbf\x0b\xa6\x0a\x94\xe1\x23\xa3\x62\x26\xee\x91\xaf\x3b\x86\xca\xd5\x4b\xa9\x5e\xcc\x5c\x5f\x3b\x89\x6f\xea\xdb\x87\xf7\x46\xb0\xe8\x10\x62\x49\x07\x14\x8b\x3a\xb4\x58\xd4\x43\xc6\xc2\x16\x77\xc5\x6c\x01\x1e\x0b\x7b\x17\x3a\xd1\xb7\x44\x67\xd3\xb3\x6e\xdc\x91\x86\xf9\xe0\xe6\x1b\x07\x8d\xcb\x60\x03\x5b\xe6\x8d\xce\xca\xec\x69\xec\xd8\xb9\xec\x90\xd6\x5b\xfc\xba\xd2\x7a\xab\x57\xc1\xe6\x8d\x7c\xda\x88\x5f\x6a\xba\x45\x9e\x97\xa4\xeb\xdc\x3a\x1a\x71\xe1\x3c\x58\xc1\x39\xe9\x1a\x6e\x1c\x8d\x0f\x83\xda\x51\x81\xe0\x17\x8a\xbc\x80\x52\x13\x30\x98\x12\x53\xc5\xec\xb0\x2e\x75\xcd\xeb\x76\xaf\xba\x2e\x76\xb4\xd8\x06\x76\xf0\x3f\x34\xc1\x5a\x4b\xfc\x56\xae\x84\x97\x7e\x6c\x24\x48\xbf\x1e\xed\xdb\x08\x42\xf9\x76\x72\xf0\xfd\x7d\x54\x56\xc4\x81\x8b\xcb\xda\x3a\x54\xc5\x89\xd1\x29\xc3\xd5\x4a\xa9\xa5\xd4\x0f\xff\x73\x4d\x28\xb6\x7b\xe5\x73\x23\xa3\xca\x5f\xa3\x23\xca\xa7\xaa\x22\xac\x98\x45\x0e\x2e\xbd\xa9\xaf\xa7\x91\xcc\xd8\x3e\x05\x93\xb3\xdd\xef\xcc\xd8\x3e\xf7\x46\x26\xbc\x60\xd3\xad\xf2\x36\x83\x5e\x8d\x96\x71\x66\x59\x02\xf0\xf3\x9a\x2a\x8e\x1d\xe7\xc2\x1f\x5e\x4c\xc2\xfa\x12\xbb\x87\x2f\xcf\xc5\xfb\x8f\x2a\x01\x05\x70\xf1\xfe\xe3\x97\x74\xb0\x74\xc1\xa4\xf8\x17\x39\x94\x02\x25\x87\x7b\x26\x1d\x1a\xb8\xc5\x39\x72\x98\xce\x41\x7a\xfd\xeb\x36\xb9\xbf\xaf\x0c\x67\x03\x6e\xbc\x00\x7c\x5c\x1c\x09\x26\xd7\x0f\x2a\x2e\xe4\xc3\xdb\xc3\x20\xcc\xf3\x39\xd3\x79\x41\xe8\xf3\x30\x9f\xce\xe3\x43\x78\x98\x44\x6b\x67\xf1\xf2\xfa\xc1\x1f\x59\xa9\xa0\x5c\x78\x0d\xb4\xfa\x8d\x11\x5f\x01\xb7\xc8\xea\x67\x71\x7b\xc3\xb8\xc2\xfe\x48\xe8\x61\xeb\x97\xc4\x1e\x18\x01\x64\xae\xe1\x21\xf4\x87\x44\xbd\x1b\x16\xf1\x67\x91\x8e\xdc\x6d\x41\x7c\x87\x74\x30\x17\xa6\x42\xf1\x2d\x1e\x0c\x2e\x1c\x60\x30\xde\x1f\x0e\xd5\x8f\x4b\x5b\x59\x07\x23\x24\xac\x0f\x6b\x07\x03\x2e\xd6\xae\x02\x92\xcc\xa9\x6b\x87\x9d\x13\xba\xbf\xad\x90\x5a\xdf\xba\xe6\x05\xd4\xab\x17\x00\x49\xe2\xe1\x25\xc3\xce\xb4\xe1\x6e\x62\x85\xb4\x2f\xd5\xfd\x70\xd5\xfd\x97\xa8\x3f\x28\xcd\x4a\xc3\x9f\x19\x5d\xda\x9c\xa3\x1f\x94\x06\x9a\x06\xa9\x16\xc1\xb9\xe5\x61\xf0\x34\x79\x9a\xfc\x17\x00\x00\xff\xff\x7c\xe7\x72\xe2\x62\x1b\x00\x00")
 
 func yaoModelsSessionsModYaoBytes() ([]byte, error) {
 	return bindataRead(
@@ -8035,7 +8035,7 @@ func yaoModelsSessionsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/sessions.mod.yao", size: 6071, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/sessions.mod.yao", size: 7010, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8055,7 +8055,7 @@ func yaoModelsSharesModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/shares.mod.yao", size: 2259, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/shares.mod.yao", size: 2259, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8075,7 +8075,7 @@ func yaoModelsTeamModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/team.mod.yao", size: 15823, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/team.mod.yao", size: 15823, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8095,7 +8095,7 @@ func yaoModelsUsage_recordsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/usage_records.mod.yao", size: 5118, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/usage_records.mod.yao", size: 5118, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8115,7 +8115,7 @@ func yaoModelsUserOauth_accountModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/user/oauth_account.mod.yao", size: 7673, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/user/oauth_account.mod.yao", size: 7673, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8135,7 +8135,7 @@ func yaoModelsUserTypeModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/user/type.mod.yao", size: 7502, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/user/type.mod.yao", size: 7502, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8155,7 +8155,7 @@ func yaoModelsUserModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/user.mod.yao", size: 12823, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/user.mod.yao", size: 12823, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8175,7 +8175,7 @@ func yaoModelsVault_auditModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/vault_audit.mod.yao", size: 3935, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/vault_audit.mod.yao", size: 3935, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8195,7 +8195,7 @@ func yaoModelsVault_groupsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/vault_groups.mod.yao", size: 2675, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/vault_groups.mod.yao", size: 2675, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8215,7 +8215,7 @@ func yaoModelsVault_itemsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/vault_items.mod.yao", size: 3087, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/vault_items.mod.yao", size: 3087, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8235,7 +8235,7 @@ func yaoModelsVaultsModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/vaults.mod.yao", size: 2779, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/vaults.mod.yao", size: 2779, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8255,7 +8255,7 @@ func yaoModelsWorkspacesModYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/models/workspaces.mod.yao", size: 3605, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/models/workspaces.mod.yao", size: 3605, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8275,7 +8275,7 @@ func yaoReleaseAppYaz() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/release/app.yaz", size: 181682, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/release/app.yaz", size: 181682, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8295,7 +8295,7 @@ func yaoStoresAgentCacheLruYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/agent/cache.lru.yao", size: 301, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/agent/cache.lru.yao", size: 301, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8315,7 +8315,7 @@ func yaoStoresAgentMemoryChatXunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/agent/memory/chat.xun.yao", size: 497, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/agent/memory/chat.xun.yao", size: 497, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8335,7 +8335,7 @@ func yaoStoresAgentMemoryContextXunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/agent/memory/context.xun.yao", size: 507, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/agent/memory/context.xun.yao", size: 507, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8355,7 +8355,7 @@ func yaoStoresAgentMemoryTeamXunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/agent/memory/team.xun.yao", size: 483, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/agent/memory/team.xun.yao", size: 483, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8375,7 +8375,7 @@ func yaoStoresAgentMemoryUserXunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/agent/memory/user.xun.yao", size: 489, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/agent/memory/user.xun.yao", size: 489, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8395,7 +8395,7 @@ func yaoStoresCacheLruYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/cache.lru.yao", size: 285, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/cache.lru.yao", size: 285, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8415,7 +8415,7 @@ func yaoStoresOauthCacheLruYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/oauth/cache.lru.yao", size: 301, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/oauth/cache.lru.yao", size: 301, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8435,7 +8435,7 @@ func yaoStoresOauthClientXunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/oauth/client.xun.yao", size: 377, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/oauth/client.xun.yao", size: 377, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8455,7 +8455,7 @@ func yaoStoresOauthStoreXunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/oauth/store.xun.yao", size: 401, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/oauth/store.xun.yao", size: 401, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8475,7 +8475,7 @@ func yaoStoresStoreXunYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/stores/store.xun.yao", size: 369, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/stores/store.xun.yao", size: 369, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }
@@ -8495,7 +8495,7 @@ func yaoUploadersAttachmentLocalYao() (*asset, error) {
 		return nil, err
 	}
 
-	info := bindataFileInfo{name: "yao/uploaders/attachment.local.yao", size: 1163, mode: os.FileMode(420), modTime: time.Unix(1796262125, 0)}
+	info := bindataFileInfo{name: "yao/uploaders/attachment.local.yao", size: 1163, mode: os.FileMode(420), modTime: time.Unix(1796460381, 0)}
 	a := &asset{bytes: bytes, info: info}
 	return a, nil
 }

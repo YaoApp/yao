@@ -111,6 +111,24 @@
       "nullable": true
     },
     {
+      "name": "computer_id",
+      "label": "Computer Id",
+      "comment": "Target Computer",
+      "type": "string",
+      "length": 64,
+      "nullable": true,
+      "index": true
+    },
+    {
+      "name": "node_id",
+      "label": "Node Id",
+      "comment": "Target Tai node",
+      "type": "string",
+      "length": 64,
+      "nullable": true,
+      "index": true
+    },
+    {
       "name": "board_id",
       "label": "Board Id",
       "comment": "Board identifier",
@@ -171,6 +189,14 @@
       "name": "forked_from_turn_id",
       "label": "Forked From Turn Id",
       "comment": "Source turn identifier for a branch",
+      "type": "string",
+      "length": 64,
+      "nullable": true
+    },
+    {
+      "name": "forked_from_message_id",
+      "label": "Forked From Message Id",
+      "comment": "Branch anchor message",
       "type": "string",
       "length": 64,
       "nullable": true
@@ -273,6 +299,24 @@
       ],
       "type": "index",
       "comment": "Index index"
+    },
+    {
+      "name": "idx_sessions_computer",
+      "columns": [
+        "computer_id",
+        "updated_at"
+      ],
+      "type": "index",
+      "comment": "Computer lookup"
+    },
+    {
+      "name": "idx_sessions_node",
+      "columns": [
+        "node_id",
+        "updated_at"
+      ],
+      "type": "index",
+      "comment": "Node lookup"
     }
   ],
   "option": {

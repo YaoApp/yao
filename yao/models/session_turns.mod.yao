@@ -96,6 +96,15 @@
       "index": true
     },
     {
+      "name": "node_id",
+      "label": "Node Id",
+      "comment": "Actual Tai node",
+      "type": "string",
+      "length": 64,
+      "nullable": true,
+      "index": true
+    },
+    {
       "name": "request_params",
       "label": "Request Params",
       "comment": "Request parameters",
@@ -165,6 +174,15 @@
       ],
       "type": "index",
       "comment": "Index index"
+    },
+    {
+      "name": "idx_turns_node",
+      "columns": [
+        "node_id",
+        "updated_at"
+      ],
+      "type": "index",
+      "comment": "Node lookup"
     }
   ],
   "option": {

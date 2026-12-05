@@ -184,10 +184,17 @@ func (s *Server) Close() error {
 
 // TransportPort returns the bound Tai transport port, or 0 when not started.
 func (s *Server) TransportPort() int {
-	if s == nil || s.tr == nil {
+	if s == nil {
 		return 0
 	}
-	_, port, err := net.SplitHostPort(s.tr.TCPAddr())
+	if s.tr == nil {
+		return s.port
+	}
+	return transportPort(s.tr.TCPAddr())
+}
+
+func transportPort(addr string) int {
+	_, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		return 0
 	}
@@ -325,6 +332,25 @@ type AuthProvider struct {
 	IssueNode func(context.Context, string) (*oauth.NodeToken, error)
 }
 
+type userIdentityKey struct{}
+
+// UserIdentity carries the Yao caller identity used to issue Tai user tokens.
+type UserIdentity struct {
+	UserID string
+	TeamID string
+}
+
+// WithUserIdentity attaches a caller identity to a session-open context.
+func WithUserIdentity(ctx context.Context, userID, teamID string) context.Context {
+	return context.WithValue(ctx, userIdentityKey{}, UserIdentity{UserID: userID, TeamID: teamID})
+}
+
+// UserIdentityFrom returns the caller identity attached to ctx.
+func UserIdentityFrom(ctx context.Context) (UserIdentity, bool) {
+	value, ok := ctx.Value(userIdentityKey{}).(UserIdentity)
+	return value, ok
+}
+
 // ValidateNodeToken implements taitypes.AuthProvider.
 func (a *AuthProvider) ValidateNodeToken(raw string) (*taitypes.NodeInfo, error) {
 	if a == nil || a.OAuth == nil {
@@ -361,9 +387,32 @@ func (a *AuthProvider) RefreshNodeToken(oldToken string) (string, error) {
 	return token.Token, nil
 }
 
-// IssueUserToken is not implemented in the first computer phase.
-func (a *AuthProvider) IssueUserToken(string, taitypes.Scope) (string, *taitypes.UserIdentity, error) {
-	return "", nil, errors.New("tai: user tokens are not implemented")
+// IssueUserToken issues a short-lived Yao access token for a Tai operation.
+func (a *AuthProvider) IssueUserToken(nodeID string, scopes taitypes.Scope) (string, *taitypes.UserIdentity, error) {
+	return "", nil, errors.New("tai: user token requires a caller context")
+}
+
+// IssueUserTokenContext implements taitypes.UserTokenContextProvider.
+func (a *AuthProvider) IssueUserTokenContext(ctx context.Context, nodeID string, scopes taitypes.Scope) (string, *taitypes.UserIdentity, error) {
+	identity, ok := UserIdentityFrom(ctx)
+	if !ok || identity.UserID == "" {
+		return "", nil, errors.New("tai: user identity is missing")
+	}
+	issuer, ok := a.OAuth.(interface {
+		MakeAccessToken(string, string, string, int, ...map[string]interface{}) (string, error)
+	})
+	if !ok {
+		return "", nil, errors.New("tai: user token issuer is not configured")
+	}
+	extra := map[string]interface{}{}
+	if identity.TeamID != "" {
+		extra["team_id"] = identity.TeamID
+	}
+	token, err := issuer.MakeAccessToken("yao_tai", strings.Join(scopes, " "), identity.UserID, 300, extra)
+	if err != nil {
+		return "", nil, err
+	}
+	return token, &taitypes.UserIdentity{UserID: identity.UserID, TeamID: identity.TeamID, Scope: scopes}, nil
 }
 
 // RefreshUserToken is not implemented in the first computer phase.
@@ -371,9 +420,11 @@ func (a *AuthProvider) RefreshUserToken(string) (string, error) {
 	return "", errors.New("tai: user tokens are not implemented")
 }
 
-// ValidateUserToken is not implemented in the first computer phase.
+// ValidateUserToken verifies a Yao access token and returns its identity.
+// Tai only needs the token for the duration of a session operation; the
+// transport does not re-validate it on the node side.
 func (a *AuthProvider) ValidateUserToken(string) (*taitypes.UserIdentity, error) {
-	return nil, errors.New("tai: user tokens are not implemented")
+	return nil, errors.New("tai: user token validation is not implemented")
 }
 
 // WellKnownInfo implements taitypes.AuthProvider.

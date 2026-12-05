@@ -7,6 +7,9 @@ on:
       - "e2e/**"
       - "modules/**"
       - "openapi/computers/**"
+      - "openapi/sessions/**"
+      - "modules/session/**"
+      - "openapi/session*.go"
       - "yao/models/computers.mod.yao"
       - "data/bindata.go"
       - "openapi/auth/**"
@@ -16,6 +19,11 @@ on:
       - "openapi/well-known.go"
       - "yao/models/user.mod.yao"
       - "yao/models/user/**"
+      - "yao/models/sessions.mod.yao"
+      - "yao/models/session_turns.mod.yao"
+      - "yao/models/session_realtime.mod.yao"
+      - "yao/models/session_realtime_snapshots.mod.yao"
+      - "e2e/app/openapi/scopes/chat/**"
       - "e2e/app/openapi/user/**"
       - "e2e/app/openapi/openapi.yao"
       - "openapi/config.go"
@@ -31,6 +39,9 @@ on:
       - "e2e/**"
       - "modules/**"
       - "openapi/computers/**"
+      - "openapi/sessions/**"
+      - "modules/session/**"
+      - "openapi/session*.go"
       - "yao/models/computers.mod.yao"
       - "data/bindata.go"
       - "openapi/auth/**"
@@ -40,6 +51,11 @@ on:
       - "openapi/well-known.go"
       - "yao/models/user.mod.yao"
       - "yao/models/user/**"
+      - "yao/models/sessions.mod.yao"
+      - "yao/models/session_turns.mod.yao"
+      - "yao/models/session_realtime.mod.yao"
+      - "yao/models/session_realtime_snapshots.mod.yao"
+      - "e2e/app/openapi/scopes/chat/**"
       - "e2e/app/openapi/user/**"
       - "e2e/app/openapi/openapi.yao"
       - "openapi/config.go"
@@ -59,6 +75,9 @@ concurrency:
 
 env:
   CGO_CXXFLAGS: "-Wno-template-id-cdtor -Wno-unknown-warning-option"
+  OPENAI_API_KEY: ${{ secrets.OPENAI_TEST_KEY }}
+  DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+  DEEPSEEK_API_PROXY: ${{ secrets.DEEPSEEK_API_PROXY }}
 
 jobs:
   agent-tests:

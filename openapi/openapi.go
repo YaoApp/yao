@@ -110,51 +110,103 @@ func Load(appConfig config.Config) (*OpenAPI, error) {
 	return Server, nil
 }
 
-// Attach attaches the OpenAPI server to the router
+// Attach mounts the complete OpenAPI surface on router.
+//
+// This is Yao's composition root. It intentionally contains no endpoint
+// implementation: each section below owns its own module and receives only the
+// shared dependencies it needs. The main integration graph is:
+//
+//	OpenAPI
+//	├── well-known / Tai transport (node bootstrap and realtime transport)
+//	├── OAuth + ACL                         (identity, scopes, token issuance)
+//	├── Computer + Approval + Workspace     (execution target and files)
+//	├── Session                            (persistent ACP session + history)
+//	├── Share                              (workspace/session sharing)
+//	├── Product + Tao                      (catalog, cloud computers, purchase)
+//	├── User + Team + OTP + Captcha        (account and access management)
+//	├── Events + MCP + App + Job + File    (runtime integrations)
+//	├── Messenger + Integrations           (external webhooks)
+//	└── Test mode                          (non-production only)
+//
+// Authentication policy:
+//   - OAuth-protected routes use openapi.OAuth.Guard.
+//   - Integrations webhooks are public because external platforms authenticate
+//     with their own signatures.
+//   - Test-mode routes are only mounted outside production.
+//
+// Services that own background state (Workspace health, Share cleanup) are
+// started after their routes are attached so shutdown can be coordinated by
+// the application lifecycle.
 func (openapi *OpenAPI) Attach(router *gin.Engine) {
 
-	// Ignore if the OpenAPI server is not configured
+	// A nil Config means OpenAPI was not loaded; do not register partial routes.
 	if openapi.Config == nil {
 		return
 	}
 
-	// Basic Groups
+	// Every versioned endpoint is mounted below this prefix (normally /v1).
 	baseURL := openapi.Config.BaseURL
 	group := router.Group(baseURL)
 
-	// Well-known handlers
+	// Discovery endpoints stay at the root because clients fetch them before
+	// they know the API prefix: /.well-known/oauth-authorization-server and
+	// /.well-known/yao-transport.
 	openapi.attachWellKnown(router)
 
-	// Tai transport HTTP handlers use Yao's existing HTTP port. The SDK does
-	// not start a separate HTTP listener in Yao.
+	// Tai transport handlers share Yao's HTTP port. They carry the node
+	// Control/Light/Heavy streams; no separate Tai HTTP listener is started.
 	router.Any("/v1/tai/*path", gin.WrapH(taipkg.HTTPHandler()))
 
-	// OAuth handlers
+	// OAuth 2.1 / OIDC: authorize, token, refresh, revoke, introspection,
+	// JWKS, userinfo, dynamic client registration, device flow, PAR and
+	// node-token lifecycle.
 	openapi.attachOAuth(group)
 
-	// Computer handlers share one service with the approval projection.
-	// Cloud deletion is released through the Tao adapter before the local row
-	// is removed.
+	// Computer is the execution-target registry. It is shared with Approval,
+	// Workspace and Session because those modules must resolve the same
+	// Computer/Node identity. Cloud deletion is released through Tao before
+	// the local Computer row is removed.
 	taoCloudReleaser := openapitao.NewCloudComputerReleaser()
 	computerService := computer.New().WithTokens(oauth.OAuth)
 	if config.Conf.Tai.Server.Enabled == "true" {
 		computerService.WithTaiNodeProvider(taipkg.ComputerProvider{})
 	}
+
+	// Tao runtime adapts cloud Computers to the local Computer service and
+	// supplies task cancellation, reconnect and status readers for the cloud
+	// lifecycle.
 	taoRuntime := openapitao.NewRuntime(computerService)
 	cloudReconnector := openapitao.NewCloudComputerReconnector(taoRuntime.Service)
 	cloudStatus := openapitao.NewCloudComputerStatusReader(taoRuntime.Service)
+
+	// Grants are the common authorization primitive for Computers, Workspaces,
+	// Sessions and Shares. They are created here so every downstream module
+	// uses the same store.
 	grantService := grant.New()
 	computerHandler := openapicomputers.AttachWithService(group.Group("/computers"), openapi.OAuth, computerService, grantService, taoCloudReleaser, openapicomputers.CloudLifecycle{
 		TaskCanceler: taoRuntime.Service,
 		Reconnector:  cloudReconnector,
 		StatusReader: cloudStatus,
 	})
+
+	// Workspace owns file trees and branches. It uses Grants for access,
+	// Computer for placement, and the Tai Workspace runtime for remote I/O.
 	workspaceService := workspace.New().
 		WithAccess(openapiworkspaces.NewAccess(grantService, computerService)).
 		WithComputers(computerService).
 		WithRuntime(taipkg.NewWorkspaceRuntime())
+
+	// Approval projects Computer/Workspace share requests through the same
+	// Grant service. Workspace sharing is finalized through the share module.
 	openapi.attachApprovals(group.Group("/approvals"), computerService, workspaceService, grantService)
 
+	// Session is Yao's persistent control plane for Tai ACP sessions. It shares
+	// Computer and Workspace services; its own module owns session metadata,
+	// turn history, branches, realtime records and ctrl/data WebSockets.
+	openapi.attachSessions(group.Group("/sessions"), computerService, workspaceService)
+
+	// Share issues short-lived workspace share links/tokens. The local file
+	// store is the temporary implementation for shared archives.
 	shareService := sharemodule.NewService().
 		WithTokens(openapishare.NewOTPTokenStore()).
 		WithAdmin(func(ctx context.Context, p sharemodule.Principal) bool {
@@ -164,57 +216,50 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 	openapiworkspaces.Attach(group.Group("/workspaces"), openapi.OAuth, workspaceService, grantService, shareService)
 	openapishare.Attach(group.Group("/shares"), openapi.OAuth, shareService)
 	computerHandler.WorkspaceCascade = openapiworkspaces.NewCascade(workspaceService)
+
+	// Background workers: Workspace health refreshes remote node status;
+	// Share cleanup removes expired tokens and temp files.
 	go workspaceService.RunHealthWorker(context.Background(), 5*time.Minute)
 	go shareService.RunCleanup(context.Background(), 10*time.Minute)
 
-	// Product catalog is source-neutral; Tao registers itself as one provider.
+	// Product catalog is source-neutral. The Tao adapter registers itself as
+	// one provider; the same catalog is consumed by the Tao cloud flow.
 	products := product.NewService()
 	openapiproducts.Attach(group.Group("/products"), openapi.OAuth, products)
 
-	// Tao cloud purchase handlers
+	// Tao cloud computer purchase and fulfillment endpoints.
 	openapitao.Attach(group.Group("/tao"), openapi.OAuth, products, taoRuntime)
 
-	// Hello World handlers
+	// Small, self-contained integration endpoints. Each Attach owns its route
+	// guards and scopes; they do not share mutable service state with Session.
 	hello.Attach(group.Group("/helloworld"), openapi.OAuth)
-
-	// DSL handlers
 	dsl.Attach(group.Group("/dsl"), openapi.OAuth)
-
-	// File handlers
 	file.Attach(group.Group("/file"), openapi.OAuth)
-
-	// Job Management handlers
 	job.Attach(group.Group("/job"), openapi.OAuth)
-
-	// Captcha handlers
 	captcha.Attach(group.Group("/captcha"), openapi.OAuth)
 
-	// User handlers
+	// Account, team, passwordless login and tenant-facing APIs.
 	user.Attach(group.Group("/user"), openapi.OAuth)
-
-	// Team handlers
 	team.Attach(group.Group("/team"), openapi.OAuth)
-
-	// Messenger webhook handlers
-	messenger.Attach(group.Group("/messenger"), openapi.OAuth)
-
-	// Integrations webhook handlers (public, no OAuth - external platforms push here)
-	openintegrations.Attach(group.Group("/integrations"))
-
-	// System event WebSocket (top-level, not under /agent)
-	openapiEvent.Attach(group.Group("/events"), openapi.OAuth)
-
-	// MCP Server handlers
-	mcp.Attach(group.Group("/mcp"), openapi.OAuth)
-
-	// App handlers (menu, etc.)
-	app.Attach(group.Group("/app"), openapi.OAuth)
-
-	// OTP handlers (passwordless authentication)
 	otp.Attach(group.Group("/otp"), openapi.OAuth)
 
-	// Test mode endpoints (public, no OAuth guard)
-	// Blocked unconditionally in production mode regardless of TestMode flag.
+	// Messenger routes use the normal OAuth guard. Integration webhooks are
+	// mounted without OAuth because the external platform authenticates its
+	// own payload (for example with a webhook secret/signature).
+	messenger.Attach(group.Group("/messenger"), openapi.OAuth)
+	openintegrations.Attach(group.Group("/integrations"))
+
+	// System event WebSocket for cross-module events (session status, tasks,
+	// approvals, etc.). Session-specific ctrl/data streams stay under
+	// /sessions/{id}/....
+	openapiEvent.Attach(group.Group("/events"), openapi.OAuth)
+
+	// MCP server and App UI metadata (menus, themes, pages).
+	mcp.Attach(group.Group("/mcp"), openapi.OAuth)
+	app.Attach(group.Group("/app"), openapi.OAuth)
+
+	// Test-only helpers. Never mount these in production, regardless of the
+	// TestMode flag.
 	if config.Conf.TestMode && config.Conf.Mode != "production" {
 		testmode.Attach(group.Group("/test"))
 	}
