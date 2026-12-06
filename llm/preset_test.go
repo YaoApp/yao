@@ -42,6 +42,18 @@ func TestListPresetsOpenRouterHasAllTypes(t *testing.T) {
 	assert.Greater(t, len(models), 400, "openrouter should have 400+ total models")
 }
 
+func TestMartLLMPreset(t *testing.T) {
+	models := ListPresets("martllm")
+	require.Len(t, models, 6)
+
+	m := LookupPreset("martllm", "deepseek/deepseek-v4-flash")
+	require.NotNil(t, m)
+	assert.Equal(t, "https://api.martllm.com/v1", m.BaseURL)
+	assert.Equal(t, "openai-completions", string(m.API))
+	assert.Equal(t, 1000000, m.ContextWindow)
+	assert.True(t, m.Reasoning)
+}
+
 func TestLookupPreset(t *testing.T) {
 	t.Run("found chat model", func(t *testing.T) {
 		m := LookupPreset("openai", "gpt-4.1")

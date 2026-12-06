@@ -1,0 +1,55 @@
+provider_id: martllm
+
+# MartLLM: one OpenAI-compatible API key for many models (https://martllm.com).
+# Prices vary by model and offer, so no cost fields are set here;
+# see https://martllm.com/llm-api-pricing. Full list: GET https://api.martllm.com/v1/models
+
+models:
+  - model_id: deepseek/deepseek-v4-flash
+    name: "DeepSeek V4 Flash"
+    api: openai-completions
+    base_url: "https://api.martllm.com/v1"
+    context_window: 1000000
+    max_output_tokens: 128000
+    reasoning: true
+    capabilities: [text]
+  - model_id: deepseek/deepseek-v4-pro
+    name: "DeepSeek V4 Pro"
+    api: openai-completions
+    base_url: "https://api.martllm.com/v1"
+    context_window: 1000000
+    max_output_tokens: 128000
+    reasoning: true
+    capabilities: [text]
+  - model_id: z-ai/glm-5.3
+    name: "GLM 5.3"
+    api: openai-completions
+    base_url: "https://api.martllm.com/v1"
+    context_window: 1000000
+    max_output_tokens: 131072
+    reasoning: true
+    capabilities: [text]
+  - model_id: moonshotai/kimi-k3.1-pro
+    name: "Kimi K3.1 Pro"
+    api: openai-completions
+    base_url: "https://api.martllm.com/v1"
+    context_window: 1048576
+    max_output_tokens: 524288
+    reasoning: true
+    capabilities: [text, image]
+  - model_id: qwen/qwen3.7-max
+    name: "Qwen3.7 Max"
+    api: openai-completions
+    base_url: "https://api.martllm.com/v1"
+    context_window: 256000
+    max_output_tokens: 32768
+    reasoning: true
+    capabilities: [text]
+  - model_id: minimax/minimax-m3-1-flash
+    name: "MiniMax M3.1 Flash"
+    api: openai-completions
+    base_url: "https://api.martllm.com/v1"
+    context_window: 1000000
+    max_output_tokens: 131072
+    reasoning: true
+    capabilities: [text, image]
