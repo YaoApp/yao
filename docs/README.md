@@ -15,3 +15,4 @@ English: [https://yaoapps.com/en-US/doc](https://yaoapps.com/en-US/doc)
 - [Approval API](frontend-integration/features/approval-api.md) — Computer / Workspace share approval requests, flow resolution, decisions, scopes and errors.
 - [Workspace API](frontend-integration/features/workspace-api.md) — Workspace metadata, branches, files, uploads and grants.
 - [Session API](frontend-integration/features/session-api.md) — persistent Session lifecycle, turns/messages, branches, attachments, ctrl/data WebSockets and Realtime media.
+- [LLM Catalog API](frontend-integration/features/llm-api.md) — providers, enabled models, resolved roles and the read-only model catalog.

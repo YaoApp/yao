@@ -22,6 +22,7 @@ import (
 	"github.com/yaoapp/yao/openapi/hello"
 	openintegrations "github.com/yaoapp/yao/openapi/integrations"
 	"github.com/yaoapp/yao/openapi/job"
+	openapillm "github.com/yaoapp/yao/openapi/llm"
 	"github.com/yaoapp/yao/openapi/mcp"
 	"github.com/yaoapp/yao/openapi/messenger"
 	"github.com/yaoapp/yao/openapi/oauth"
@@ -253,6 +254,10 @@ func (openapi *OpenAPI) Attach(router *gin.Engine) {
 	// approvals, etc.). Session-specific ctrl/data streams stay under
 	// /sessions/{id}/....
 	openapiEvent.Attach(group.Group("/events"), openapi.OAuth)
+
+	// Read-only LLM catalog backed by the DB-backed yao/llm registry.
+	// Credentials are never returned by these routes.
+	openapillm.Attach(group.Group("/llm"), openapi.OAuth)
 
 	// MCP server and App UI metadata (menus, themes, pages).
 	mcp.Attach(group.Group("/mcp"), openapi.OAuth)

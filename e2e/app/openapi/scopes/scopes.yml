@@ -23,6 +23,12 @@ endpoints:
   - GET /helloworld/protected allow
   - POST /helloworld/protected allow
 
+  # LLM catalog - read-only metadata for every authenticated user
+  - GET /llm/models allow
+  - GET /llm/providers allow
+  - GET /llm/providers/:id/models allow
+  - GET /llm/roles allow
+
   # Sandbox Management
   - GET /sandbox/* allow
   - POST /sandbox/* allow

@@ -175,6 +175,36 @@ func TestE2ESessionHTTPLifecycle(t *testing.T) {
 
 	httpClient := client.New(environment.BaseURL)
 	httpClient.Token = login.AccessToken
+
+	if os.Getenv("DEEPSEEK_API_KEY") != "" || os.Getenv("OPENAI_API_KEY") != "" {
+		resp, body, err := httpClient.Get("/v1/llm/models")
+		if err != nil || resp.StatusCode != http.StatusOK {
+			t.Fatalf("llm models status=%v err=%v body=%s", resp, err, body)
+		}
+		if !strings.Contains(string(body), `"model_id"`) || strings.Contains(string(body), `"api_key"`) || strings.Contains(string(body), `"base_url"`) {
+			t.Fatalf("unexpected llm models body: %s", body)
+		}
+		resp, body, err = httpClient.Get("/v1/llm/providers")
+		if err != nil || resp.StatusCode != http.StatusOK || strings.Contains(string(body), `"api_key"`) {
+			t.Fatalf("llm providers status=%v err=%v body=%s", resp, err, body)
+		}
+		var providers struct {
+			Data []struct {
+				ID int `json:"id"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(body, &providers); err != nil || len(providers.Data) == 0 {
+			t.Fatalf("decode providers err=%v body=%s", err, body)
+		}
+		resp, body, err = httpClient.Get(fmt.Sprintf("/v1/llm/providers/%d/models", providers.Data[0].ID))
+		if err != nil || resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `"model_id"`) || strings.Contains(string(body), `"api_key"`) {
+			t.Fatalf("llm provider models status=%v err=%v body=%s", resp, err, body)
+		}
+		resp, body, err = httpClient.Get("/v1/llm/roles")
+		if err != nil || resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `"data"`) {
+			t.Fatalf("llm roles status=%v err=%v body=%s", resp, err, body)
+		}
+	}
 	resp, body, err := httpClient.PostJSON("/v1/workspaces", map[string]any{"name": "Session E2E Workspace", "computer_id": connected.ComputerID})
 	if err != nil || resp.StatusCode != http.StatusCreated {
 		t.Fatalf("workspace status=%v err=%v body=%s", resp, err, body)

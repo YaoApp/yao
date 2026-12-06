@@ -34,6 +34,7 @@ The guides assume:
 - [Computer API inventory](features/computer-api.md) — endpoints used by the Computer feature.
 - [Workspace API](features/workspace-api.md) — Workspace metadata, branches, files, uploads, grants, and health/reconcile.
 - [Session API](features/session-api.md) — Session lifecycle, turn history, branches, attachments, ctrl/data WebSockets, Realtime.
+- [LLM Catalog API](features/llm-api.md) — provider/model catalog and resolved roles for the model picker.
 
 ## Local development
 
