@@ -269,3 +269,126 @@ func TestTemplateTrans(t *testing.T) {
 	assert.FileExists(t, filepath.Join(path, "ja-jp", "i18n.yml"))
 	assert.Len(t, warnings, 0)
 }
+
+func TestBuildAssetRoot(t *testing.T) {
+	tests := prepare(t)
+	defer clean()
+
+	tmpl, err := tests.Test.GetTemplate("advanced")
+	if err != nil {
+		t.Fatalf("GetTemplate error: %v", err)
+	}
+
+	localTmpl := tmpl.(*Template)
+	origRoot := localTmpl.local.DSL.Public.Root
+	defer func() {
+		localTmpl.local.DSL.Public.Root = origRoot
+	}()
+
+	appRoot := application.App.Root()
+
+	cases := []struct {
+		name              string
+		publicRoot        string
+		explicitAssetRoot string
+		wantAssetRoot     string
+	}{
+		{
+			name:          "root_slash",
+			publicRoot:    "/",
+			wantAssetRoot: "/assets",
+		},
+		{
+			name:          "subpath",
+			publicRoot:    "/unit-test",
+			wantAssetRoot: "/unit-test/assets",
+		},
+		{
+			name:          "subpath_trailing_slash",
+			publicRoot:    "/unit-test/",
+			wantAssetRoot: "/unit-test/assets",
+		},
+		{
+			name:              "explicit_asset_root",
+			publicRoot:        "/",
+			explicitAssetRoot: "/custom/assets",
+			wantAssetRoot:     "/custom/assets",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			localTmpl.local.DSL.Public.Root = tc.publicRoot
+			outDir := filepath.Join(appRoot, "public", tc.publicRoot)
+			indexFile := filepath.Join(outDir, "index.sui")
+			barFile := filepath.Join(outDir, "backend", "bar.jit")
+
+			// 1. Template.Build
+			_ = os.Remove(indexFile)
+			tmplOpt := &core.BuildOption{SSR: true, AssetRoot: tc.explicitAssetRoot}
+			warnings, err := tmpl.Build(tmplOpt)
+			if err != nil {
+				t.Fatalf("Template.Build error: %v", err)
+			}
+			assert.Len(t, warnings, 0)
+			assert.Equal(t, tc.wantAssetRoot, tmplOpt.AssetRoot)
+
+			content, err := os.ReadFile(indexFile)
+			if err != nil {
+				t.Fatalf("ReadFile error: %v", err)
+			}
+			html := string(content)
+			assert.Contains(t, html, `s:assets="`+tc.wantAssetRoot+`"`)
+			assert.Contains(t, html, `src="`+tc.wantAssetRoot+`/libsui.min.js"`)
+			assert.Contains(t, html, `src="`+tc.wantAssetRoot+`/js/import.js"`)
+			assert.NotContains(t, html, "//assets")
+
+			// 2. Page.Build
+			_ = os.Remove(indexFile)
+			page, err := tmpl.Page("/index")
+			if err != nil {
+				t.Fatalf("Page error: %v", err)
+			}
+			pageOpt := &core.BuildOption{SSR: true, AssetRoot: tc.explicitAssetRoot}
+			warnings, err = page.Build(nil, pageOpt)
+			if err != nil {
+				t.Fatalf("Page.Build error: %v", err)
+			}
+			assert.Len(t, warnings, 0)
+			assert.Equal(t, tc.wantAssetRoot, pageOpt.AssetRoot)
+
+			content, err = os.ReadFile(indexFile)
+			if err != nil {
+				t.Fatalf("ReadFile error: %v", err)
+			}
+			html = string(content)
+			assert.Contains(t, html, `s:assets="`+tc.wantAssetRoot+`"`)
+			assert.Contains(t, html, `src="`+tc.wantAssetRoot+`/libsui.min.js"`)
+			assert.Contains(t, html, `src="`+tc.wantAssetRoot+`/js/import.js"`)
+			assert.NotContains(t, html, "//assets")
+
+			// 3. Page.BuildAsComponent
+			_ = os.Remove(barFile)
+			compPage, err := tmpl.Page("/backend/bar")
+			if err != nil {
+				t.Fatalf("Page error: %v", err)
+			}
+			compOpt := &core.BuildOption{SSR: true, AssetRoot: tc.explicitAssetRoot}
+			warnings, err = compPage.BuildAsComponent(nil, compOpt)
+			if err != nil {
+				t.Fatalf("Page.BuildAsComponent error: %v", err)
+			}
+			assert.Len(t, warnings, 0)
+			assert.Equal(t, tc.wantAssetRoot, compOpt.AssetRoot)
+
+			content, err = os.ReadFile(barFile)
+			if err != nil {
+				t.Fatalf("ReadFile error: %v", err)
+			}
+			html = string(content)
+			assert.Contains(t, html, `"asset_root":"`+tc.wantAssetRoot+`"`)
+			assert.Contains(t, html, tc.wantAssetRoot+`/libsui.min.js`)
+			assert.NotContains(t, html, "//assets")
+		})
+	}
+}
