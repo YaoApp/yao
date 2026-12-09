@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"os"
@@ -26,21 +27,21 @@ import (
 	"github.com/yaoapp/yao/engine"
 	yaogrpc "github.com/yaoapp/yao/grpc"
 	_ "github.com/yaoapp/yao/grpc/auth"
-	sandboxhandler "github.com/yaoapp/yao/grpc/sandbox"
+	modulecomputer "github.com/yaoapp/yao/modules/computer"
 	"github.com/yaoapp/yao/openapi"
-	sandbox "github.com/yaoapp/yao/sandbox/v2"
+	oauthpkg "github.com/yaoapp/yao/openapi/oauth"
 	ischedule "github.com/yaoapp/yao/schedule"
 	"github.com/yaoapp/yao/service"
 	"github.com/yaoapp/yao/setup"
 	"github.com/yaoapp/yao/share"
+	taipkg "github.com/yaoapp/yao/tai"
 
 	itask "github.com/yaoapp/yao/task"
-
-	tasksvc "github.com/yaoapp/yao/agent/task"
 )
 
 var startDebug = false
 var startDisableWatching = false
+var startTestMode = false
 
 var startCmd = &cobra.Command{
 	Use:   "start",
@@ -89,6 +90,15 @@ var startCmd = &cobra.Command{
 			config.Development()
 		}
 
+		// test mode — blocked in production
+		if startTestMode {
+			if config.Conf.Mode == "production" {
+				config.Conf.TestMode = false
+			} else {
+				config.Conf.TestMode = true
+			}
+		}
+
 		// load the application engine
 		loadWarnings, err := engine.Load(config.Conf, engine.LoadOption{
 			Action: "start",
@@ -96,6 +106,16 @@ var startCmd = &cobra.Command{
 		if err != nil {
 			fmt.Println(color.RedString(L("Load: %s"), err.Error()))
 			os.Exit(1)
+		}
+
+		// Start the embedded Tai transport before serving API traffic.
+		taiServer, err := startTaiTransport()
+		if err != nil {
+			fmt.Println(color.RedString(L("Tai: %s"), err.Error()))
+			return
+		}
+		if taiServer != nil {
+			defer taiServer.Close()
 		}
 
 		port := fmt.Sprintf(":%d", config.Conf.Port)
@@ -180,13 +200,6 @@ var startCmd = &cobra.Command{
 		ischedule.Start()
 		defer ischedule.Stop()
 
-		// Start Agent Task Schedule Engine
-		tasksvc.GlobalScheduleEngine = tasksvc.NewScheduleEngine()
-		if err := tasksvc.GlobalScheduleEngine.Start(); err != nil {
-			log.Error("[Schedule Engine] start failed: %s", err.Error())
-		}
-		defer tasksvc.GlobalScheduleEngine.Stop()
-
 		// Pre-flight: detect port conflicts before attempting to start servers.
 		if occupied, proc := portOccupied(config.Conf.Host, config.Conf.Port); occupied {
 			fmt.Println(color.RedString(L("Fatal: HTTP port %d is already in use%s"), config.Conf.Port, proc))
@@ -200,12 +213,6 @@ var startCmd = &cobra.Command{
 				}
 			}
 		}
-
-		// Wire gRPC heartbeat → sandbox Manager so container liveness is tracked.
-		yaogrpc.SetSandboxOnBeat(func(data *sandboxhandler.HeartbeatData) string {
-			sandbox.M().Heartbeat(data.SandboxID, true, int(data.RunningProcs))
-			return "ok"
-		})
 
 		// Start all servers (gRPC + HTTP) as a single unit.
 		// Start() blocks until HTTP port is bound (READY) or returns error.
@@ -225,7 +232,11 @@ var startCmd = &cobra.Command{
 		fmt.Println(color.WhiteString("---------------------------------"))
 
 		if grpcAddrs := svc.HookAddrs(); len(grpcAddrs) > 0 {
-			fmt.Println(color.CyanString("\ngRPC"))
+			tlsLabel := ""
+			if config.Conf.GRPC.Cert != "" && config.Conf.GRPC.Key != "" {
+				tlsLabel = color.GreenString(" (TLS)")
+			}
+			fmt.Println(color.CyanString("\ngRPC") + tlsLabel)
 			fmt.Println(color.WhiteString("--------------------------"))
 			for _, addr := range grpcAddrs {
 				fmt.Println(color.WhiteString(L("Server")), color.GreenString(" %s", addr))
@@ -276,6 +287,31 @@ var startCmd = &cobra.Command{
 			fmt.Printf("\n")
 		}
 
+		if startTestMode && config.Conf.Mode == "production" {
+			fmt.Println(color.RedString("\n⚠️  --test-mode is ignored in production mode"))
+		} else if config.Conf.TestMode {
+			fmt.Println(color.RedString("\n---------------------------------"))
+			fmt.Println(color.RedString("⚠️  Test Mode"))
+			fmt.Println(color.RedString("---------------------------------"))
+			fmt.Println(color.RedString("WARNING: All test endpoints are public (no authentication required)."))
+			fmt.Println(color.RedString("DO NOT enable in production environments.\n"))
+			testBase := fmt.Sprintf("http://%s:%d%s/test", "127.0.0.1", config.Conf.Port, apiRoot)
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/login/web", testBase), color.WhiteString("       Issue secure cookies"))
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/login/token", testBase), color.WhiteString("     Issue JSON tokens"))
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/server-key", testBase), color.WhiteString("     Create a server key"))
+			fmt.Println(color.WhiteString("GET "), color.GreenString(" %s/users", testBase), color.WhiteString("          List users"))
+			fmt.Println(color.WhiteString("GET "), color.GreenString(" %s/teams", testBase), color.WhiteString("          List teams"))
+			fmt.Println(color.WhiteString("GET "), color.GreenString(" %s/otp?id=|code=", testBase), color.WhiteString("  Query OTP by id or code"))
+			fmt.Println(color.WhiteString("GET "), color.GreenString(" %s/captcha?id=", testBase), color.WhiteString("    Query captcha answer"))
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/users", testBase), color.WhiteString("          Create test user"))
+			fmt.Println(color.WhiteString("DEL "), color.GreenString(" %s/users/:id", testBase), color.WhiteString("      Delete user (?force=true hard)"))
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/users/:id/status", testBase), color.WhiteString("Set user status"))
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/invite", testBase), color.WhiteString("         Create invitation code"))
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/oauth/device/approve", testBase), color.WhiteString(" Approve device code"))
+			fmt.Println(color.WhiteString("POST"), color.GreenString(" %s/entry/error", testBase), color.WhiteString("   Echo error response"))
+			fmt.Println("")
+		}
+
 		fmt.Println(color.GreenString(L("Server is up and running...")))
 		fmt.Println(color.GreenString("Ctrl+C to stop"))
 
@@ -290,6 +326,45 @@ var startCmd = &cobra.Command{
 			}
 		}
 	},
+}
+
+// startTaiTransport starts only the Tai transport TCP listener. Yao's existing
+// HTTP server (config.Conf.Port) serves /.well-known/yao-transport and
+// /v1/tai/*; the SDK does not bind a separate HTTP port.
+func startTaiTransport() (*taipkg.Server, error) {
+	if config.Conf.Tai.Server.Enabled != "true" {
+		return nil, nil
+	}
+	if openapi.Server == nil {
+		return nil, fmt.Errorf("openapi server is not loaded")
+	}
+	oauthSvc, ok := openapi.Server.OAuth.(*oauthpkg.Service)
+	if !ok || oauthSvc == nil {
+		return nil, fmt.Errorf("oauth service is not available")
+	}
+	computers := modulecomputer.New().WithTokens(oauthSvc)
+	server, err := taipkg.NewServer(taipkg.Config{
+		TransportPort: config.Conf.Tai.Server.TransportPort,
+		OAuth:         oauthSvc,
+		IssueNode: func(ctx context.Context, nodeID string) (*oauthpkg.NodeToken, error) {
+			computer, err := computers.GetByNodeID(ctx, nodeID)
+			if err != nil {
+				return nil, err
+			}
+			return oauthSvc.IssueNodeToken(ctx, oauthpkg.IssueRequest{
+				ComputerID: computer.ID, NodeID: computer.NodeID, Scope: computer.Scope,
+				Visibility: computer.Visibility, UserID: computer.UserID, TeamID: computer.TeamID,
+			})
+		},
+		Observer: &taipkg.ComputerObserver{Computers: computers},
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := server.Start(context.Background()); err != nil {
+		return nil, err
+	}
+	return server, nil
 }
 
 func install() error {
@@ -643,4 +718,5 @@ func portOccupied(host string, port int) (bool, string) {
 func init() {
 	startCmd.PersistentFlags().BoolVarP(&startDebug, "debug", "", false, L("Development mode"))
 	startCmd.PersistentFlags().BoolVarP(&startDisableWatching, "disable-watching", "", false, L("Disable watching"))
+	startCmd.PersistentFlags().BoolVarP(&startTestMode, "test-mode", "", false, "Enable test mode with public token endpoints")
 }

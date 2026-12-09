@@ -3,6 +3,7 @@ package openapi
 import (
 	"errors"
 	// "fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -43,6 +44,7 @@ func (config *Config) MarshalJSON() ([]byte, error) {
 	if config.OAuth != nil {
 		tempConfig.OAuth = &TempOAuth{
 			IssuerURL: config.OAuth.IssuerURL,
+			Clients:   config.OAuth.Clients,
 			Features:  config.OAuth.Features,
 			Signing: TempSigningConfig{
 				SigningCertPath:      convertAbsoluteToRelativePath(config.OAuth.Signing.SigningCertPath, config.root),
@@ -54,6 +56,14 @@ func (config *Config) MarshalJSON() ([]byte, error) {
 				MTLSEnabled:          config.OAuth.Signing.MTLSEnabled,
 				CertRotationEnabled:  config.OAuth.Signing.CertRotationEnabled,
 				CertRotationInterval: formatDuration(config.OAuth.Signing.CertRotationInterval),
+			},
+			NodeToken: TempNodeTokenConfig{
+				SigningCertPath:    convertAbsoluteToRelativePath(config.OAuth.NodeToken.SigningCertPath, config.root),
+				SigningKeyPath:     convertAbsoluteToRelativePath(config.OAuth.NodeToken.SigningKeyPath, config.root),
+				SigningKeyPassword: config.OAuth.NodeToken.SigningKeyPassword,
+				SigningAlgorithm:   config.OAuth.NodeToken.SigningAlgorithm,
+				KID:                config.OAuth.NodeToken.KID,
+				TTL:                formatDuration(config.OAuth.NodeToken.TTL),
 			},
 			Token: TempTokenConfig{
 				AccessTokenLifetime:       formatDuration(config.OAuth.Token.AccessTokenLifetime),
@@ -133,6 +143,7 @@ func (config *Config) UnmarshalJSON(data []byte) error {
 	if tempConfig.OAuth != nil {
 		config.OAuth = &OAuth{
 			IssuerURL: tempConfig.OAuth.IssuerURL,
+			Clients:   tempConfig.OAuth.Clients,
 			Features:  tempConfig.OAuth.Features,
 		}
 
@@ -155,6 +166,20 @@ func (config *Config) UnmarshalJSON(data []byte) error {
 		if tempConfig.OAuth.Signing.CertRotationInterval != "" {
 			if duration, err := parseDuration(tempConfig.OAuth.Signing.CertRotationInterval); err == nil {
 				config.OAuth.Signing.CertRotationInterval = duration
+			}
+		}
+
+		// Convert node token config with duration parsing
+		config.OAuth.NodeToken = types.NodeTokenConfig{
+			SigningCertPath:    tempConfig.OAuth.NodeToken.SigningCertPath,
+			SigningKeyPath:     tempConfig.OAuth.NodeToken.SigningKeyPath,
+			SigningKeyPassword: tempConfig.OAuth.NodeToken.SigningKeyPassword,
+			SigningAlgorithm:   tempConfig.OAuth.NodeToken.SigningAlgorithm,
+			KID:                tempConfig.OAuth.NodeToken.KID,
+		}
+		if tempConfig.OAuth.NodeToken.TTL != "" {
+			if duration, err := parseDuration(tempConfig.OAuth.NodeToken.TTL); err == nil {
+				config.OAuth.NodeToken.TTL = duration
 			}
 		}
 
@@ -327,6 +352,16 @@ func convertAbsoluteToRelativePath(absolutePath, rootPath string) string {
 	return absolutePath
 }
 
+// resolveOAuthIssuerURL applies the deployment-level issuer override. The
+// application file remains environment-neutral; containers and local UAT can
+// set YAO_OAUTH_ISSUER_URL without rewriting openapi.yao.
+func resolveOAuthIssuerURL(configured string) string {
+	if value := strings.TrimSpace(os.Getenv("YAO_OAUTH_ISSUER_URL")); value != "" {
+		return strings.TrimRight(value, "/")
+	}
+	return configured
+}
+
 // OAuthConfig converts the configuration to an OAuth configuration
 func (config *Config) OAuthConfig(appConfig config.Config) (*oauth.Config, error) {
 	var oauthConfig oauth.Config
@@ -381,18 +416,24 @@ func (config *Config) OAuthConfig(appConfig config.Config) (*oauth.Config, error
 	signingConfig.SigningKeyPath = convertRelativeToAbsolutePath(signingConfig.SigningKeyPath, appConfig.Root)
 	signingConfig.MTLSClientCACertPath = convertRelativeToAbsolutePath(signingConfig.MTLSClientCACertPath, appConfig.Root)
 
+	nodeSigningConfig := config.OAuth.NodeToken
+	nodeSigningConfig.SigningCertPath = convertRelativeToAbsolutePath(nodeSigningConfig.SigningCertPath, appConfig.Root)
+	nodeSigningConfig.SigningKeyPath = convertRelativeToAbsolutePath(nodeSigningConfig.SigningKeyPath, appConfig.Root)
+
 	// Create the OAuth configuration
 	oauthConfig = oauth.Config{
 		UserProvider:   userProvider,
 		ClientProvider: clientProvider,
 		Cache:          cacheStore,
 		Store:          dataStore,
-		IssuerURL:      config.OAuth.IssuerURL,
+		IssuerURL:      resolveOAuthIssuerURL(config.OAuth.IssuerURL),
 		BaseURL:        config.BaseURL,
 		Signing:        signingConfig, // Use the converted signing config
+		NodeToken:      nodeSigningConfig,
 		Token:          config.OAuth.Token,
 		Security:       config.OAuth.Security,
 		Client:         config.OAuth.Client,
+		Clients:        config.OAuth.Clients,
 		Features:       config.OAuth.Features,
 	}
 

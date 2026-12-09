@@ -11,6 +11,9 @@ import (
 var OTP *Service
 
 const (
+	PurposeLogin = "login"
+	PurposeShare = "share"
+
 	defaultExpiresIn  = 24 * 60 * 60 // 24 hours in seconds
 	storeKeyInfix     = "oauth:otp:"
 	codeAlphabet      = "23456789abcdefghjkmnpqrstuvwxyz"
@@ -26,6 +29,7 @@ type Service struct {
 
 // Payload is the data stored alongside an OTP code.
 type Payload struct {
+	Purpose        string `json:"purpose,omitempty"`
 	TeamID         string `json:"team_id,omitempty"`
 	MemberID       string `json:"member_id,omitempty"`
 	UserID         string `json:"user_id,omitempty"`
@@ -37,6 +41,7 @@ type Payload struct {
 
 // GenerateParams holds the input for creating an OTP code.
 type GenerateParams struct {
+	Purpose        string `json:"purpose,omitempty"`
 	TeamID         string `json:"team_id,omitempty"`
 	MemberID       string `json:"member_id,omitempty"`
 	UserID         string `json:"user_id,omitempty"`

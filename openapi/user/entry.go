@@ -2,7 +2,9 @@ package user
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 
@@ -16,6 +18,27 @@ import (
 	utilscaptcha "github.com/yaoapp/yao/utils/captcha"
 	utilsotp "github.com/yaoapp/yao/utils/otp"
 )
+
+func localLoginDisabled(c *gin.Context) bool {
+	if LocalLoginEnabled() {
+		return false
+	}
+	response.RespondWithError(c, http.StatusForbidden, &response.ErrorResponse{
+		Code:             "local_login_disabled",
+		ErrorDescription: "Local login is disabled; use Tao account login",
+	})
+	return true
+}
+
+// localLoginGuard rejects local auth routes before oauth.Guard so a disabled
+// local-login deployment returns the documented 403, not a token 401.
+func localLoginGuard(c *gin.Context) {
+	if localLoginDisabled(c) {
+		c.Abort()
+		return
+	}
+	c.Next()
+}
 
 // getEntryConfig is the handler for get unified auth entry configuration
 func getEntryConfig(c *gin.Context) {
@@ -55,6 +78,9 @@ func getEntryConfig(c *gin.Context) {
 // GinEntryVerify is the handler for verifying entry (login/register)
 // It checks if the username exists and sends verification code if needed
 func GinEntryVerify(c *gin.Context) {
+	if localLoginDisabled(c) {
+		return
+	}
 	// Parse request body
 	var req EntryVerifyRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -66,6 +92,11 @@ func GinEntryVerify(c *gin.Context) {
 		return
 	}
 
+	log.Debug("[entry.verify] raw username=%q ip=%s", req.Username, c.ClientIP())
+
+	// Normalize input: trim whitespace for all types, lowercase for email
+	req.Username = strings.TrimSpace(req.Username)
+
 	// Get locale from request or query parameter
 	locale := req.Locale
 	if locale == "" {
@@ -74,6 +105,9 @@ func GinEntryVerify(c *gin.Context) {
 
 	// Determine username type (email or mobile) - check this first before expensive operations
 	usernameType := determineUsernameType(req.Username)
+	if usernameType == "email" {
+		req.Username = utils.NormalizeEmail(req.Username)
+	}
 	if usernameType == "" {
 		errorResp := &response.ErrorResponse{
 			Code:             response.ErrInvalidRequest.Code,
@@ -172,29 +206,37 @@ func GinEntryVerify(c *gin.Context) {
 		return
 	}
 
-	// User doesn't exist: generate OTP and send verification code
+	// User doesn't exist: register flow
 	verifyResp.Status = EntryVerificationStatusRegister
 
-	// Generate OTP first
-	otpID, verificationCode := generateEntryOTP()
-	verifyResp.OtpID = otpID
-	verifyResp.VerificationSent = true
+	// Generate OTP and send verification code only when verification is required
+	if config.isVerificationCodeRequired() {
+		otpID, verificationCode := generateEntryOTP()
+		verifyResp.OtpID = otpID
+		verifyResp.VerificationSent = true
 
-	// Send verification message asynchronously
-	go func() {
-		ctx := context.Background()
-		err := sendVerificationMessage(ctx, config, usernameType, req.Username, verificationCode, locale)
-		if err != nil {
-			log.Error("Failed to send verification code to %s: %v", req.Username, err)
-			return
-		}
-		log.Info("Verification code sent to %s for registration (OTP ID: %s)", req.Username, otpID)
-	}()
+		// Send verification message asynchronously
+		go func() {
+			ctx := context.Background()
+			err := sendVerificationMessage(ctx, config, usernameType, req.Username, verificationCode, locale)
+			if err != nil {
+				log.Error("Failed to send verification code to %s: %v", req.Username, err)
+				return
+			}
+			log.Info("Verification code sent to %s for registration (OTP ID: %s)", req.Username, otpID)
+		}()
+	}
 
 	response.RespondWithSuccess(c, response.StatusOK, verifyResp)
 }
 
 // Helper Functions
+
+// isVerificationCodeRequired returns whether verification code is required for registration.
+// Returns true when VerificationCodeRequired is nil (not set) or true.
+func (c *EntryConfig) isVerificationCodeRequired() bool {
+	return c.VerificationCodeRequired == nil || *c.VerificationCodeRequired
+}
 
 // verifyCaptcha verifies the captcha based on type (image or turnstile)
 func verifyCaptcha(captchaConfig *CaptchaConfig, captchaID, captcha string) error {
@@ -398,18 +440,22 @@ func createPublicEntryConfig(config *EntryConfig) *EntryConfig {
 
 	// Create a new config instance
 	publicConfig := &EntryConfig{
-		Title:          config.Title,
-		Description:    config.Description,
-		Default:        config.Default,
-		SuccessURL:     config.SuccessURL,
-		FailureURL:     config.FailureURL,
-		LogoutRedirect: config.LogoutRedirect,
-		ClientID:       config.ClientID,
-		ClientSecret:   "", // Remove sensitive data
-		AutoLogin:      config.AutoLogin,
-		Role:           config.Role,
-		Type:           config.Type,
-		InviteRequired: config.InviteRequired,
+		Title:                    config.Title,
+		Description:              config.Description,
+		Default:                  config.Default,
+		SuccessURL:               config.SuccessURL,
+		FailureURL:               config.FailureURL,
+		ConsentURL:               config.ConsentURL,
+		LogoutRedirect:           config.LogoutRedirect,
+		ClientID:                 config.ClientID,
+		ClientSecret:             "", // Remove sensitive data
+		AutoLogin:                config.AutoLogin,
+		Role:                     config.Role,
+		Type:                     config.Type,
+		InviteRequired:           config.InviteRequired,
+		VerificationCodeRequired: config.VerificationCodeRequired,
+		LocalLoginEnabled:        LocalLoginEnabled(),
+		Providers:                PublicProviders(),
 	}
 
 	// Deep copy Form config
@@ -546,6 +592,9 @@ func validatePassword(password string) error {
 
 // GinSendOTP handles resending OTP verification code
 func GinSendOTP(c *gin.Context) {
+	if localLoginDisabled(c) {
+		return
+	}
 	// Get authorized info from the temporary token
 	authInfo := oauth.GetAuthorizedInfo(c)
 	if authInfo == nil || authInfo.Scope != ScopeEntryVerification {
@@ -595,6 +644,16 @@ func GinSendOTP(c *gin.Context) {
 		return
 	}
 
+	// Reject if verification code is not required for this configuration
+	if !config.isVerificationCodeRequired() {
+		errorResp := &response.ErrorResponse{
+			Code:             response.ErrInvalidRequest.Code,
+			ErrorDescription: "Verification code is not required for this configuration",
+		}
+		response.RespondWithError(c, response.StatusBadRequest, errorResp)
+		return
+	}
+
 	// Generate new OTP
 	otpID, verificationCode := generateEntryOTP()
 
@@ -620,6 +679,9 @@ func GinSendOTP(c *gin.Context) {
 
 // GinEntryRegister handles user registration
 func GinEntryRegister(c *gin.Context) {
+	if localLoginDisabled(c) {
+		return
+	}
 	// Get authorized info from the temporary token
 	authInfo := oauth.GetAuthorizedInfo(c)
 	if authInfo == nil || authInfo.Scope != ScopeEntryVerification {
@@ -710,7 +772,7 @@ func GinEntryRegister(c *gin.Context) {
 
 	// Verify verification code (before database queries)
 	// This prevents malicious users from using this endpoint to detect existing users
-	if config.Messenger != nil {
+	if config.isVerificationCodeRequired() && config.Messenger != nil {
 		// Check if messenger is configured for this username type
 		requiresVerification := false
 		if usernameTypeStr == "email" && config.Messenger.Mail != nil {
@@ -786,20 +848,23 @@ func GinEntryRegister(c *gin.Context) {
 
 	// Prepare user data
 	userData := map[string]interface{}{
-		"name":     name,
-		"password": req.Password, // Yao will auto-hash this
-		"role_id":  config.Role,
-		"type_id":  config.Type,
+		"identity_source": "local",
+		"name":            name,
+		"password":        req.Password, // Yao will auto-hash this
+		"role_id":         config.Role,
+		"type_id":         config.Type,
 	}
 
 	// Set email or mobile
+	// Mark as verified only when verification code was actually required and validated
+	verified := config.isVerificationCodeRequired()
 	switch usernameTypeStr {
 	case "email":
 		userData["email"] = usernameStr
-		userData["email_verified"] = true // Verified via code
+		userData["email_verified"] = verified
 	case "mobile":
 		userData["phone_number"] = usernameStr
-		userData["phone_number_verified"] = true // Verified via code
+		userData["phone_number_verified"] = verified
 	}
 
 	// Determine initial status
@@ -889,6 +954,9 @@ func GinEntryRegister(c *gin.Context) {
 
 // GinEntryLogin handles user login with username and password
 func GinEntryLogin(c *gin.Context) {
+	if localLoginDisabled(c) {
+		return
+	}
 	// Get authorized info from the temporary token
 	authInfo := oauth.GetAuthorizedInfo(c)
 	if authInfo == nil || authInfo.Scope != ScopeEntryVerification {
@@ -1017,6 +1085,10 @@ func GinEntryLogin(c *gin.Context) {
 			Code:             response.ErrAccessDenied.Code,
 			ErrorDescription: err.Error(),
 		}
+		var statusErr *LoginStatusError
+		if errors.As(err, &statusErr) {
+			errorResp.Reason = statusErr.Status
+		}
 		response.RespondWithError(c, response.StatusForbidden, errorResp)
 		return
 	}
@@ -1060,6 +1132,9 @@ func GinEntryLogin(c *gin.Context) {
 // This endpoint is called with the temporary access token (scope: invite_verification)
 // after user registration when invite is required
 func GinVerifyInvite(c *gin.Context) {
+	if localLoginDisabled(c) {
+		return
+	}
 	// Parse request body
 	var req struct {
 		InvitationCode string `json:"invitation_code" binding:"required"`

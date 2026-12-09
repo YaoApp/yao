@@ -1,44 +1,31 @@
 GO ?= go
+# v8go 的 C++ 头文件在 C++20 下有 -Wtemplate-id-cdtor 兼容性告警（仅编译期噪声）；
+# 这里定向关闭，保留其它警告。第二个参数用于容忍 clang 不认识 GCC 告警名。
+export CGO_CXXFLAGS ?= -Wno-template-id-cdtor -Wno-unknown-warning-option
 GIT ?= git
 GOFMT ?= gofmt "-s"
-PACKAGES ?= $(shell $(GO) list ./...)
-VETPACKAGES ?= $(shell $(GO) list ./... | grep -v /examples/)
-GOFILES := $(shell find . -name "*.go")
-VERSION := $(shell grep 'const VERSION =' share/const.go |awk '{print $$4}' |sed 's/\"//g')
-COMMIT := $(shell git log | head -n 1 | awk '{print substr($$2, 0, 12)}')
-NOW := $(shell date +"%FT%T%z")
-OS := $(shell uname)
+PACKAGES = $(shell $(GO) list ./...)
+VETPACKAGES = $(shell $(GO) list ./... | grep -v /examples/)
+GOFILES = $(shell find . -name "*.go")
+VERSION = $(shell grep 'const VERSION =' share/const.go |awk '{print $$4}' |sed 's/\"//g')
+COMMIT = $(shell git log | head -n 1 | awk '{print substr($$2, 0, 12)}')
+NOW = $(shell date +"%FT%T%z")
+OS = $(shell uname)
 
 # Windows CGO compiler settings (requires LLVM: choco install llvm -y)
 WIN_CC  = clang --target=x86_64-pc-windows-msvc -fuse-ld=lld
 WIN_CXX = clang++ --target=x86_64-pc-windows-msvc -fuse-ld=lld -fno-exceptions
 
 # ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
-TESTFOLDER := $(shell $(GO) list ./... | grep -vE 'examples|openai|aigc|neo|twilio|share*|registry|agent/sandbox/v2' | awk '!/\/tests\// || /openapi\/tests/' | grep -vE 'openapi/tests/(nodes|sandbox|workspace)')
-# Sandbox setting tests (openapi/tests/setting/sandbox_test.go) require Docker + Tai — skipped in CI, run locally only
-# Core tests (exclude AI-related: agent, aigc, openai, KB, sandbox, registry, grpc, and integrations which require external services)
-TESTFOLDER_CORE := $(shell $(GO) list ./... | grep -vE 'examples|openai|aigc|neo|twilio|share*|agent|kb|sandbox|integrations|registry|tai|grpc' | awk '!/\/tests\// || /openapi\/tests/' | grep -vE 'openapi/tests/(nodes|sandbox|workspace)')
-# Agent tests (agent, aigc) - exclude agent/search/handlers/web (requires external API keys), robot packages (tested in robot job), and agent/sandbox/v2 (WIP, has its own job)
-TESTFOLDER_AGENT := $(shell $(GO) list ./agent/... ./aigc/... | grep -vE 'agent/search/handlers/web|agent/robot/|agent/sandbox/v2')
-# KB tests (kb)
-TESTFOLDER_KB := $(shell $(GO) list ./kb/...)
-# Robot tests (agent/robot/... packages, excluding events/integrations which require Telegram etc.)
-TESTFOLDER_ROBOT := $(shell $(GO) list ./agent/robot/... | grep -vE 'agent/robot/events')
-# Sandbox tests (requires Docker) — excludes sandbox/v2 (has its own job)
-TESTFOLDER_SANDBOX := $(shell $(GO) list ./sandbox/... | grep -v 'sandbox/v2')
-# Tai SDK tests (requires Tai container with Docker socket)
-TESTFOLDER_TAI := $(shell $(GO) list ./tai/...)
-# Workspace tests (requires Tai for remote mode)
-TESTFOLDER_WORKSPACE := $(shell $(GO) list ./workspace/...)
+TESTFOLDER = $(shell $(GO) list ./... | grep -vE 'examples|openai|aigc|neo|twilio|share*|registry')
+# Core tests (exclude AI-related and integrations which require external services)
+TESTFOLDER_CORE = $(shell $(GO) list ./... | grep -vE 'examples|openai|aigc|neo|twilio|share*|integrations|registry|grpc')
 # gRPC tests
-TESTFOLDER_GRPC := $(shell $(GO) list ./grpc/...)
 TESTTAGS ?= ""
-
-# TESTWIDGETS := $(shell $(GO) list ./widgets/...)
 
 # Unit Test (all tests)
 .PHONY: unit-test
-unit-test:
+unit-test: deps
 	echo "mode: count" > coverage.out
 	for d in $(TESTFOLDER); do \
 		$(GO) test -tags $(TESTTAGS) -v -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") -skip='TestMemoryLeak|TestIsolateDisposal|TestLeak_|TestScenario_|TestSandbox' $$d > tmp.out; \
@@ -70,7 +57,7 @@ unit-test:
 
 # Core Unit Test (exclude AI-related tests)
 .PHONY: unit-test-core
-unit-test-core:
+unit-test-core: deps
 	echo "mode: count" > coverage.out
 	for d in $(TESTFOLDER_CORE); do \
 		$(GO) test -tags $(TESTTAGS) -v -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") -skip='TestMemoryLeak|TestIsolateDisposal|TestLeak_|TestScenario_|TestSandbox' $$d > tmp.out; \
@@ -104,111 +91,55 @@ unit-test-core:
 # Uses the same package list as unit-test-core but runs all packages in one go test call.
 # -p 1 prevents parallel package execution (avoids PG DDL races).
 .PHONY: unit-test-core-windows
-unit-test-core-windows:
+unit-test-core-windows: deps
 	$(GO) test -tags $(TESTTAGS) -v -p 1 -timeout 600s \
 		-skip='TestMemoryLeak|TestIsolateDisposal|TestLeak_|TestScenario_|TestSandbox' \
 		$(TESTFOLDER_CORE)
 
-# Agent Unit Test (agent, aigc) - excludes robot packages (tested in unit-test-robot) and TestE2E*
-.PHONY: unit-test-agent
-unit-test-agent:
-	echo "mode: count" > coverage.out
-	for d in $(TESTFOLDER_AGENT); do \
-		$(GO) test -tags $(TESTTAGS) -v -timeout=50m -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") -skip='TestMemoryLeak|TestIsolateDisposal|TestE2E' $$d > tmp.out; \
-		cat tmp.out; \
-		if grep -q "^--- FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^panic:" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "build failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "setup failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "runtime error" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		fi; \
-		if [ -f profile.out ]; then \
-			cat profile.out | grep -v "mode:" >> coverage.out; \
-			rm profile.out; \
-		fi; \
-	done
+# Agent functional test scope. Extend these variables when a new module is added.
+AGENT_TEST_PKGS ?= ./openapi ./openapi/oauth ./openapi/oauth/acl ./openapi/oauth/providers/client ./openapi/oauth/types ./openapi/user ./openapi/auth ./tai/auth
+AGENT_TEST_RUN ?= ^(TestIdentityClaimConstants|TestAuthorizationRequestServerResolvedIdentityNotSerialized|TestOIDCUserInfoIdentityClaimsJSON|TestNodeToken.*|TestProvider|TestTao.*|TestLocal.*|TestPublic.*|TestRegisterBuiltinTaoProvider|TestGetAvailableProvidersHandler|TestBuildLoginRedirectURL|TestBuildAuthorizeReturnTo|TestShouldRedirectToLogin|TestResolveAuthorizeSession|TestAuthorizeLoginFlow|TestAuthorizationCodeIdentityClaims|TestValidateAuthorizationRequest|TestBootstrapClients|TestDiscoveryAdvertisesRPInitiatedLogout|TestConsentToken|TestParsePromptValues|TestTeamSelectionBypassHelpers|TestRedirectURIsMatchLoopback|TestRecordDynamicClientRegistrationAudit|TestBuildUserInfo)$$
+AGENT_COMPUTER_PKGS ?= ./modules/computer ./modules/tao/computer ./modules/workspace ./tai
+AGENT_COMPUTER_RUN ?= ^Test
+TAO_MOCK_PKGS ?= ./e2e/taocloud
+AGENT_E2E_PKGS ?= ./modules/... ./openapi/auth/... ./openapi/computers/... ./openapi/workspaces/... ./openapi/tao/computers/... ./openapi/approvals/... ./openapi/sessions/... ./openapi/user ./tai
+AGENT_PRODUCT_PKGS ?= ./modules/product ./openapi/products ./openapi/tao
+AGENT_APPROVAL_PKGS ?= ./modules/types ./modules/grant ./modules/approval ./openapi/approvals
+AGENT_APPROVAL_RUN ?= ^Test
+AGENT_E2E_RUN ?= ^(TestE2E|TestNodeTokenE2E|TestComputerHTTPE2E)
+AGENT_TEST_TIMEOUT ?= 60s
+AGENT_E2E_TIMEOUT ?= 120s
+USER_SYSTEM_COVERAGE_MIN ?= 90
 
-# KB Unit Test (kb)
-.PHONY: unit-test-kb
-unit-test-kb:
-	echo "mode: count" > coverage.out
-	for d in $(TESTFOLDER_KB); do \
-		$(GO) test -tags $(TESTTAGS) -v -timeout=20m -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") -skip='TestMemoryLeak|TestIsolateDisposal|TestSearchCleanup' $$d > tmp.out; \
-		cat tmp.out; \
-		if grep -q "^--- FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^panic:" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "build failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "setup failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "runtime error" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		fi; \
-		if [ -f profile.out ]; then \
-			cat profile.out | grep -v "mode:" >> coverage.out; \
-			rm profile.out; \
-		fi; \
-	done
 
-# Robot Test (all agent/robot/... packages) - runs ALL tests (unit + E2E) with real LLM calls
-# These tests require: LLM API keys, database, and longer timeout
-.PHONY: unit-test-robot
-unit-test-robot:
-	echo "mode: count" > coverage.out
-	for d in $(TESTFOLDER_ROBOT); do \
-		$(GO) test -tags $(TESTTAGS) -v -timeout=50m -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") -skip='TestMemoryLeak|TestIsolateDisposal' $$d > tmp.out; \
-		cat tmp.out; \
-		if grep -q "^--- FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^panic:" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "build failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "setup failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "runtime error" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		fi; \
-		if [ -f profile.out ]; then \
-			cat profile.out | grep -v "mode:" >> coverage.out; \
-			rm profile.out; \
-		fi; \
-	done
+.PHONY: agent-tests
+# Tao mock server used by cloud computer tests.
+tao-mock-tests:
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 $(TAO_MOCK_PKGS)
 
-# Registry Client Test (requires Yao Registry service)
+agent-tests:
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '$(AGENT_TEST_RUN)' $(AGENT_TEST_PKGS)
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '$(AGENT_COMPUTER_RUN)' $(AGENT_COMPUTER_PKGS)
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '^Test' $(TAO_MOCK_PKGS)
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '^Test' $(AGENT_PRODUCT_PKGS)
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '$(AGENT_APPROVAL_RUN)' $(AGENT_APPROVAL_PKGS)
+
+.PHONY: agent-e2e-tests
+agent-e2e-tests:
+	$(GO) test -tags=e2e -v -p 1 -count=1 -timeout $(AGENT_E2E_TIMEOUT) -run '$(AGENT_E2E_RUN)' $(AGENT_E2E_PKGS)
+
+.PHONY: agent-coverage
+agent-coverage:
+	$(GO) test -timeout $(AGENT_TEST_TIMEOUT) -count=1 -run '$(AGENT_TEST_RUN)' -covermode=atomic -coverprofile=agent-core.cover $(AGENT_TEST_PKGS)
+	$(GO) test -tags=e2e -p 1 -timeout $(AGENT_TEST_TIMEOUT) -count=1 -covermode=atomic -coverprofile=agent-computer.cover $(AGENT_COMPUTER_PKGS)
+	$(GO) test -tags=e2e -p 1 -timeout $(AGENT_TEST_TIMEOUT) -count=1 -covermode=atomic -coverprofile=agent-approval.cover ./modules/types ./modules/grant ./modules/approval
+	{ head -n 1 agent-core.cover; tail -n +2 agent-core.cover; tail -n +2 agent-computer.cover; tail -n +2 agent-approval.cover; } > agent-tests.cover
+	awk '$$1 !~ /mode:/ && $$1 ~ /:/ {split($$1, p, ":"); f=p[1]; t[f]+=$$2; if ($$3>0) c[f]+=$$2} END {for (f in t) printf "%s %.2f%%\n", f, (t[f] ? 100*c[f]/t[f] : 0)}' agent-tests.cover | sort
+	$(GO) tool cover -func=agent-tests.cover | tail -n 1
+	rm -f agent-core.cover agent-computer.cover agent-approval.cover
+
 .PHONY: unit-test-registry
-unit-test-registry:
+unit-test-registry: deps
 	echo "mode: count" > coverage.out
 	$(GO) test -v -p 1 -timeout=5m -covermode=count -coverprofile=profile.out ./registry/... > tmp.out; \
 	cat tmp.out; \
@@ -227,194 +158,20 @@ unit-test-registry:
 		rm profile.out; \
 	fi
 
-# ---------------------------------------------------------------------------
-# Sandbox V2 CI Test (tai SDK + workspace only)
-# Full sandbox/v2 integration tests (multi-pool, K8s, etc.) are run locally.
-# ---------------------------------------------------------------------------
 
-.PHONY: unit-test-sandbox-v2
-unit-test-sandbox-v2: unit-test-tai unit-test-workspace
-	@echo ""
-	@echo "============================================="
-	@echo "All Sandbox V2 CI tests passed (tai + workspace)"
-	@echo "============================================="
-
-# Workspace Unit Test (requires Tai for remote mode)
-.PHONY: unit-test-workspace
-unit-test-workspace:
-	@echo ""
-	@echo "============================================="
-	@echo "Running Workspace Tests..."
-	@echo "============================================="
-	echo "mode: count" > coverage.out
-	for d in $(TESTFOLDER_WORKSPACE); do \
-		$(GO) test -tags $(TESTTAGS) -v -timeout=10m -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") $$d > tmp.out; \
-		cat tmp.out; \
-		if grep -q "^--- FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^panic:" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "build failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "setup failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "runtime error" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		fi; \
-		if [ -f profile.out ]; then \
-			cat profile.out | grep -v "mode:" >> coverage.out; \
-			rm profile.out; \
-		fi; \
-	done
-	@echo ""
-	@echo "============================================="
-	@echo "All workspace tests passed"
-	@echo "============================================="
-
-# Sandbox Unit Test (requires Docker)
-.PHONY: unit-test-sandbox
-unit-test-sandbox:
-	@echo ""
-	@echo "============================================="
-	@echo "Running Sandbox Tests (requires Docker)..."
-	@echo "============================================="
-	@echo "Pulling sandbox test images..."
-	docker pull alpine:latest || true
-	docker pull yaoapp/sandbox-base:latest || true
-	docker pull yaoapp/sandbox-claude:latest || true
-	@echo ""
-	echo "mode: count" > coverage.out
-	for d in $(TESTFOLDER_SANDBOX); do \
-		$(GO) test -tags $(TESTTAGS) -v -timeout=10m -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") -skip='TestMemoryLeak|TestIsolateDisposal' $$d > tmp.out; \
-		cat tmp.out; \
-		if grep -q "^--- FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^panic:" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "build failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "setup failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "runtime error" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		fi; \
-		if [ -f profile.out ]; then \
-			cat profile.out | grep -v "mode:" >> coverage.out; \
-			rm profile.out; \
-		fi; \
-	done
-	@echo ""
-	@echo "============================================="
-	@echo "✅ All sandbox tests passed"
-	@echo "============================================="
-
-# Tai SDK Test (requires Tai container with Docker socket)
-.PHONY: unit-test-tai
-unit-test-tai:
-	@echo ""
-	@echo "============================================="
-	@echo "Running Tai SDK Tests (requires Tai container)..."
-	@echo "============================================="
-	echo "mode: count" > coverage.out
-	for d in $(TESTFOLDER_TAI); do \
-		$(GO) test -tags $(TESTTAGS) -v -timeout=5m -covermode=count -coverprofile=profile.out -coverpkg=$$(echo $$d | sed "s/\/test$$//g") $$d > tmp.out; \
-		cat tmp.out; \
-		if grep -q "^--- FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^panic:" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "build failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "setup failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "runtime error" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		fi; \
-		if [ -f profile.out ]; then \
-			cat profile.out | grep -v "mode:" >> coverage.out; \
-			rm profile.out; \
-		fi; \
-	done
-	@echo ""
-	@echo "============================================="
-	@echo "All Tai SDK tests passed"
-	@echo "============================================="
-
-# Proto codegen
 .PHONY: proto
 proto:
 	protoc --go_out=. --go_opt=paths=source_relative \
 		--go-grpc_out=. --go-grpc_opt=paths=source_relative \
 		grpc/pb/yao.proto
 
-# gRPC Unit Test
-.PHONY: unit-test-grpc
-unit-test-grpc:
-	echo "mode: count" > coverage.out
-	for d in $(TESTFOLDER_GRPC); do \
-		$(GO) test -tags $(TESTTAGS) -v -timeout=10m \
-			-covermode=count -coverprofile=profile.out \
-			-coverpkg=$$(echo $$d | sed "s/\/test$$//g") \
-			-skip='TestMemoryLeak|TestIsolateDisposal|TestLeak_|TestScenario_' \
-			$$d > tmp.out; \
-		cat tmp.out; \
-		if grep -q "^--- FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^FAIL" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "^panic:" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "build failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "setup failed" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		elif grep -q "runtime error" tmp.out; then \
-			rm tmp.out; \
-			exit 1; \
-		fi; \
-		if [ -f profile.out ]; then \
-			cat profile.out | grep -v "mode:" >> coverage.out; \
-			rm profile.out; \
-		fi; \
-	done
-
-# Benchmark Test
 .PHONY: benchmark
-benchmark:
+benchmark: deps
 	@echo ""
 	@echo "============================================="
-	@echo "Running Benchmark Tests (agent, trace, event)..."
+	@echo "Running Benchmark Tests (trace, event)..."
 	@echo "============================================="
-	@for d in $$($(GO) list ./agent/... ./trace/... ./event/...); do \
+	@for d in $$($(GO) list ./trace/... ./event/...); do \
 		if $(GO) test -list=Benchmark $$d 2>/dev/null | grep -q "^Benchmark"; then \
 			echo ""; \
 			echo "📊 Benchmarking: $$d"; \
@@ -429,12 +186,12 @@ benchmark:
 
 # Memory Leak Detection Test
 .PHONY: memory-leak
-memory-leak:
+memory-leak: deps
 	@echo ""
 	@echo "============================================="
-	@echo "Running Memory Leak Detection (agent, trace, event)..."
+	@echo "Running Memory Leak Detection (trace, event)..."
 	@echo "============================================="
-	@for d in $$($(GO) list ./agent/... ./trace/... ./event/...); do \
+	@for d in $$($(GO) list ./trace/... ./event/...); do \
 		if $(GO) test -list='TestMemoryLeak|TestIsolateDisposal|TestGoroutineLeak|TestLeak_|TestScenario_' $$d 2>/dev/null | grep -qE "^Test(MemoryLeak|IsolateDisposal|GoroutineLeak|Leak_|Scenario_)"; then \
 			echo ""; \
 			echo "🔍 Memory Leak Detection: $$d"; \
@@ -449,7 +206,7 @@ memory-leak:
 
 # Run all tests (unit + benchmark + memory leak)
 .PHONY: test
-test: unit-test benchmark memory-leak
+test: deps unit-test benchmark memory-leak
 
 .PHONY: fmt
 fmt:
@@ -549,7 +306,7 @@ bindata:
 
 # make artifacts-linux
 .PHONY: artifacts-linux
-artifacts-linux: clean
+artifacts-linux: deps-all clean
 	mkdir -p dist/release
 
 #	Building CUI v1.0
@@ -617,7 +374,7 @@ artifacts-linux: clean
 
 # make artifacts-macos
 .PHONY: artifacts-macos
-artifacts-macos: clean
+artifacts-macos: deps-all clean
 
 	mkdir -p dist/release
 
@@ -673,7 +430,7 @@ artifacts-macos: clean
 
 # make artifacts-windows
 .PHONY: artifacts-windows
-artifacts-windows: clean
+artifacts-windows: deps-all clean
 	mkdir -p dist/release
 
 #	Building CUI v1.0
@@ -986,3 +743,19 @@ clean:
 	rm -rf ./tmp
 	rm -rf .tmp
 	rm -rf dist
+.PHONY: deps
+deps:
+	go run ./scripts/v8godeps
+
+.PHONY: deps-all
+deps-all:
+	go run ./scripts/v8godeps -all
+
+.PHONY: user-system-coverage
+# Coverage for the new user-system/Tao feature files only. The openapi/user
+# package also contains legacy files whose baseline coverage is unrelated to
+# this feature; keep that distinction explicit.
+user-system-coverage:
+	$(GO) test -tags=e2e -p 1 -count=1 -timeout $(AGENT_TEST_TIMEOUT) -covermode=atomic -coverprofile=user-system.cover ./openapi/user
+	awk 'NR>1 && $$1 ~ /openapi\/user\/tao/ {split($$1,p,":"); n=$$2; c=$$3; total+=n; if (c>0) covered+=n} END {pct=total?100*covered/total:0; printf "user-system feature coverage: %.2f%% (%d/%d statements)\n", pct, covered, total; if (pct < $(USER_SYSTEM_COVERAGE_MIN)) exit 1}' user-system.cover
+	rm -f user-system.cover

@@ -94,24 +94,28 @@ type ProviderRegisterConfig struct {
 // EntryConfig represents the unified auth entry configuration (login + register)
 // This merges signin and register configurations into a single entry point
 type EntryConfig struct {
-	Title          string            `json:"title,omitempty"`
-	Description    string            `json:"description,omitempty"`
-	Default        bool              `json:"default,omitempty"`
-	SuccessURL     string            `json:"success_url,omitempty"`
-	FailureURL     string            `json:"failure_url,omitempty"`
-	LogoutRedirect string            `json:"logout_redirect,omitempty"` // From signin config
-	ClientID       string            `json:"client_id,omitempty"`       // From signin config
-	ClientSecret   string            `json:"client_secret,omitempty"`   // From signin config (not exposed to frontend)
-	AutoLogin      bool              `json:"auto_login,omitempty"`      // From register config
-	Role           string            `json:"role,omitempty"`            // From register config
-	Type           string            `json:"type,omitempty"`            // From register config - User type id
-	Form           *FormConfig       `json:"form,omitempty"`
-	Token          *TokenConfig      `json:"token,omitempty"`           // From signin config
-	Messenger      *MessengerConfig  `json:"messenger,omitempty"`       // From register config
-	InviteRequired bool              `json:"invite_required,omitempty"` // From register config
-	Invite         *InvitePageConfig `json:"invite,omitempty"`          // Invite code page configuration
-	ThirdParty     *ThirdParty       `json:"third_party,omitempty"`
-	SecureCookie   bool              `json:"secure_cookie"` // Whether secure cookie is enabled (for frontend JWT verification)
+	Title                    string            `json:"title,omitempty"`
+	Description              string            `json:"description,omitempty"`
+	Default                  bool              `json:"default,omitempty"`
+	SuccessURL               string            `json:"success_url,omitempty"`
+	FailureURL               string            `json:"failure_url,omitempty"`
+	ConsentURL               string            `json:"consent_url,omitempty"`
+	LogoutRedirect           string            `json:"logout_redirect,omitempty"` // From signin config
+	ClientID                 string            `json:"client_id,omitempty"`       // From signin config
+	ClientSecret             string            `json:"client_secret,omitempty"`   // From signin config (not exposed to frontend)
+	AutoLogin                bool              `json:"auto_login,omitempty"`      // From register config
+	Role                     string            `json:"role,omitempty"`            // From register config
+	Type                     string            `json:"type,omitempty"`            // From register config - User type id
+	Form                     *FormConfig       `json:"form,omitempty"`
+	Token                    *TokenConfig      `json:"token,omitempty"`                      // From signin config
+	Messenger                *MessengerConfig  `json:"messenger,omitempty"`                  // From register config
+	InviteRequired           bool              `json:"invite_required,omitempty"`            // From register config
+	VerificationCodeRequired *bool             `json:"verification_code_required,omitempty"` // Whether email/SMS verification code is required for registration (default true)
+	Invite                   *InvitePageConfig `json:"invite,omitempty"`                     // Invite code page configuration
+	ThirdParty               *ThirdParty       `json:"third_party,omitempty"`
+	Providers                []*Provider       `json:"providers,omitempty"`
+	LocalLoginEnabled        bool              `json:"local_login_enabled"`
+	SecureCookie             bool              `json:"secure_cookie"` // Whether secure cookie is enabled (for frontend JWT verification)
 }
 
 // MessengerConfig represents the messenger configuration for user registration
@@ -136,18 +140,41 @@ type InvitePageConfig struct {
 	ApplyText   string `json:"apply_text,omitempty"`   // Text for apply link (e.g., "Apply for invitation code")
 }
 
+// UserSystemConfig mirrors the Yao user-system application configuration.
+type UserSystemConfig struct {
+	LocalLogin *LocalLoginConfig `json:"local_login,omitempty"`
+}
+
+// LocalLoginConfig controls Yao local username/password login.
+type LocalLoginConfig struct {
+	Enabled bool `json:"enabled"`
+}
+
 // YaoClientConfig represents the Yao OpenAPI Client config
 type YaoClientConfig struct {
-	ClientID              string   `json:"client_id,omitempty"`
-	ClientSecret          string   `json:"client_secret,omitempty"`
-	Scopes                []string `json:"scopes,omitempty"`                   // Default scopes if not set in the provider config
-	ExpiresIn             int      `json:"expires_in,omitempty"`               // Default expires in for the access token (optional) in seconds
-	RefreshTokenExpiresIn int      `json:"refresh_token_expires_in,omitempty"` // Default expires in for the refresh token (optional) in seconds
+	ClientID              string            `json:"client_id,omitempty"`
+	ClientSecret          string            `json:"client_secret,omitempty"`
+	User                  *UserSystemConfig `json:"user,omitempty"`
+	Scopes                []string          `json:"scopes,omitempty"`                   // Default scopes if not set in the provider config
+	ExpiresIn             int               `json:"expires_in,omitempty"`               // Default expires in for the access token (optional) in seconds
+	RefreshTokenExpiresIn int               `json:"refresh_token_expires_in,omitempty"` // Default expires in for the refresh token (optional) in seconds
+	Tao                   *TaoClientConfig  `json:"tao,omitempty"`                      // Tao integration deployment settings
+}
+
+// TaoClientConfig contains deployment-level Tao settings.
+type TaoClientConfig struct {
+	BillingKey *TaoBillingKeyConfig `json:"billing_key,omitempty"`
+}
+
+// TaoBillingKeyConfig controls whose managed Tao key is used for team billing.
+type TaoBillingKeyConfig struct {
+	Mode string `json:"mode,omitempty"` // owner (default) | self
 }
 
 // Provider represents a third party login provider
 type Provider struct {
 	ID                    string                  `json:"id,omitempty"`
+	Kind                  string                  `json:"kind,omitempty"`
 	Label                 string                  `json:"label,omitempty"`
 	Title                 string                  `json:"title,omitempty"`
 	Logo                  string                  `json:"logo,omitempty"`
@@ -158,6 +185,8 @@ type Provider struct {
 	DeviceClientSecret    string                  `json:"device_client_secret,omitempty"` // Device Flow dedicated client_secret (Google TV type has its own secret)
 	ClientSecret          string                  `json:"client_secret,omitempty"`
 	ClientSecretGenerator *SecretGenerator        `json:"client_secret_generator,omitempty"`
+	Issuer                string                  `json:"issuer,omitempty"`
+	Available             bool                    `json:"available"`
 	Scopes                []string                `json:"scopes,omitempty"`
 	ResponseMode          string                  `json:"response_mode,omitempty"`
 	UserInfoSource        string                  `json:"user_info_source,omitempty"` // "endpoint" (default) | "id_token" | "access_token"
@@ -387,6 +416,7 @@ const (
 	MappingApple     = "apple"
 	MappingWeChat    = "wechat"
 	MappingGeneric   = "generic"
+	MappingTao       = "tao"
 )
 
 // User info source types

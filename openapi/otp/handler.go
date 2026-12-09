@@ -128,6 +128,13 @@ func GinOTPLogin(c *gin.Context) {
 		})
 		return
 	}
+	if payload.Purpose == PurposeShare {
+		response.RespondWithError(c, http.StatusUnauthorized, &response.ErrorResponse{
+			Code:             "invalid_otp",
+			ErrorDescription: "share tokens cannot be used for login",
+		})
+		return
+	}
 
 	var status string
 

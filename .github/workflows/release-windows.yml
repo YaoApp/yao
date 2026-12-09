@@ -1,4 +1,7 @@
 name: Release Windows
+env:
+  CGO_CXXFLAGS: "-Wno-template-id-cdtor -Wno-unknown-warning-option"
+
 
 on:
   push:
@@ -17,45 +20,7 @@ jobs:
     timeout-minutes: 60
     env:
       CGO_ENABLED: "1"
-      CC: clang --target=x86_64-pc-windows-msvc -fuse-ld=lld
-      CXX: clang++ --target=x86_64-pc-windows-msvc -fuse-ld=lld -fno-exceptions
     steps:
-      - name: Checkout Kun
-        uses: actions/checkout@v4
-        with:
-          repository: yaoapp/kun
-          path: kun
-
-      - name: Checkout Xun
-        uses: actions/checkout@v4
-        with:
-          repository: yaoapp/xun
-          path: xun
-
-      - name: Checkout Gou
-        uses: actions/checkout@v4
-        with:
-          repository: yaoapp/gou
-          path: gou
-
-      - name: Checkout V8Go
-        uses: actions/checkout@v4
-        with:
-          repository: yaoapp/v8go
-          lfs: true
-          path: v8go
-
-      - name: Unzip libv8
-        shell: bash
-        run: |
-          files=$(find ./v8go -name "libv8*.zip")
-          for file in $files; do
-            dir=$(dirname "$file")
-            echo "Extracting $file to directory $dir"
-            unzip -o -d "$dir" "$file"
-            rm -rf "$dir/__MACOSX"
-          done
-
       - name: Checkout CUI v1.0
         uses: actions/checkout@v4
         with:
@@ -71,10 +36,6 @@ jobs:
       - name: Move Dependencies
         shell: bash
         run: |
-          mv kun ../
-          mv xun ../
-          mv gou ../
-          mv v8go ../
           mv cui-v1.0 ../
           mv yao-init ../
           rm -f ../cui-v1.0/packages/setup/vite.config.ts.*
@@ -101,7 +62,7 @@ jobs:
           node-version: 18
 
       - name: Install pnpm
-        run: npm install -g pnpm
+        run: npm install -g pnpm@8
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -109,7 +70,14 @@ jobs:
           go-version: "1.26"
 
       - name: Install LLVM
-        run: choco install llvm -y
+        run: choco install llvm --version=22.1.7 -y --force --no-progress
+
+      - name: Setup Windows CGO
+        shell: bash
+        run: |
+          WS=$(cygpath -u "$GITHUB_WORKSPACE")
+          echo "CC=bash $WS/.github/scripts/clang-msvc" >> "$GITHUB_ENV"
+          echo "CXX=bash $WS/.github/scripts/clangpp-msvc" >> "$GITHUB_ENV"
 
       - name: Setup Go Tools
         shell: bash

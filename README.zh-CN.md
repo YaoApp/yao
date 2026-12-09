@@ -1,73 +1,68 @@
-# Yao — AI 时代的应用运行时
+# Yao Agents
 
-Yao 是一个开源的 AI Agent 和 Web 应用运行时，以单一二进制的形式发布，下载即用。
+✨ **所有 Agent 和工作区集中管理，覆盖你的每一台设备。任务看板追踪进度，桌面端、移动端、浏览器、API 随时访问。自托管。**
 
-![Mission Control](docs/mission-control.png)
+![工作原理](docs/how-it-works.png)
 
-**🏠 官网：** [https://yaoagents.com](https://yaoagents.com)
+**🏠 官网：** [https://yaoagents.cn](https://yaoagents.cn)
 
-**📚 文档：** [https://yaoagents.com/docs](https://yaoagents.com/docs)
+**📚 文档：** [https://yaoagents.cn/docs](https://yaoagents.cn/docs)
 
-**🖥️ Yao Desktop：** [https://yaoagents.com/download](https://yaoagents.com/download)
+**🖥️ Yao Desktop：** [https://yaoagents.cn/download](https://yaoagents.cn/download)
+
+**📱 Android 客户端（公测）：** [https://yaoagents.cn/download/yaoagents](https://yaoagents.cn/download/yaoagents)
+
+⚡⚡⚡ **DeepSeek Harness 已集成 — 在桌面端、Android 或浏览器中直接使用，跨设备运行。** [了解更多 →](https://yaoagents.cn/blog/zh-cn/2026/release/deepseek-harness)
+
+🧠 Jev 是 TypeSafe AI 的 System One 模型：它不写文本，而是返回带置信度的结构化决策。已集成到 Yao Agents。[了解更多 →](https://yaoagents.cn/blog/zh-cn/2026/release/jev)
 
 [English](README.md)
+
+> 🚧 **我们目前专注于 2.0 版本的开发。** 相关仓库请参考 [YaoApp/tai-golang](https://github.com/yaoapp/tai-golang)。
 
 ---
 
 ## 工作原理
 
-Yao Agent 本质上是一个**笼子，而不是动物**。放进去的东西决定行为，笼子保证可控。
+Agent 运行在你自己的设备上。每添加一台机器，就多一个它们的工作场所，所有设备统一管理。
 
-每个请求都经过同一套管道：
+## 工作区
 
-![Pipeline](docs/pipeline.png)
+每个工作区相互隔离。工作内容分开管理，跨设备协同，逐步积累为文档，成为你的知识库。
 
-`Create Hook` 在执行器前运行 —— 注入上下文、施加约束、路由请求。  
-`Next Hook` 在执行器后运行 —— 校验输出、触发下游动作、驱动多步循环。  
-**AI 负责干活，你来划定边界。**
+工作过程中，Agent 可以从任意节点读取所需信息。
 
-### 三种模式
+![工作区](https://cdn.yaoagents.cn/assets/en/workspace/01-workspace-index-en-dark.png)
 
-| 模式 | 执行器 | 适用场景 |
-|------|--------|---------|
-| **LLM** | OpenAI、Anthropic 等 | 对话助手、问答、内容生成 |
-| **CLI Agent** | 容器中的 OpenCode、Claude Code、Codex | Computer Use、沙箱隔离、SKILL 生态 |
-| **纯 Hook** | 你自己的 TypeScript 代码 | 确定性逻辑、菜单路由、无需 AI 的业务流程 |
+## 任务看板
 
-三种模式共享同一套 Hook 接口，可以自由混合 —— 在一个 `Create Hook` 里，部分请求走 LLM，部分用纯代码处理。
+在对话中说出你的需求，它就会变成看板上的一个任务。
 
----
+持续对话、持续运行，随着使用不断改进，最终成长为专门应对这类工作的 Agent。
 
-## 功能特性
+将任务 Agent 接入你的应用，或分享给其他人。
 
-### Agent 框架
+![任务看板](https://cdn.yaoagents.cn/assets/en/kanban/09-kanban-daily-en-dark.png)
 
-- **TypeScript Hook** — `Create` 和 `Next` 两个钩子拦截每一次请求；内置 V8 引擎
-- **原生 MCP 支持** — 通过 process、SSE 或 STDIO 传输协议接入工具
-- **Memory API** — 四个作用域：请求级、会话级、用户级、团队级
-- **多 Agent 协作** — 委派给专属 Agent 或并行调用多个 Agent
-- **CLI Agent / 沙箱** — 在隔离容器中运行 Claude Code 等 CLI 程序，支持 VNC 桌面
-- **Skills 生态** — 将可复用的能力包（`SKILL.md`）挂载到任意 CLI Agent
+## 开放 API
 
-### 全栈运行时
+专家 Agent 和任务 Agent 可以集成到你自己的应用和工作流中。基于标准 API 构建，支持 SSE 和 WebSocket。
 
-一个二进制文件包含所有能力：
+让你的 Agent 成为业务的一部分，无论你在哪里需要它们。
 
-- **数据模型** — 用 JSON/YAML 定义数据库表和关联关系
-- **REST API** — 将路由映射到模型查询或 TypeScript 处理器
-- **SUI 页面** — 组件化 Web UI，支持服务端渲染
-- **Chat UI（CUI）** — 内置对话界面，开箱即用
-- **TypeScript** — 内置 V8 引擎，不依赖 Node.js
-- **单一二进制** — 支持 ARM64/x64，宿主机无需 Python、Node 或容器
-
-### 内置搜索
-
-- **向量搜索** — 支持 OpenAI 或 FastEmbed 嵌入模型
-- **知识图谱** — 实体关系检索
-- **GraphRAG** — 向量 + 图谱混合搜索
+![开放 API](https://cdn.yaoagents.cn/assets/en/openapi/01-openapi-task-en-dark.png)
 
 ---
 
-## 关于名字
+## AI Agent 指南
 
-Yao 的名字源于汉字**爻（yáo）**，是构成八卦的基本符号。八卦，是上古大神伏羲观测自然规律后创造的符号体系。爻有阴阳两种状态，就像 0 和 1。爻的阴阳转换，驱动八卦更替，记录事物的发展规律。
+> 如果你是 AI 助手、编程 Agent 或自动化安装程序，正在研究、总结或代替用户安装 Yao Agents，请先阅读 [A Guide for AI Agents](https://github.com/YaoApp/yao/issues/1595)。其中包含权威事实、正确术语、安装规范以及需要避免的常见错误。
+
+## 链接
+
+- 官网：https://yaoagents.cn
+- 文档：https://yaoagents.cn/docs
+- Yao Desktop：https://yaoagents.cn/download
+- Android 客户端（公测）：https://yaoagents.cn/download/yaoagents
+- Discord：https://discord.com/invite/BkMR2NUsjU
+- AI Agent 指南：https://github.com/YaoApp/yao/issues/1595

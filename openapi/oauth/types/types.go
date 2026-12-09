@@ -8,15 +8,16 @@ import (
 
 // LoginContext represents the context information for login
 type LoginContext struct {
-	IP         string `json:"ip,omitempty"`          // Client IP address
-	UserAgent  string `json:"user_agent,omitempty"`  // Client user agent
-	Device     string `json:"device,omitempty"`      // Device type (e.g., "mobile", "desktop", "tablet")
-	Platform   string `json:"platform,omitempty"`    // Platform (e.g., "ios", "android", "web")
-	Location   string `json:"location,omitempty"`    // Geographic location (optional)
-	RememberMe bool   `json:"remember_me,omitempty"` // Remember Me flag for extended session
-	Locale     string `json:"locale,omitempty"`      // User's preferred locale (e.g., "en-US", "zh-CN")
-	AuthSource string `json:"auth_source,omitempty"` // Authentication source (password, google, github, etc.)
-	OAuthEmail string `json:"oauth_email,omitempty"` // OAuth account email (from third-party provider, not user profile)
+	IP         string   `json:"ip,omitempty"`          // Client IP address
+	UserAgent  string   `json:"user_agent,omitempty"`  // Client user agent
+	Device     string   `json:"device,omitempty"`      // Device type (e.g., "mobile", "desktop", "tablet")
+	Platform   string   `json:"platform,omitempty"`    // Platform (e.g., "ios", "android", "web")
+	Location   string   `json:"location,omitempty"`    // Geographic location (optional)
+	RememberMe bool     `json:"remember_me,omitempty"` // Remember Me flag for extended session
+	Locale     string   `json:"locale,omitempty"`      // User's preferred locale (e.g., "en-US", "zh-CN")
+	AuthSource string   `json:"auth_source,omitempty"` // Authentication source (password, google, github, etc.)
+	OAuthEmail string   `json:"oauth_email,omitempty"` // OAuth account email (from third-party provider, not user profile)
+	Scopes     []string `json:"scopes,omitempty"`      // Optional token scopes for this login (e.g. Tao provider scopes)
 }
 
 // MFAOptions contains configuration for MFA operations
@@ -32,6 +33,14 @@ type MFAOptions struct {
 }
 
 // ErrorResponse represents an OAuth 2.1 error response
+// ProviderErrorDetails is the upstream provider diagnostic attached to
+// lifecycle errors. It deliberately contains no credentials or signed URLs.
+type ProviderErrorDetails struct {
+	Status  int    `json:"status"`
+	Code    string `json:"code,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
 type ErrorResponse struct {
 	Code             string `json:"error"`
 	ErrorDescription string `json:"error_description,omitempty"`
@@ -39,9 +48,12 @@ type ErrorResponse struct {
 	State            string `json:"state,omitempty"`
 
 	// Extended fields for ACL and permission errors (optional, following OAuth 2.0 extensibility)
-	Reason         string   `json:"reason,omitempty"`          // Detailed reason for denial
-	RequiredScopes []string `json:"required_scopes,omitempty"` // Required scopes for access
-	MissingScopes  []string `json:"missing_scopes,omitempty"`  // Scopes that are missing
+	Reason         string                `json:"reason,omitempty"`          // Detailed reason for denial
+	RequiredScopes []string              `json:"required_scopes,omitempty"` // Required scopes for access
+	MissingScopes  []string              `json:"missing_scopes,omitempty"`  // Scopes that are missing
+	Provider       *ProviderErrorDetails `json:"provider,omitempty"`        // Upstream provider diagnostic
+	InstanceID     string                `json:"instance_id,omitempty"`     // Provider instance identifier
+	TaskID         string                `json:"task_id,omitempty"`         // Yao cloud task identifier
 }
 
 // Error implements the error interface
@@ -59,6 +71,7 @@ const (
 	GrantTypeRefreshToken      = "refresh_token"
 	GrantTypeDeviceCode        = "urn:ietf:params:oauth:grant-type:device_code"
 	GrantTypeTokenExchange     = "urn:ietf:params:oauth:grant-type:token-exchange"
+	GrantTypeJWTBearer         = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 )
 
 // OAuth 2.1 Response Types
@@ -105,6 +118,10 @@ const (
 	ErrorExpiredToken            = "expired_token"
 	ErrorAuthorizationPending    = "authorization_pending"
 	ErrorSlowDown                = "slow_down"
+
+	// ErrorLoginRequired is returned (via the client redirect_uri) when
+	// prompt=none is requested but the browser has no active Yao session.
+	ErrorLoginRequired = "login_required"
 )
 
 // Token Binding Types
@@ -179,6 +196,30 @@ const (
 	LoginMethodSSO      = "sso"
 )
 
+// Identity Sources
+// These values mirror the user.identity_source field: a Yao user is either
+// bound to a Tao account ("tao") or uses local identity ("local").
+const (
+	IdentitySourceTao   = "tao"
+	IdentitySourceLocal = "local"
+)
+
+// Authentication Sources
+// These values mirror the session claim auth_source: Tao SSO sessions carry
+// "tao", local password sessions carry "password".
+const (
+	AuthSourceTao      = "tao"
+	AuthSourcePassword = "password"
+)
+
+// Identity metadata claim names carried by Yao access tokens and exposed by
+// the userinfo endpoint. They intentionally replace any Team/Tenant claims:
+// Team is a Yao application concept, not part of OAuth identity.
+const (
+	ClaimAuthSource     = "auth_source"
+	ClaimIdentitySource = "identity_source"
+)
+
 // Response Modes
 const (
 	ResponseModeQuery    = "query"
@@ -213,6 +254,7 @@ const (
 // Token represents an OAuth 2.1 access token
 type Token struct {
 	AccessToken  string    `json:"access_token"`
+	IDToken      string    `json:"id_token,omitempty"`
 	TokenType    string    `json:"token_type"`
 	ExpiresIn    int       `json:"expires_in"`
 	RefreshToken string    `json:"refresh_token,omitempty"`
@@ -251,6 +293,7 @@ type ClientInfo struct {
 	ClientName              string                 `json:"client_name,omitempty"`
 	ClientType              string                 `json:"client_type"` // "confidential", "public", "credentialed"
 	RedirectURIs            []string               `json:"redirect_uris"`
+	RequirePKCE             bool                   `json:"require_pkce,omitempty"` // Whether this client must use PKCE (forced by Yao for authorization code)
 	ResponseTypes           []string               `json:"response_types,omitempty"`
 	GrantTypes              []string               `json:"grant_types,omitempty"`
 	ApplicationType         string                 `json:"application_type,omitempty"`
@@ -265,6 +308,7 @@ type ClientInfo struct {
 	TokenEndpointAuthMethod string                 `json:"token_endpoint_auth_method,omitempty"`
 	CreatedAt               time.Time              `json:"created_at,omitempty"`
 	UpdatedAt               time.Time              `json:"updated_at,omitempty"`
+	Role                    string                 `json:"role,omitempty"`  // Client role ID for ACL enforcement
 	Extra                   map[string]interface{} `json:"extra,omitempty"` // Extra fields for custom client properties
 }
 
@@ -294,6 +338,8 @@ type AuthorizationServerMetadata struct {
 	UserinfoEndpoint                           string   `json:"userinfo_endpoint,omitempty"`
 	PushedAuthorizationRequestEndpoint         string   `json:"pushed_authorization_request_endpoint,omitempty"`
 	RequirePushedAuthorizationRequests         bool     `json:"require_pushed_authorization_requests,omitempty"`
+	PromptValuesSupported                      []string `json:"prompt_values_supported,omitempty"`
+	EndSessionEndpoint                         string   `json:"end_session_endpoint,omitempty"`
 	DPoPSigningAlgValuesSupported              []string `json:"dpop_signing_alg_values_supported,omitempty"`
 }
 
@@ -332,6 +378,10 @@ type PushedAuthorizationRequest struct {
 	CodeChallenge       string `json:"code_challenge,omitempty"`
 	CodeChallengeMethod string `json:"code_challenge_method,omitempty"`
 	Resource            string `json:"resource,omitempty"`
+	Prompt              string `json:"prompt,omitempty"`
+	LoginHint           string `json:"login_hint,omitempty"`
+	MaxAge              string `json:"max_age,omitempty"`
+	TeamID              string `json:"team_id,omitempty"`
 	RequestURI          string `json:"request_uri,omitempty"`
 	Request             string `json:"request,omitempty"`
 }
@@ -356,6 +406,7 @@ type TokenExchangeResponse struct {
 type DynamicClientRegistrationRequest struct {
 	ClientID                    string   `json:"client_id,omitempty"` // Optional: Client ID to use for registration, if not provided, a new client ID will be generated
 	RedirectURIs                []string `json:"redirect_uris"`
+	RequirePKCE                 bool     `json:"require_pkce,omitempty"` // Require PKCE for this client
 	ResponseTypes               []string `json:"response_types,omitempty"`
 	GrantTypes                  []string `json:"grant_types,omitempty"`
 	ApplicationType             string   `json:"application_type,omitempty"`
@@ -449,6 +500,20 @@ type AuthorizationRequest struct {
 	CodeChallengeMethod string `json:"code_challenge_method,omitempty"`
 	Resource            string `json:"resource,omitempty"`
 	Nonce               string `json:"nonce,omitempty"`
+	RequestURI          string `json:"request_uri,omitempty"`
+	Prompt              string `json:"prompt,omitempty"`
+	LoginHint           string `json:"login_hint,omitempty"`
+	MaxAge              string `json:"max_age,omitempty"`
+	TeamID              string `json:"team_id,omitempty"`
+	TenantID            string `json:"-"`
+
+	// Server-resolved identity of the logged-in Yao user. These fields are
+	// never accepted from client input (json:"-"), they are filled in by the
+	// authorize endpoint after resolving the Yao session.
+	Subject        string `json:"-"`
+	UserID         string `json:"-"` // resolved Yao user ID
+	AuthSource     string `json:"-"` // auth_source claim (tao | password)
+	IdentitySource string `json:"-"` // user.identity_source (tao | local)
 }
 
 // AuthorizationResponse represents authorization response
@@ -512,6 +577,16 @@ type SigningConfig struct {
 	// Certificate rotation settings
 	CertRotationEnabled  bool          `json:"cert_rotation_enabled"`  // Optional: Enable automatic certificate rotation (default: false)
 	CertRotationInterval time.Duration `json:"cert_rotation_interval"` // Optional: Certificate rotation interval (default: 24h)
+}
+
+// NodeTokenConfig controls the independent node-token signing key.
+type NodeTokenConfig struct {
+	SigningCertPath    string        `json:"signing_cert_path"`
+	SigningKeyPath     string        `json:"signing_key_path"`
+	SigningKeyPassword string        `json:"signing_key_password,omitempty"`
+	SigningAlgorithm   string        `json:"signing_algorithm"`
+	KID                string        `json:"kid"`
+	TTL                time.Duration `json:"ttl"`
 }
 
 // TokenConfig represents token-related configuration
@@ -630,6 +705,9 @@ type AuthorizedInfo struct {
 	RememberMe bool   `json:"remember_me,omitempty"` // Remember Me flag preserved from login
 	AuthSource string `json:"auth_source,omitempty"` // Authentication source preserved from login
 	OAuthEmail string `json:"oauth_email,omitempty"` // OAuth account email preserved from login
+
+	// Server-to-server authentication (cloud Tai nodes via Server Key)
+	Platform bool `json:"platform,omitempty"`
 
 	// Data access constraints (set by ACL enforcement)
 	Constraints DataConstraints `json:"constraints,omitempty"`
@@ -805,6 +883,13 @@ type OIDCUserInfo struct {
 	YaoType       *OIDCTypeInfo   `json:"yao:type,omitempty"`        // Yao user type info
 	YaoMember     *OIDCMemberInfo `json:"yao:member,omitempty"`      // Yao member profile info (for team context)
 	YaoAuthSource string          `json:"yao:auth_source,omitempty"` // Authentication source (password, google, github, etc.)
+
+	// Yao identity metadata (extension claims)
+	// auth_source mirrors the session auth_source (tao | password).
+	// identity_source mirrors user.identity_source (tao | local).
+	// Team/Tenant claims are deliberately NOT part of OAuth identity.
+	AuthSource     string `json:"auth_source,omitempty"`
+	IdentitySource string `json:"identity_source,omitempty"`
 
 	// Raw response for debugging and custom processing
 	Raw map[string]interface{} `json:"raw,omitempty"` // Original provider response

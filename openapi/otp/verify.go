@@ -33,6 +33,9 @@ func coercePayload(val interface{}) (*Payload, error) {
 
 	case map[string]interface{}:
 		p := &Payload{Consume: true}
+		if s, ok := v["purpose"].(string); ok {
+			p.Purpose = s
+		}
 		if s, ok := v["team_id"].(string); ok {
 			p.TeamID = s
 		}

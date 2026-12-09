@@ -1,0 +1,29 @@
+{
+  "name": "Shares",
+  "label": "Shares",
+  "description": "Generic resource share links backed by OTP codes.",
+  "tags": ["system", "2.0"],
+  "builtin": true,
+  "readonly": true,
+  "sort": 100,
+  "table": {
+    "name": "shares",
+    "comment": "Generic resource share links backed by OTP codes."
+  },
+  "columns": [
+    {"name": "id", "label": "Id", "comment": "Primary key", "type": "string", "length": 32, "primary": true, "nullable": false},
+    {"name": "resource_type", "label": "Resource Type", "comment": "Resource type", "type": "string", "length": 64, "index": true},
+    {"name": "resource_id", "label": "Resource Id", "comment": "Resource identifier", "type": "string", "length": 64, "index": true},
+    {"name": "resource_ref", "label": "Resource Ref", "comment": "Provider resource reference", "type": "string", "length": 255, "nullable": true},
+    {"name": "provider_type", "label": "Provider Type", "comment": "Provider type", "type": "string", "length": 64, "index": true},
+    {"name": "provider_ref", "label": "Provider Ref", "comment": "Provider storage reference", "type": "string", "length": 255, "nullable": true},
+    {"name": "otp_code", "label": "OTP Code", "comment": "Existing OTP code used as the share token", "type": "string", "length": 64, "nullable": false},
+    {"name": "created_by", "label": "Created By", "comment": "Share creator", "type": "string", "length": 64, "index": true},
+    {"name": "idempotency_key", "label": "Idempotency Key", "comment": "Normalized idempotency key", "type": "string", "length": 160, "nullable": true, "unique": true},
+    {"name": "request_hash", "label": "Request Hash", "comment": "Idempotent request hash", "type": "string", "length": 64, "nullable": true},
+    {"name": "expires_at", "label": "Expires At", "comment": "Share expiry", "type": "timestamp", "nullable": false, "index": true},
+    {"name": "status", "label": "Status", "comment": "creating, active, expired, revoked", "type": "enum", "option": ["creating", "active", "expired", "revoked"], "default": "active", "index": true},
+    {"name": "metadata", "label": "Metadata", "comment": "Provider metadata", "type": "json", "nullable": true}
+  ],
+  "option": {"timestamps": true, "soft_deletes": true, "permission": true}
+}

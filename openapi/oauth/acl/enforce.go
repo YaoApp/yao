@@ -74,6 +74,14 @@ func (acl *ACL) Enforce(c *gin.Context) (bool, error) {
 // ALL checks must pass (AND logic) - if any check fails, access is denied
 // Returns: (allowed bool, endpointInfo *EndpointInfo, error)
 func (acl *ACL) enforce(ctx context.Context, authInfo *types.AuthorizedInfo, request *AccessRequest) (bool, *EndpointInfo, error) {
+	// Invitation acceptance is a capability exchange: a valid signed-in user
+	// plus the invitation token is sufficient. Do not additionally require a
+	// team/invitation scope.
+	if authInfo != nil && authInfo.UserID != "" && isInvitationAcceptEndpoint(request) {
+		log.Trace("[ACL] Invitation accept endpoint, trusting authenticated user: path=%s", request.Path)
+		return true, nil, nil
+	}
+
 	// Step 1: Check client permission - MUST pass
 	allowed, matchedEndpoint, err := acl.enforceClient(ctx, authInfo, request)
 	if err != nil {
@@ -110,6 +118,16 @@ func (acl *ACL) enforce(ctx context.Context, authInfo *types.AuthorizedInfo, req
 		}
 	} else {
 		log.Trace("[ACL] Step 2: Token scope is empty, skipping scope check")
+	}
+
+	// Team-selection endpoints are intentionally usable before/while a team is
+	// selected. Their token scope already proved access in Step 2; applying the
+	// selected team's role scopes here would reject list/profile/select calls
+	// with a team claim (the consent page needs these endpoints to choose a
+	// team).
+	if authInfo.TeamID != "" && hasTeamSelectionScope(authInfo.Scope) && isTeamSelectionEndpoint(request) {
+		log.Trace("[ACL] Team-selection endpoint, skipping team/member enforcement: method=%s path=%s", request.Method, request.Path)
+		return true, matchedEndpoint, nil
 	}
 
 	// Step 3: Check team or user permissions
@@ -190,6 +208,9 @@ func (acl *ACL) enforce(ctx context.Context, authInfo *types.AuthorizedInfo, req
 	}
 
 	// All checks passed (pure API call - only client check required)
+	if authInfo.Scope == "" {
+		log.Warn("[ACL] Pure API call with empty scope (client_id=%s) — client permissions from Step 1 are the only access control", authInfo.ClientID)
+	}
 	log.Trace("[ACL] Enforcement chain completed successfully: pure API call (client only)")
 	return true, matchedEndpoint, nil
 }
@@ -214,6 +235,12 @@ func (acl *ACL) enforceClient(ctx context.Context, authInfo *types.AuthorizedInf
 	// Get scopes for client role
 	allowedScopes, restrictedScopes, err := role.RoleManager.GetScopes(ctx, clientRole)
 	if err != nil {
+		// Role not defined in DB — no client-level restriction applied.
+		// Token scope (Step 2) and user/team checks (Step 3) still enforce access control.
+		if strings.Contains(err.Error(), "role not found") {
+			log.Warn("[ACL] Step 1: enforceClient - Client role '%s' not found in DB, skipping client restriction (client_id=%s)", clientRole, authInfo.ClientID)
+			return true, nil, nil
+		}
 		log.Trace("[ACL] Step 1: enforceClient - Failed to get scopes for role %s: %v", clientRole, err)
 		return false, nil, &Error{
 			Type:    ErrorTypeInternal,
@@ -678,4 +705,40 @@ func (acl *ACL) enforceMember(ctx context.Context, authInfo *types.AuthorizedInf
 		log.Trace("[ACL] Step 3.1.2: enforceMember - Success, no endpoint info")
 	}
 	return true, endpointInfo, nil
+}
+
+func hasTeamSelectionScope(scope string) bool {
+	for _, value := range strings.Split(scope, " ") {
+		if value == "builtin:teams:selection" {
+			return true
+		}
+	}
+	return false
+}
+
+func isInvitationAcceptEndpoint(request *AccessRequest) bool {
+	if request == nil || request.Method != "POST" {
+		return false
+	}
+	const prefix = "/user/teams/invitations/"
+	const suffix = "/accept"
+	if !strings.HasPrefix(request.Path, prefix) || !strings.HasSuffix(request.Path, suffix) {
+		return false
+	}
+	invitationID := strings.TrimSuffix(strings.TrimPrefix(request.Path, prefix), suffix)
+	return invitationID != "" && !strings.Contains(invitationID, "/")
+}
+
+func isTeamSelectionEndpoint(request *AccessRequest) bool {
+	if request == nil {
+		return false
+	}
+	switch request.Method + " " + request.Path {
+	case "GET /user/profile",
+		"GET /user/teams",
+		"GET /user/teams/config",
+		"POST /user/teams/select":
+		return true
+	}
+	return false
 }

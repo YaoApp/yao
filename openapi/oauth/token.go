@@ -3,6 +3,7 @@ package oauth
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
 	"strings"
@@ -468,15 +469,31 @@ func (s *Service) generateRefreshToken(clientID, scope, subject string, expiresI
 	return refreshToken, nil
 }
 
-// generateAuthorizationCodeWithInfo generates a new authorization code with authorization information
+// generateAuthorizationCodeWithInfo generates a new authorization code with authorization information.
+// The optional subject is the opaque OAuth subject resolved from the Yao session.
 func (s *Service) generateAuthorizationCodeWithInfo(clientID, state, scope, codeChallenge, codeChallengeMethod string, subject ...string) (string, error) {
+	subjectVal := ""
+	if len(subject) > 0 {
+		subjectVal = subject[0]
+	}
+	return s.generateAuthorizationCode(clientID, state, scope, codeChallenge, codeChallengeMethod, subjectVal, "", "")
+}
+
+// generateAuthorizationCode generates and stores an authorization code together
+// with the resolved user identity: opaque subject, auth_source and
+// identity_source. The identity metadata is carried into the issued tokens.
+func (s *Service) generateAuthorizationCode(clientID, state, scope, codeChallenge, codeChallengeMethod, subject, authSource, identitySource string) (string, error) {
+	return s.generateAuthorizationCodeWithExtra(clientID, state, scope, codeChallenge, codeChallengeMethod, subject, authSource, identitySource, nil)
+}
+
+func (s *Service) generateAuthorizationCodeWithExtra(clientID, state, scope, codeChallenge, codeChallengeMethod, subject, authSource, identitySource string, extraClaims map[string]interface{}) (string, error) {
 	authCode, err := s.generateToken("ac", clientID)
 	if err != nil {
 		return "", err
 	}
 
 	// Store authorization code with metadata for later validation
-	err = s.storeAuthorizationCode(authCode, clientID, state, scope, codeChallenge, codeChallengeMethod, subject...)
+	err = s.storeAuthorizationCode(authCode, clientID, state, scope, codeChallenge, codeChallengeMethod, subject, authSource, identitySource, extraClaims)
 	if err != nil {
 		return "", fmt.Errorf("failed to store authorization code: %w", err)
 	}
@@ -485,7 +502,7 @@ func (s *Service) generateAuthorizationCodeWithInfo(clientID, state, scope, code
 }
 
 // storeAuthorizationCode stores authorization code with metadata
-func (s *Service) storeAuthorizationCode(code, clientID, state, scope, codeChallenge, codeChallengeMethod string, subject ...string) error {
+func (s *Service) storeAuthorizationCode(code, clientID, state, scope, codeChallenge, codeChallengeMethod, subject, authSource, identitySource string, extraClaims map[string]interface{}) error {
 	codeData := map[string]interface{}{
 		"client_id":  clientID,
 		"state":      state,
@@ -499,9 +516,23 @@ func (s *Service) storeAuthorizationCode(code, clientID, state, scope, codeChall
 		codeData["scope"] = scope
 	}
 
-	// Add subject if provided (optional parameter)
-	if len(subject) > 0 && subject[0] != "" {
-		codeData["subject"] = subject[0]
+	// Add subject if provided (resolved from the Yao session)
+	if subject != "" {
+		codeData["subject"] = subject
+	}
+
+	// Add identity metadata if provided
+	if authSource != "" {
+		codeData[types.ClaimAuthSource] = authSource
+	}
+	if identitySource != "" {
+		codeData[types.ClaimIdentitySource] = identitySource
+	}
+
+	for key, value := range extraClaims {
+		if value != nil {
+			codeData[key] = value
+		}
 	}
 
 	// Add PKCE information if provided
@@ -557,12 +588,12 @@ func (s *Service) consumeAuthorizationCode(code string) error {
 
 // deviceCodeKey generates a key for device code storage
 func (s *Service) deviceCodeKey(code string) string {
-	return fmt.Sprintf("%soauth:device_code:%s", s.prefix, code)
+	return fmt.Sprintf("%soauth:device_code:%s", s.prefix, s.hashKey(code))
 }
 
 // userCodeKey generates a key for user code storage (reverse mapping)
 func (s *Service) userCodeKey(code string) string {
-	return fmt.Sprintf("%soauth:user_code:%s", s.prefix, code)
+	return fmt.Sprintf("%soauth:user_code:%s", s.prefix, s.hashKey(code))
 }
 
 // storeDeviceCode stores device code data and user_code -> device_code reverse mapping
@@ -747,19 +778,26 @@ func (s *Service) revokeRefreshToken(refreshToken string) error {
 	return nil
 }
 
+// hashKey returns the hex-encoded SHA-256 digest of raw, keeping store keys
+// within the varchar(255) limit regardless of token length.
+func (s *Service) hashKey(raw string) string {
+	h := sha256.Sum256([]byte(raw))
+	return fmt.Sprintf("%x", h)
+}
+
 // authorizationCodeKey generates a key for authorization code storage
 func (s *Service) authorizationCodeKey(code string) string {
-	return fmt.Sprintf("%soauth:auth_code:%s", s.prefix, code)
+	return fmt.Sprintf("%soauth:auth_code:%s", s.prefix, s.hashKey(code))
 }
 
 // refreshTokenKey generates a key for refresh token storage
 func (s *Service) refreshTokenKey(refreshToken string) string {
-	return fmt.Sprintf("%soauth:refresh_token:%s", s.prefix, refreshToken)
+	return fmt.Sprintf("%soauth:refresh_token:%s", s.prefix, s.hashKey(refreshToken))
 }
 
 // accessTokenKey generates a key for access token storage
 func (s *Service) accessTokenKey(accessToken string) string {
-	return fmt.Sprintf("%soauth:access_token:%s", s.prefix, accessToken)
+	return fmt.Sprintf("%soauth:access_token:%s", s.prefix, s.hashKey(accessToken))
 }
 
 // userFingerprintKey generates a key for user fingerprint storage

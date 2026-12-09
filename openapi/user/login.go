@@ -5,17 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/yaoapp/gou/session"
 	"github.com/yaoapp/kun/log"
 	"github.com/yaoapp/kun/maps"
-	"github.com/yaoapp/yao/agent/assistant"
-	"github.com/yaoapp/yao/kb"
-	kbapi "github.com/yaoapp/yao/kb/api"
 	"github.com/yaoapp/yao/openapi/oauth"
+	"github.com/yaoapp/yao/openapi/oauth/authorized"
 	"github.com/yaoapp/yao/openapi/oauth/providers/user"
 	oauthtypes "github.com/yaoapp/yao/openapi/oauth/types"
 	"github.com/yaoapp/yao/openapi/response"
@@ -23,8 +20,14 @@ import (
 	"github.com/yaoapp/yao/utils/captcha"
 )
 
-// kbCollectionCreating tracks collections currently being created to avoid duplicate creation
-var kbCollectionCreating sync.Map
+// LoginStatusError is returned by LoginByUserID when a non-active account status blocks login.
+// Callers can use errors.As to extract the Status field for machine-readable error handling.
+type LoginStatusError struct {
+	Status  string // user status that caused the rejection (e.g. "locked", "disabled")
+	Message string // human-readable description
+}
+
+func (e *LoginStatusError) Error() string { return e.Message }
 
 // registerUserWithTeam creates a new user and automatically creates a default team.
 // If team creation fails, the user is rolled back (deleted) to ensure data consistency.
@@ -157,14 +160,19 @@ func LoginThirdParty(providerID string, userinfo *oauthtypes.OIDCUserInfo, login
 				status = "pending_invite" // Waiting for invite code verification
 			}
 
+			identitySource := "local"
+			if providerID == "tao" {
+				identitySource = "tao"
+			}
 			userData := map[string]interface{}{
-				"name":        userinfo.Name,
-				"given_name":  userinfo.GivenName,
-				"family_name": userinfo.FamilyName,
-				"picture":     userinfo.Picture,
-				"role_id":     entryConfig.Role,
-				"type_id":     entryConfig.Type,
-				"status":      status,
+				"identity_source": identitySource,
+				"name":            userinfo.Name,
+				"given_name":      userinfo.GivenName,
+				"family_name":     userinfo.FamilyName,
+				"picture":         userinfo.Picture,
+				"role_id":         entryConfig.Role,
+				"type_id":         entryConfig.Type,
+				"status":          status,
 			}
 
 			// Register user with default team (with rollback on failure)
@@ -178,10 +186,7 @@ func LoginThirdParty(providerID string, userinfo *oauthtypes.OIDCUserInfo, login
 			oauthData["provider"] = providerID
 			_, err = userProvider.CreateOAuthAccount(ctx, userID, oauthData)
 			if err != nil {
-				// Rollback: delete user and team if OAuth account creation fails
-				if delErr := userProvider.DeleteUser(ctx, userID); delErr != nil {
-					log.Error("Failed to rollback user %s after OAuth account creation failure: %v", userID, delErr)
-				}
+				rollbackOAuthRegistration(ctx, userID)
 				return nil, fmt.Errorf("failed to create OAuth account: %w", err)
 			}
 		}
@@ -197,8 +202,51 @@ func LoginThirdParty(providerID string, userinfo *oauthtypes.OIDCUserInfo, login
 	if loginCtx != nil && userinfo.Email != "" {
 		loginCtx.OAuthEmail = userinfo.Email
 	}
+	// Tao-backed application APIs use Tao scopes; request them on the Yao session.
+	if loginCtx != nil && providerID == "tao" {
+		scopes := append([]string{}, yaoClientConfig.Scopes...)
+		for _, scope := range provider.Scopes {
+			exists := false
+			for _, current := range scopes {
+				if current == scope {
+					exists = true
+					break
+				}
+			}
+			if !exists {
+				scopes = append(scopes, scope)
+			}
+		}
+		loginCtx.Scopes = scopes
+	}
 
 	return LoginByUserID(userID, loginCtx)
+}
+
+// rollbackOAuthRegistration removes the user and any teams/members created by
+// the registration transaction. It is best effort and never masks the original
+// OAuth-account creation error.
+func rollbackOAuthRegistration(ctx context.Context, userID string) {
+	userProvider, err := oauth.OAuth.GetUserProvider()
+	if err != nil {
+		return
+	}
+	if teams, err := userProvider.GetUserTeams(ctx, userID); err == nil {
+		for _, team := range teams {
+			teamID := utils.ToString(team["team_id"])
+			if teamID == "" {
+				continue
+			}
+			if utils.ToString(team["owner_id"]) == userID {
+				_ = userProvider.DeleteTeam(ctx, teamID)
+			} else {
+				_ = userProvider.RemoveMember(ctx, teamID, userID)
+			}
+		}
+	}
+	if err := userProvider.DeleteUser(ctx, userID); err != nil {
+		log.Error("Failed to rollback user %s after OAuth account creation failure: %v", userID, err)
+	}
 }
 
 // LoginByUserID is the handler for login by user ID
@@ -220,7 +268,10 @@ func LoginByUserID(userid string, loginCtx *LoginContext) (*LoginResponse, error
 
 	yaoClientConfig := GetYaoClientConfig()
 	var scopes []string = yaoClientConfig.Scopes
-	if v, ok := user["scopes"].([]string); ok {
+	if loginCtx != nil && len(loginCtx.Scopes) > 0 {
+		scopes = loginCtx.Scopes
+	}
+	if v, ok := user["scopes"].([]string); ok && len(v) > 0 {
 		scopes = v
 	}
 
@@ -233,25 +284,26 @@ func LoginByUserID(userid string, loginCtx *LoginContext) (*LoginResponse, error
 	status, _ := user["status"].(string)
 	switch status {
 	case "pending":
-		return nil, fmt.Errorf("account is pending activation. Please contact administrator")
+		return nil, &LoginStatusError{Status: "pending", Message: "account is pending activation. Please contact administrator"}
 	case "email_unverified":
-		return nil, fmt.Errorf("email is not verified. Please verify your email address")
+		return nil, &LoginStatusError{Status: "email_unverified", Message: "email is not verified. Please verify your email address"}
 	case "disabled":
-		return nil, fmt.Errorf("account is disabled. Please contact administrator")
+		return nil, &LoginStatusError{Status: "disabled", Message: "account is disabled. Please contact administrator"}
 	case "suspended":
-		return nil, fmt.Errorf("account is suspended. Please contact administrator")
+		return nil, &LoginStatusError{Status: "suspended", Message: "account is suspended. Please contact administrator"}
 	case "locked":
-		return nil, fmt.Errorf("account is locked. Please contact administrator")
+		return nil, &LoginStatusError{Status: "locked", Message: "account is locked. Please contact administrator"}
 	case "archived":
-		return nil, fmt.Errorf("account is archived. Please contact administrator")
+		return nil, &LoginStatusError{Status: "archived", Message: "account is archived. Please contact administrator"}
 	case "password_expired":
-		return nil, fmt.Errorf("password has expired. Please reset your password")
+		return nil, &LoginStatusError{Status: "password_expired", Message: "password has expired. Please reset your password"}
 	case "pending_invite":
 		// User needs to verify invitation code, generate temporary token
 		var inviteExpire int = 10 * 60 // 10 minutes
 
-		// Prepare extra claims to preserve Remember Me state
-		extraClaims := make(map[string]interface{})
+		extraClaims := map[string]interface{}{
+			"user_id": userid,
+		}
 		if loginCtx != nil && loginCtx.RememberMe {
 			extraClaims["remember_me"] = true
 		}
@@ -272,7 +324,7 @@ func LoginByUserID(userid string, loginCtx *LoginContext) (*LoginResponse, error
 	case "active":
 		// Continue with normal login flow
 	default:
-		return nil, fmt.Errorf("account status is invalid: %s", status)
+		return nil, &LoginStatusError{Status: status, Message: fmt.Sprintf("account status is invalid: %s", status)}
 	}
 
 	// Get MFA enabled status from user data
@@ -283,8 +335,9 @@ func LoginByUserID(userid string, loginCtx *LoginContext) (*LoginResponse, error
 		// Sign temporary access token for MFA
 		var mfaExpire int = 10 * 60 // 10 minutes
 
-		// Prepare extra claims to preserve Remember Me state
-		extraClaims := make(map[string]interface{})
+		extraClaims := map[string]interface{}{
+			"user_id": userid,
+		}
 		if loginCtx != nil && loginCtx.RememberMe {
 			extraClaims["remember_me"] = true
 		}
@@ -339,8 +392,9 @@ func LoginByUserID(userid string, loginCtx *LoginContext) (*LoginResponse, error
 		// Sign temporary access token for Team Selection
 		var teamSelectionExpire int = 10 * 60 // 10 minutes
 
-		// Prepare extra claims to preserve Remember Me and AuthSource state
-		extraClaims := make(map[string]interface{})
+		extraClaims := map[string]interface{}{
+			"user_id": userid,
+		}
 		if loginCtx != nil && loginCtx.RememberMe {
 			extraClaims["remember_me"] = true
 		}
@@ -383,13 +437,6 @@ func LoginByUserID(userid string, loginCtx *LoginContext) (*LoginResponse, error
 		return nil, err
 	}
 
-	// Initialize KB collection asynchronously after successful login
-	locale := ""
-	if loginCtx != nil {
-		locale = loginCtx.Locale
-	}
-	go prepareUserKBCollection(userid, "", locale)
-
 	return resp, nil
 }
 
@@ -412,7 +459,10 @@ func LoginByTeamID(userid string, teamID string, loginCtx *LoginContext) (*Login
 
 	yaoClientConfig := GetYaoClientConfig()
 	var scopes []string = yaoClientConfig.Scopes
-	if v, ok := user["scopes"].([]string); ok {
+	if loginCtx != nil && len(loginCtx.Scopes) > 0 {
+		scopes = loginCtx.Scopes
+	}
+	if v, ok := user["scopes"].([]string); ok && len(v) > 0 {
 		scopes = v
 	}
 
@@ -438,13 +488,6 @@ func LoginByTeamID(userid string, teamID string, loginCtx *LoginContext) (*Login
 		if err != nil {
 			return nil, err
 		}
-
-		// Initialize KB collection asynchronously after successful login
-		locale := ""
-		if loginCtx != nil {
-			locale = loginCtx.Locale
-		}
-		go prepareUserKBCollection(userid, "", locale)
 
 		return resp, nil
 	}
@@ -485,13 +528,6 @@ func LoginByTeamID(userid string, teamID string, loginCtx *LoginContext) (*Login
 	if err != nil {
 		return nil, err
 	}
-
-	// Initialize KB collection asynchronously after successful login
-	locale := ""
-	if loginCtx != nil {
-		locale = loginCtx.Locale
-	}
-	go prepareUserKBCollection(userid, teamID, locale)
 
 	return resp, nil
 }
@@ -554,11 +590,6 @@ func LoginWithOptions(userid string, teamID string, loginCtx *LoginContext, opts
 		if err != nil {
 			return nil, err
 		}
-		locale := ""
-		if loginCtx != nil {
-			locale = loginCtx.Locale
-		}
-		go prepareUserKBCollection(userid, "", locale)
 		return resp, nil
 	}
 
@@ -595,12 +626,6 @@ func LoginWithOptions(userid string, teamID string, loginCtx *LoginContext, opts
 	if err != nil {
 		return nil, err
 	}
-
-	locale := ""
-	if loginCtx != nil {
-		locale = loginCtx.Locale
-	}
-	go prepareUserKBCollection(userid, teamID, locale)
 
 	return resp, nil
 }
@@ -709,6 +734,26 @@ func issueTokens(ctx context.Context, params *IssueTokensParams) (*LoginResponse
 
 	// Prepare extra claims for access token
 	extraClaims := make(map[string]interface{})
+
+	// Persisted identity metadata is part of both the ID token and access token.
+	authSource := params.AuthSource
+	if authSource == "" && params.LoginCtx != nil {
+		authSource = params.LoginCtx.AuthSource
+	}
+	if authSource != "" {
+		extraClaims["auth_source"] = authSource
+		oidcUserInfo.AuthSource = authSource
+	}
+	identitySource := utils.ToString(params.User["identity_source"])
+	if identitySource == "" {
+		if authSource == "tao" {
+			identitySource = "tao"
+		} else {
+			identitySource = "local"
+		}
+	}
+	extraClaims["identity_source"] = identitySource
+	oidcUserInfo.IdentitySource = identitySource
 
 	// Add team context if available
 	if params.TeamID != "" && params.Team != nil {
@@ -861,104 +906,6 @@ func issueTokens(ctx context.Context, params *IssueTokensParams) (*LoginResponse
 	}, nil
 }
 
-// prepareUserKBCollection prepares KB collection for user (called asynchronously after login)
-func prepareUserKBCollection(userID, teamID, locale string) {
-	defer func() {
-		if r := recover(); r != nil {
-			log.Warn("prepareUserKBCollection recovered from panic: %v", r)
-		}
-	}()
-
-	// Get global KB setting
-	kbSetting := assistant.GetGlobalKBSetting()
-	if kbSetting == nil || kbSetting.Chat == nil {
-		return // No KB configuration for chat, skip
-	}
-
-	// Check if KB API is initialized
-	if kb.API == nil {
-		log.Warn("KB API not initialized, skipping KB collection preparation")
-		return
-	}
-
-	chatKB := kbSetting.Chat
-
-	// Get KB collection ID for this user
-	// Same team + user always produces the same ID (idempotent)
-	collectionID := assistant.GetChatKBID(teamID, userID)
-
-	// Check if this collection is currently being created by another goroutine
-	if _, isCreating := kbCollectionCreating.LoadOrStore(collectionID, true); isCreating {
-		return
-	}
-	// Ensure cleanup even if panic occurs
-	defer kbCollectionCreating.Delete(collectionID)
-
-	// Check if collection already exists
-	ctx := context.Background()
-	existsResult, err := kb.API.CollectionExists(ctx, collectionID)
-	if err != nil {
-		// If check fails, log and continue to create (let create handle conflicts)
-		log.Warn("failed to check collection existence: %v, will attempt to create", err)
-	} else if existsResult != nil && existsResult.Exists {
-		// Collection exists, no need to create
-		return
-	}
-
-	// Build metadata
-	metadata := make(map[string]interface{})
-	for k, v := range chatKB.Metadata {
-		metadata[k] = v
-	}
-	metadata["team_id"] = teamID
-	metadata["user_id"] = userID
-
-	// Ensure name and description are set (required fields)
-	// Use user's locale from login context to determine language
-	isZh := strings.HasPrefix(strings.ToLower(locale), "zh")
-	if _, exists := metadata["name"]; !exists {
-		if isZh {
-			metadata["name"] = "对话知识库"
-		} else {
-			metadata["name"] = "Chat Knowledge Base"
-		}
-	}
-	if _, exists := metadata["description"]; !exists {
-		if isZh {
-			metadata["description"] = "用户对话知识库"
-		} else {
-			metadata["description"] = "User chat knowledge base"
-		}
-	}
-
-	// Build auth scope (use __yao_ prefix for permission fields)
-	// Only set __yao_created_by for create operations (consistent with WithCreateScope)
-	authScope := make(map[string]interface{})
-	if teamID != "" {
-		authScope["__yao_team_id"] = teamID
-	}
-	authScope["__yao_created_by"] = userID
-
-	// Create new collection for this user
-	createParams := &kbapi.CreateCollectionParams{
-		ID:                  collectionID,
-		EmbeddingProviderID: chatKB.EmbeddingProviderID,
-		EmbeddingOptionID:   chatKB.EmbeddingOptionID,
-		Locale:              chatKB.Locale,
-		Config:              chatKB.Config,
-		Metadata:            metadata,
-		AuthScope:           authScope,
-	}
-
-	_, err = kb.API.CreateCollection(ctx, createParams)
-	if err != nil {
-		log.Warn("failed to create KB collection for user %s: %v", userID, err)
-		return
-	}
-
-	log.Info("Created KB collection: %s for team=%s, user=%s", collectionID, teamID, userID)
-}
-
 // generateSessionID generates a session ID
 func generateSessionID() string {
 	return session.ID()
@@ -967,6 +914,16 @@ func generateSessionID() string {
 // GinLogout handles user logout
 func GinLogout(c *gin.Context) {
 	ctx := c.Request.Context()
+	info := authorized.GetInfo(c)
+
+	// Best effort: revoke the Tao refresh token and clear local custody.
+	// Tao browser SSO cookies are not accessible to Yao server-side; a separate
+	// Yao logout API is not required.
+	if info != nil && info.UserID != "" {
+		if err := taoLogoutByUserID(ctx, info.UserID); err != nil {
+			log.Warn("Tao refresh revoke failed during logout: %v", err)
+		}
+	}
 
 	// Get access token and refresh token from cookies or headers
 	// These methods already handle Bearer prefix removal and cookie prefixes
@@ -987,6 +944,11 @@ func GinLogout(c *gin.Context) {
 		if err != nil {
 			log.Warn("Failed to revoke refresh token during logout: %v", err)
 		}
+	}
+
+	// Tao token custody is server-side only; clear it after revocation.
+	if info != nil && info.UserID != "" {
+		clearTaoRefreshTokenForUser(ctx, info.UserID)
 	}
 
 	// Clear all authentication cookies

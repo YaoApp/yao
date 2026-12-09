@@ -1,0 +1,10 @@
+# Shares - generic capability links
+# namespace: share
+# resource: shares
+# actions: write
+
+share:shares:write:all:
+  description: "Create and revoke shares"
+  endpoints:
+    - POST /shares
+    - DELETE /shares/:id

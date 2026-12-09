@@ -7,7 +7,6 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/yaoapp/kun/exception"
-	"github.com/yaoapp/yao/cmd/agent"
 	yaodoc "github.com/yaoapp/yao/cmd/doc"
 	"github.com/yaoapp/yao/cmd/mcp"
 	"github.com/yaoapp/yao/cmd/robot"
@@ -75,6 +74,7 @@ var langs = map[string]string{
 	"Skip interactive confirmation":                                 "跳过交互式确认",
 	"Only check for updates and print JSON result":                  "仅检查更新并输出 JSON 结果",
 	"Custom download source URL (e.g. https://get.yaoapps.com/yao)": "自定义下载源 URL (例如 https://get.yaoapps.com/yao)",
+	"Upgrade to latest nightly build from GitHub Releases":          "升级到 GitHub Releases 上最新的 nightly 构建",
 	"Print all version information":                                 "显示详细版本信息",
 	"SUI Template Engine":                                           "SUI 模板引擎命令",
 	"MCP commands":                                                  "MCP 包管理命令",
@@ -125,18 +125,6 @@ var suiCmd = &cobra.Command{
 	Use:   "sui",
 	Short: L("SUI Template Engine"),
 	Long:  L("SUI Template Engine"),
-	CompletionOptions: cobra.CompletionOptions{
-		DisableDefaultCmd: true,
-	},
-	Run: func(cmd *cobra.Command, args []string) {
-		cmd.Help()
-	},
-}
-
-var agentCmd = &cobra.Command{
-	Use:   "agent",
-	Short: L("Agent commands"),
-	Long:  L("Agent commands for testing and management"),
 	CompletionOptions: cobra.CompletionOptions{
 		DisableDefaultCmd: true,
 	},
@@ -197,15 +185,8 @@ func init() {
 	suiCmd.AddCommand(sui.WatchCmd)
 	suiCmd.AddCommand(sui.BuildCmd)
 	suiCmd.AddCommand(sui.TransCmd)
-	suiCmd.AddCommand(sui.TestCmd)
 
 	// Agent
-	agentCmd.AddCommand(agent.EvalCmd)
-	agentCmd.AddCommand(agent.ExtractCmd)
-	agentCmd.AddCommand(agent.AddCmd)
-	agentCmd.AddCommand(agent.UpdateCmd)
-	agentCmd.AddCommand(agent.PushCmd)
-	agentCmd.AddCommand(agent.ForkCmd)
 
 	// MCP
 	mcpCmd.AddCommand(mcp.AddCmd)
@@ -239,12 +220,12 @@ func init() {
 		// websocketCmd,
 		// packCmd,
 		suiCmd,
-		agentCmd,
 		mcpCmd,
 		robotCmd,
 		docCmd,
 		tokenCmd,
 		upgradeCmd,
+		serverKeyCmd,
 	)
 	// rootCmd.SetHelpCommand(helpCmd)
 	rootCmd.PersistentFlags().StringVarP(&appPath, "app", "a", "", L("Application directory"))

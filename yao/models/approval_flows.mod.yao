@@ -1,0 +1,184 @@
+{
+  "name": "ApprovalFlows",
+  "label": "ApprovalFlows",
+  "description": "Versioned approval flow definition with ordered steps.",
+  "tags": [
+    "system",
+    "2.0"
+  ],
+  "builtin": true,
+  "readonly": true,
+  "sort": 100,
+  "table": {
+    "name": "approval_flows",
+    "comment": "Versioned approval flow definition with ordered steps."
+  },
+  "columns": [
+    {
+      "name": "id",
+      "label": "Id",
+      "comment": "Primary key",
+      "type": "string",
+      "length": 32,
+      "primary": true,
+      "nullable": false
+    },
+    {
+      "name": "slug",
+      "label": "Slug",
+      "comment": "Stable flow slug, e.g. computer.share",
+      "type": "string",
+      "length": 64
+    },
+    {
+      "name": "name",
+      "label": "Name",
+      "comment": "Display name",
+      "type": "string",
+      "length": 128
+    },
+    {
+      "name": "description",
+      "label": "Description",
+      "comment": "Description",
+      "type": "string",
+      "length": 512,
+      "nullable": true
+    },
+    {
+      "name": "version",
+      "label": "Version",
+      "comment": "Flow version",
+      "type": "integer",
+      "default": 1
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "comment": "draft, active, archived",
+      "type": "enum",
+      "option": [
+        "draft",
+        "active",
+        "archived"
+      ],
+      "default": "draft"
+    },
+    {
+      "name": "target_type",
+      "label": "Target Type",
+      "comment": "Target resource type",
+      "type": "string",
+      "length": 24
+    },
+    {
+      "name": "request_type",
+      "label": "Request Type",
+      "comment": "Request type",
+      "type": "string",
+      "length": 32
+    },
+    {
+      "name": "action",
+      "label": "Action",
+      "comment": "Requested action",
+      "type": "string",
+      "length": 32
+    },
+    {
+      "name": "scope",
+      "label": "Scope",
+      "comment": "system, team, user",
+      "type": "enum",
+      "option": [
+        "system",
+        "team",
+        "user"
+      ],
+      "default": "system"
+    },
+    {
+      "name": "team_id",
+      "label": "Team Id",
+      "comment": "Team override; empty string for system/global",
+      "type": "string",
+      "length": 64,
+      "nullable": true
+    },
+    {
+      "name": "active_key",
+      "label": "Active Key",
+      "comment": "Active uniqueness key",
+      "type": "string",
+      "length": 160,
+      "nullable": true,
+      "unique": true
+    },
+    {
+      "name": "steps",
+      "label": "Steps",
+      "comment": "Ordered steps JSON",
+      "type": "json"
+    },
+    {
+      "name": "expires_in",
+      "label": "Expires In",
+      "comment": "Default TTL seconds; NULL or 0 means no expiry",
+      "type": "integer",
+      "nullable": true
+    },
+    {
+      "name": "metadata",
+      "label": "Metadata",
+      "comment": "Additional metadata",
+      "type": "json",
+      "nullable": true
+    },
+    {
+      "name": "__i18n",
+      "label": "  I18N",
+      "comment": "Localized field values keyed by locale",
+      "type": "json",
+      "nullable": true
+    }
+  ],
+  "indexes": [
+    {
+      "name": "idx_flow_slug",
+      "columns": [
+        "slug",
+        "scope",
+        "team_id"
+      ],
+      "type": "index",
+      "comment": "Flow resolution"
+    },
+    {
+      "name": "idx_flow_target",
+      "columns": [
+        "target_type",
+        "request_type",
+        "action",
+        "status"
+      ],
+      "type": "index",
+      "comment": "Business key lookup"
+    },
+    {
+      "name": "idx_flow_version",
+      "columns": [
+        "slug",
+        "scope",
+        "team_id",
+        "version"
+      ],
+      "type": "unique",
+      "comment": "Flow version uniqueness"
+    }
+  ],
+  "option": {
+    "timestamps": true,
+    "soft_deletes": true,
+    "permission": true
+  }
+}

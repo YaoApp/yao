@@ -1,0 +1,31 @@
+# Approval requests
+# namespace: approval
+# resource: approvals
+
+approval:approvals:write:own:
+  description: "Create approval requests and cancel own pending requests"
+  endpoints:
+    - POST /approvals
+    - POST /approvals/:approval_id/cancel
+
+approval:approvals:read:own:
+  description: "Read own and approvable approval requests"
+  endpoints:
+    - GET /approvals
+    - GET /approvals/:approval_id
+
+approval:approvals:decide:own:
+  description: "Approve or reject approvals assigned to the current team owner"
+  endpoints:
+    - POST /approvals/:approval_id/approve
+    - POST /approvals/:approval_id/reject
+
+approval:approvals:read:all:
+  description: "Read all approval requests as a system administrator"
+  endpoints:
+    - GET /approvals
+
+approval:approvals:manage:
+  description: "Cancel any pending approval as a system administrator"
+  endpoints:
+    - POST /approvals/:approval_id/cancel

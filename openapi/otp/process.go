@@ -27,6 +27,7 @@ func processCreate(p *process.Process) interface{} {
 		TeamID:   utils.ToString(raw["team_id"]),
 		MemberID: utils.ToString(raw["member_id"]),
 		UserID:   utils.ToString(raw["user_id"]),
+		Purpose:  utils.ToString(raw["purpose"]),
 		Redirect: utils.ToString(raw["redirect"]),
 		Scope:    utils.ToString(raw["scope"]),
 		Consume:  true,

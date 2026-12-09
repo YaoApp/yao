@@ -1,193 +1,172 @@
+// Package llm exposes the read-only model catalog backed by yao/llm.
+//
+// These routes are intentionally separate from the legacy connector-based
+// v1 LLM API. Provider credentials are never returned.
 package llm
 
 import (
-	"strings"
+	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"github.com/yaoapp/gou/connector"
-	agentllm "github.com/yaoapp/yao/agent/llm"
-	"github.com/yaoapp/yao/llmprovider"
+	yaollm "github.com/yaoapp/yao/llm"
 	"github.com/yaoapp/yao/openapi/oauth/authorized"
 	oauthTypes "github.com/yaoapp/yao/openapi/oauth/types"
 	"github.com/yaoapp/yao/openapi/response"
 )
 
-// Provider represents an LLM provider option
-type Provider struct {
-	Label        string                 `json:"label"`
-	Value        string                 `json:"value"`
-	Type         string                 `json:"type"`         // "openai"
-	Builtin      bool                   `json:"builtin"`      // true for system built-in, false for user-defined
-	Capabilities map[string]interface{} `json:"capabilities"` // Model capabilities from connector settings
-}
+var (
+	getEnabledProviders = func() []yaollm.Provider {
+		if yaollm.Global == nil {
+			return nil
+		}
+		return yaollm.Global.GetEnabledProviders()
+	}
+	listEnabledModels = func(providerRef int) ([]yaollm.Model, error) {
+		return yaollm.ListEnabledModels(providerRef)
+	}
+	findProvider = func(id int) (*yaollm.Provider, bool) {
+		if yaollm.Global == nil {
+			return nil, false
+		}
+		return yaollm.Global.FindProvider(id)
+	}
+	resolveRoleModel = func(role, teamID, userID string) (*yaollm.Provider, *yaollm.Model, error) {
+		return yaollm.Global.ResolveRoleModel(role, teamID, userID)
+	}
+)
 
-// Attach attaches the LLM management handlers to the router with OAuth protection
+// Attach registers the LLM catalog under /v1/llm.
 func Attach(group *gin.RouterGroup, oauth oauthTypes.OAuth) {
-
-	// Create providers group with OAuth guard
 	group.Use(oauth.Guard)
-
-	// LLM Providers endpoints
-	group.GET("/providers", listProviders) // GET /providers - List all LLM providers
+	group.GET("/models", listModels)
+	group.GET("/providers", listProviders)
+	group.GET("/providers/:id/models", listProviderModels)
+	group.GET("/roles", listRoles)
 }
 
-// listProviders lists all available LLM providers (built-in + user-defined)
-// Supports filtering by capabilities using query parameter: ?filters=vision,tool_calls,audio
+// ModelView is a model with its provider display fields. It deliberately
+// embeds the public llm.Model fields only; provider credentials are excluded.
+type ModelView struct {
+	yaollm.Model
+	ProviderName string            `json:"provider_name"`
+	ProviderKey  yaollm.ProviderID `json:"provider_key"`
+}
+
+// ProviderView is the public provider metadata returned by the catalog.
+type ProviderView struct {
+	ID         int               `json:"id"`
+	Name       string            `json:"name"`
+	ProviderID yaollm.ProviderID `json:"provider_id"`
+	API        yaollm.API        `json:"api"`
+	Enabled    bool              `json:"enabled"`
+	Status     string            `json:"status,omitempty"`
+	Scope      yaollm.Scope      `json:"scope,omitempty"`
+	TeamID     string            `json:"team_id,omitempty"`
+	UserID     string            `json:"user_id,omitempty"`
+}
+
+func publicProvider(p yaollm.Provider) ProviderView {
+	return ProviderView{
+		ID: p.ID, Name: p.Name, ProviderID: p.ProviderID, API: p.API,
+		Enabled: p.Enabled, Status: p.Status, Scope: p.Scope,
+		TeamID: p.TeamID, UserID: p.UserID,
+	}
+}
+
+func publicModel(m yaollm.Model, p yaollm.Provider) ModelView {
+	return ModelView{Model: m, ProviderName: p.Name, ProviderKey: p.ProviderID}
+}
+
+// listModels returns every enabled Model under every enabled Provider.
+func listModels(c *gin.Context) {
+	items := make([]ModelView, 0)
+	for _, provider := range getEnabledProviders() {
+		models, err := listEnabledModels(provider.ID)
+		if err != nil {
+			respondError(c, http.StatusInternalServerError, "failed to list llm models")
+			return
+		}
+		for _, model := range models {
+			items = append(items, publicModel(model, provider))
+		}
+	}
+	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
+}
+
+// listProviders returns enabled provider metadata without credentials.
 func listProviders(c *gin.Context) {
-	allProviders := make([]Provider, 0)
-
-	filtersParam := c.Query("filters")
-	var filters []string
-	if filtersParam != "" {
-		filters = strings.Split(filtersParam, ",")
-		for i, filter := range filters {
-			filters[i] = strings.TrimSpace(strings.ToLower(filter))
-		}
+	providers := getEnabledProviders()
+	items := make([]ProviderView, 0, len(providers))
+	for _, provider := range providers {
+		items = append(items, publicProvider(provider))
 	}
+	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
+}
 
+// listProviderModels returns enabled models under one provider.
+func listProviderModels(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		respondError(c, http.StatusBadRequest, "invalid provider id")
+		return
+	}
+	provider, ok := findProvider(id)
+	if !ok || !provider.Enabled {
+		respondError(c, http.StatusNotFound, "provider not found")
+		return
+	}
+	models, err := listEnabledModels(provider.ID)
+	if err != nil {
+		respondError(c, http.StatusInternalServerError, "failed to list llm models")
+		return
+	}
+	items := make([]ModelView, 0, len(models))
+	for _, model := range models {
+		items = append(items, publicModel(model, *provider))
+	}
+	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
+}
+
+// roleView is a resolved role binding for the current caller.
+type roleView struct {
+	Role     string       `json:"role"`
+	Provider ProviderView `json:"provider"`
+	Model    yaollm.Model `json:"model"`
+}
+
+var catalogRoles = []string{
+	yaollm.RoleDefault,
+	yaollm.RoleHeavy,
+	yaollm.RoleLight,
+	yaollm.RoleVision,
+	yaollm.RoleAudio,
+	yaollm.RoleEmbedding,
+	yaollm.RoleDecision,
+}
+
+// listRoles returns the resolved role bindings for the current user/team.
+func listRoles(c *gin.Context) {
 	info := authorized.GetInfo(c)
-
-	var opts []connector.Option
-	if llmprovider.Global != nil {
-		opts = llmprovider.Global.ListModelsBy(info)
-	} else {
-		opts = connector.AIConnectors
+	teamID, userID := "", ""
+	if info != nil {
+		teamID = info.TeamID
+		userID = info.UserID
 	}
-
-	for _, opt := range opts {
-		var conn connector.Connector
-		var err error
-		if llmprovider.Global != nil {
-			conn, err = llmprovider.Global.GetModel(opt.Value)
-		} else {
-			conn, err = connector.Select(opt.Value)
-		}
+	items := make([]roleView, 0, len(catalogRoles))
+	for _, role := range catalogRoles {
+		provider, model, err := resolveRoleModel(role, teamID, userID)
 		if err != nil {
 			continue
 		}
-
-		connType := connectorType(conn)
-		if connType != "openai" && connType != "anthropic" {
-			continue
-		}
-
-		capabilities := getCapabilitiesFromConn(conn)
-
-		if isNonChatModel(capabilities) && !hasFilter(filters, "embedding") && !hasFilter(filters, "image_generation") {
-			continue
-		}
-
-		if len(filters) > 0 && !matchesFilters(capabilities, filters) {
-			continue
-		}
-
-		allProviders = append(allProviders, Provider{
-			Label:        opt.Label,
-			Value:        opt.Value,
-			Type:         connType,
-			Builtin:      conn.GetMetaInfo().Builtin,
-			Capabilities: capabilities,
-		})
+		items = append(items, roleView{Role: role, Provider: publicProvider(*provider), Model: *model})
 	}
-
-	response.RespondWithSuccess(c, response.StatusOK, allProviders)
+	response.RespondWithSuccess(c, http.StatusOK, gin.H{"data": items})
 }
 
-// connectorType returns the type string for a connector.
-func connectorType(conn connector.Connector) string {
-	if conn.Is(connector.OPENAI) {
-		return "openai"
-	}
-	if conn.Is(connector.ANTHROPIC) {
-		return "anthropic"
-	}
-	return "unknown"
-}
-
-// getCapabilitiesFromConn extracts capabilities from connector settings
-func getCapabilitiesFromConn(conn connector.Connector) map[string]interface{} {
-	if conn == nil {
-		return nil
-	}
-
-	caps := agentllm.GetCapabilitiesFromConn(conn)
-	return agentllm.ToMap(caps)
-}
-
-// isNonChatModel returns true if capabilities indicate a non-chat model (embedding or image generation).
-func isNonChatModel(caps map[string]interface{}) bool {
-	if v, ok := caps["embedding"].(bool); ok && v {
-		return true
-	}
-	if v, ok := caps["image_generation"].(bool); ok && v {
-		return true
-	}
-	return false
-}
-
-// hasFilter checks whether a specific filter string is present in the filters list.
-func hasFilter(filters []string, name string) bool {
-	for _, f := range filters {
-		if f == name {
-			return true
-		}
-	}
-	return false
-}
-
-// matchesFilters checks if capabilities match all requested filters
-// Filters are matched case-insensitively and support the following capability keys:
-// - vision: true or string value like "openai", "claude"
-// - audio: bool (LLM supports audio input/understanding)
-// - stt: bool (Speech-to-Text / audio transcription model, e.g. Whisper)
-// - tool_calls: bool
-// - reasoning: bool
-// - streaming: bool
-// - json: bool
-// - multimodal: bool
-// - embedding: bool
-// - image_generation: bool
-// - temperature_adjustable: bool
-func matchesFilters(capabilities map[string]interface{}, filters []string) bool {
-	if capabilities == nil {
-		return false
-	}
-
-	// All filters must match (AND logic)
-	for _, filter := range filters {
-		matched := false
-
-		// Check each capability field
-		for key, value := range capabilities {
-			keyLower := strings.ToLower(key)
-
-			// Match the filter against capability key
-			if keyLower == filter {
-				// For vision, check if it's true or a non-empty string
-				if filter == "vision" {
-					if boolVal, ok := value.(bool); ok && boolVal {
-						matched = true
-						break
-					}
-					if strVal, ok := value.(string); ok && strVal != "" {
-						matched = true
-						break
-					}
-				} else {
-					// For other capabilities, check if it's true
-					if boolVal, ok := value.(bool); ok && boolVal {
-						matched = true
-						break
-					}
-				}
-			}
-		}
-
-		// If any filter doesn't match, return false
-		if !matched {
-			return false
-		}
-	}
-
-	return true
+func respondError(c *gin.Context, status int, description string) {
+	response.RespondWithError(c, status, &response.ErrorResponse{
+		Code:             "llm_unavailable",
+		ErrorDescription: description,
+	})
 }
