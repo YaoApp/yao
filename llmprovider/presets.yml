@@ -2098,6 +2098,19 @@
         thinking:
           type: disabled
       enabled: true
+    - id: MiniMax-M4
+      metadata:
+        model_name: "MiniMax M4"
+        model_family: "minimax-m4"
+        reasoning_effort: "max"
+      name: MiniMax M4
+      max_input_tokens: 1000000
+      max_output_tokens: 262144
+      capabilities: [vision, tool_calls, streaming, reasoning]
+      options:
+        thinking:
+          type: adaptive
+      enabled: true
     - id: MiniMax-M3-thinking
       model: MiniMax-M3
       name: MiniMax M3 Thinking
@@ -2195,6 +2208,19 @@
         thinking:
           type: disabled
       enabled: true
+    - id: MiniMax-M4
+      metadata:
+        model_name: "MiniMax M4"
+        model_family: "minimax-m4"
+        reasoning_effort: "max"
+      name: MiniMax M4
+      max_input_tokens: 1000000
+      max_output_tokens: 262144
+      capabilities: [vision, tool_calls, streaming, reasoning]
+      options:
+        thinking:
+          type: adaptive
+      enabled: true
     - id: MiniMax-M3-thinking
       model: MiniMax-M3
       name: MiniMax M3 Thinking
@@ -2269,6 +2295,19 @@
         thinking:
           type: disabled
       enabled: true
+    - id: MiniMax-M4
+      metadata:
+        model_name: "MiniMax M4"
+        model_family: "minimax-m4"
+        reasoning_effort: "max"
+      name: MiniMax M4
+      max_input_tokens: 1000000
+      max_output_tokens: 262144
+      capabilities: [vision, tool_calls, streaming, reasoning]
+      options:
+        thinking:
+          type: adaptive
+      enabled: true
     - id: MiniMax-M3-thinking
       model: MiniMax-M3
       name: MiniMax M3 Thinking
@@ -2311,6 +2350,19 @@
       options:
         thinking:
           type: disabled
+      enabled: true
+    - id: MiniMax-M4
+      metadata:
+        model_name: "MiniMax M4"
+        model_family: "minimax-m4"
+        reasoning_effort: "max"
+      name: MiniMax M4
+      max_input_tokens: 1000000
+      max_output_tokens: 262144
+      capabilities: [vision, tool_calls, streaming, reasoning]
+      options:
+        thinking:
+          type: adaptive
       enabled: true
     - id: MiniMax-M3-thinking
       model: MiniMax-M3
