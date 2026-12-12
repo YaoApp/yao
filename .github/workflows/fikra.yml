@@ -1,0 +1,19 @@
+# Tag @fikra on an issue or pull request and the agent runs here, free.
+# Docs: https://github.com/Fikra-API/fikra-code/blob/main/docs/GITHUB.md
+name: fikra
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+jobs:
+  agent:
+    if: contains(github.event.comment.body, '@fikra') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Fikra-API/fikra-code/action@main
+        with:
+          prompt: ${{ github.event.comment.body }}
