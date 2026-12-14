@@ -43,11 +43,3 @@ models:
           max_height: 2000
           max_bytes: 4718592
           jpeg_quality: 80
-  - model_id: DeepSeek-Flash
-    name: DeepSeek-Flash
-    api: anthropic-messages
-    base_url: "https://api.minimax.io/anthropic"
-    context_window: 1000000
-    max_output_tokens: 393216
-    reasoning: true
-    capabilities: [text, image]
