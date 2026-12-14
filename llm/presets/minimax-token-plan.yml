@@ -1,0 +1,48 @@
+provider_id: minimax-token-plan
+
+models:
+  - model_id: MiniMax-M4
+    name: MiniMax-M4
+    api: anthropic-messages
+    base_url: "https://api.minimax.io/anthropic"
+    context_window: 1000000
+    max_output_tokens: 262144
+    reasoning: true
+    capabilities: [text, image]
+    input_limits:
+      images:
+        resize:
+          max_width: 2000
+          max_height: 2000
+          max_bytes: 4718592
+          jpeg_quality: 80
+  - model_id: MiniMax-M3.1-Flash
+    name: MiniMax-M3.1-Flash
+    api: anthropic-messages
+    base_url: "https://api.minimax.io/anthropic"
+    context_window: 1000000
+    max_output_tokens: 524288
+    reasoning: true
+    capabilities: [text, image]
+    input_limits:
+      images:
+        resize:
+          max_width: 2000
+          max_height: 2000
+          max_bytes: 4718592
+          jpeg_quality: 80
+  - model_id: DeepSeek-Flash
+    name: DeepSeek-Flash
+    api: anthropic-messages
+    base_url: "https://api.minimax.io/anthropic"
+    context_window: 1000000
+    max_output_tokens: 393216
+    reasoning: true
+    capabilities: [text, image]
+    input_limits:
+      images:
+        resize:
+          max_width: 2000
+          max_height: 2000
+          max_bytes: 4718592
+          jpeg_quality: 80
